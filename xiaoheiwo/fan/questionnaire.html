@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+<meta name="theme-color" content="#4CAF50">
+<title>同人创作功能 - 需求答题卡</title>
+<link rel="stylesheet" href="fan.css?v=20260729n">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .qn-header {
+    padding: 28px 32px;
+    background: linear-gradient(135deg, rgba(76,175,80,.15), rgba(76,175,80,.05));
+    border-bottom: 1px solid var(--fan-divider);
+  }
+  .qn-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--fan-fg);
+    margin: 0 0 6px;
+  }
+  .qn-subtitle {
+    font-size: 13px;
+    color: var(--fan-fg-muted);
+    margin: 0;
+  }
+  .qn-container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 24px 20px 120px;
+  }
+  .qn-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    padding: 12px 16px;
+    background: var(--fan-surface);
+    border: 1px solid var(--fan-divider);
+    border-radius: var(--fan-radius-lg);
+  }
+  .qn-progress-bar {
+    flex: 1;
+    height: 6px;
+    background: var(--fan-divider);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .qn-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--fan-accent), var(--fan-accent-light));
+    border-radius: 999px;
+    transition: width .35s ease;
+  }
+  .qn-progress-text {
+    font-size: 12px;
+    color: var(--fan-fg-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .qn-card {
+    background: var(--fan-surface);
+    border: 1px solid var(--fan-divider);
+    border-radius: var(--fan-radius-lg);
+    padding: 22px 24px;
+    margin-bottom: 18px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .qn-card.answered {
+    border-color: rgba(76,175,80,.5);
+    box-shadow: 0 2px 10px rgba(76,175,80,.08);
+  }
+  .qn-card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .qn-num {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--fan-radius-md);
+    background: var(--fan-accented-bg);
+    color: var(--fan-accent-dark);
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .qn-card.required .qn-num::after {
+    content: "*";
+    color: #e53935;
+    margin-left: 2px;
+  }
+  .qn-question {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--fan-fg);
+    line-height: 1.55;
+    margin: 4px 0 0;
+  }
+  .qn-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .qn-option {
+    position: relative;
+    padding: 14px 16px 14px 46px;
+    border: 1px solid var(--fan-divider);
+    border-radius: var(--fan-radius-md);
+    cursor: pointer;
+    transition: all .18s cubic-bezier(.4,0,.2,1);
+    background: var(--fan-bg);
+  }
+  .qn-option:hover {
+    border-color: rgba(76,175,80,.4);
+    background: rgba(76,175,80,.03);
+    transform: translateX(2px);
+  }
+  .qn-option.selected {
+    border-color: var(--fan-accent);
+    background: rgba(76,175,80,.08);
+    box-shadow: 0 0 0 3px rgba(76,175,80,.12);
+  }
+  .qn-option-radio {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--fan-divider);
+    border-radius: 50%;
+    transition: all .18s;
+    flex-shrink: 0;
+  }
+  .qn-option.selected .qn-option-radio {
+    border-color: var(--fan-accent);
+    background: var(--fan-accent);
+    box-shadow: inset 0 0 0 4px var(--fan-surface);
+  }
+  .qn-option-label {
+    font-size: 13px;
+    color: var(--fan-fg);
+    line-height: 1.55;
+  }
+  .qn-option-label strong {
+    color: var(--fan-accent-dark);
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .qn-other-input {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--fan-divider);
+    border-radius: var(--fan-radius-md);
+    background: var(--fan-bg);
+    color: var(--fan-fg);
+    font-size: 13px;
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    min-height: 56px;
+    font-family: inherit;
+    transition: border-color .18s;
+    display: none;
+  }
+  .qn-other-input.show { display: block; }
+  .qn-other-input:focus {
+    outline: none;
+    border-color: var(--fan-accent);
+    box-shadow: 0 0 0 3px rgba(76,175,80,.12);
+  }
+  .qn-actions {
+    position: sticky;
+    bottom: 0;
+    padding: 16px 24px;
+    background: var(--fan-header-bg);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border-top: 1px solid var(--fan-divider);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    z-index: 50;
+  }
+  .qn-actions-info {
+    font-size: 13px;
+    color: var(--fan-fg-muted);
+  }
+  .qn-actions-info .ok { color: var(--fan-accent-dark); font-weight: 600; }
+  .qn-actions-btns { display: flex; gap: 10px; }
+  .qn-btn {
+    padding: 10px 20px;
+    border-radius: var(--fan-radius-md);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--fan-divider);
+    background: var(--fan-surface);
+    color: var(--fan-fg);
+    transition: all .18s;
+  }
+  .qn-btn:hover { background: var(--fan-hover-bg); }
+  .qn-btn.primary {
+    background: linear-gradient(90deg, var(--fan-accent), var(--fan-accent-light));
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 2px 8px rgba(76,175,80,.25);
+  }
+  .qn-btn.primary:hover { opacity: .92; transform: translateY(-1px); }
+  .qn-btn.primary:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+  .qn-result {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.5);
+    z-index: 999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .qn-result.show { display: flex; }
+  .qn-result-box {
+    background: var(--fan-surface);
+    border-radius: var(--fan-radius-lg);
+    padding: 28px;
+    max-width: 640px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    border: 1px solid var(--fan-divider);
+  }
+  .qn-result-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 16px;
+    color: var(--fan-fg);
+  }
+  .qn-result-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 20px;
+  }
+  .qn-result-list li {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--fan-divider);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .qn-result-list li:last-child { border-bottom: none; }
+  .qn-result-list li .k {
+    display: inline-block;
+    min-width: 120px;
+    color: var(--fan-fg-muted);
+    font-weight: 500;
+  }
+  .qn-result-list li .v {
+    color: var(--fan-fg);
+    font-weight: 500;
+  }
+  .qn-result-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  textarea.qn-copy {
+    position: fixed;
+    left: -9999px;
+    top: -9999px;
+    opacity: 0;
+  }
+
+  /* 手机端适配 */
+  @media (max-width: 768px) {
+    .qn-header { padding: 20px 16px; }
+    .qn-header > div { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .qn-container { padding: 16px 12px 140px; }
+    .qn-card { padding: 16px 14px; }
+    .qn-actions { padding: 12px 14px; flex-wrap: wrap; gap: 10px; }
+    .qn-actions-info { width: 100%; font-size: 12px; }
+    .qn-actions-btns { width: 100%; }
+    .qn-btn { flex: 1; text-align: center; }
+  }
+  @media (max-width: 480px) {
+    .qn-title { font-size: 18px; }
+    .qn-question { font-size: 14px; }
+    .qn-option { padding: 13px 14px 13px 42px; }
+    .qn-option-radio { left: 12px; width: 18px; height: 18px; }
+    .qn-result-list li .k { min-width: 88px; display: block; }
+    .qn-result-list li .v { display: block; }
+  }
+</style>
+</head>
+<body>
+<header class="app-header qn-header">
+  <div style="display:flex;align-items:center;justify-content:space-between;">
+    <div>
+      <h1 class="qn-title">同人创作系统 - 需求答题卡</h1>
+      <p class="qn-subtitle">请逐题选择，带*为必答。完成后点击「提交答案」生成最终选择结果。</p>
+    </div>
+    <a href="index.html" style="font-size:13px;color:var(--fan-fg-muted);text-decoration:none;padding:8px 14px;border:1px solid var(--fan-divider);border-radius:var(--fan-radius-md);">返回创作首页</a>
+  </div>
+</header>
+
+<main class="qn-container">
+  <div class="qn-progress">
+    <div class="qn-progress-bar"><div class="qn-progress-fill" id="progressFill"></div></div>
+    <span class="qn-progress-text" id="progressText">0 / 10 已完成</span>
+  </div>
+
+
+  <div class="qn-card required" data-q="1">
+    <div class="qn-card-header">
+      <div class="qn-num">1</div>
+      <p class="qn-question">在线画图功能照搬「画世界Pro」的范围？（画世界Pro功能极多，请选择需要的程度）</p>
+    </div>
+    <div class="qn-options" data-q="1">
+      <div class="qn-option" data-v="A"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>A.</strong>基础版：画笔+橡皮+颜色选择+粗细调节+撤销重做+清空画布+保存</div></div>
+      <div class="qn-option" data-v="B"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>B.</strong>标准版：基础版 + 多图层 + 多种画笔（铅笔/喷枪/马克笔/水彩）+ 橡皮擦大小 + 调色板 + 缩放平移</div></div>
+      <div class="qn-option" data-v="C"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>C.</strong>进阶版：标准版 + 选区 + 变换（移动/旋转/缩放）+ 文字插入 + 形状工具 + 渐变 + 参考图</div></div>
+      <div class="qn-option" data-v="D"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>D.</strong>其他（请在下方填写具体功能清单）</div></div>
+    </div>
+    <textarea class="qn-other-input" placeholder="请填写具体功能清单，例如：需要XX功能，不需要YY功能..."></textarea>
+  </div>
+
+
+  <div class="qn-card required" data-q="2">
+    <div class="qn-card-header">
+      <div class="qn-num">2</div>
+      <p class="qn-question">同人小说的「漫画模式」排版方式？（上传图片+在线排版+添加文字）</p>
+    </div>
+    <div class="qn-options" data-q="2">
+      <div class="qn-option" data-v="A"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>A.</strong>条漫式：纵向长条，图片从上到下排列，文字直接放在图片上</div></div>
+      <div class="qn-option" data-v="B"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>B.</strong>分镜式：多个小格子按行列排布，每个格子放图+配文字气泡</div></div>
+      <div class="qn-option" data-v="C"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>C.</strong>翻页式：类似实体漫画，左右两页，点击翻页</div></div>
+      <div class="qn-option" data-v="D"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>D.</strong>自由版式：图片和文字框可自由拖拽到任意位置，类似PPT</div></div>
+    </div>
+    <textarea class="qn-other-input" placeholder="补充说明（可选）"></textarea>
+  </div>
+
+
+  <div class="qn-card required" data-q="3">
+    <div class="qn-card-header">
+      <div class="qn-num">3</div>
+      <p class="qn-question">字体自由修改的粒度？「每个字的字体都可以」具体是什么意思？可用字体列表范围？</p>
+    </div>
+    <div class="qn-options" data-q="3">
+      <div class="qn-option" data-v="A"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>A.</strong>段落级：整个文本或选中段落统一改字体</div></div>
+      <div class="qn-option" data-v="B"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>B.</strong>选字级：像Word一样任意选中几个字单独改字体（每个字可不同）</div></div>
+      <div class="qn-option" data-v="C"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>C.</strong>气泡级：每个文字气泡单独选字体（漫画模式用）</div></div>
+      <div class="qn-option" data-v="D"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>D.</strong>其他（下方说明）</div></div>
+    </div>
+    <textarea class="qn-other-input" placeholder="请说明字体修改粒度 + 可用字体列表（例如：选字级，可用：思源黑体/站酷文艺体/汉仪粗圆/系统字体）"></textarea>
+  </div>
+
+
+  <div class="qn-card required" data-q="4">
+    <div class="qn-card-header">
+      <div class="qn-num">4</div>
+      <p class="qn-question">作者首页模仿B站的模块范围？B站空间含：主页/投稿/收藏/关注/粉丝/频道/合集等</p>
+    </div>
+    <div class="qn-options" data-q="4">
+      <div class="qn-option" data-v="A"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>A.</strong>基础三栏：主页（头像+昵称+签名+关注/粉丝数）+ 投稿列表（画作+小说）+ 收藏列表</div></div>
+      <div class="qn-option" data-v="B"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>B.</strong>完整六栏：主页 + 画作投稿 + 小说投稿 + 收藏 + 关注列表 + 粉丝列表</div></div>
+      <div class="qn-option" data-v="C"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>C.</strong>其他（请列出要的模块）</div></div>
+    </div>
+    <textarea class="qn-other-input" placeholder="选C请填写具体模块，例如：需要主页+画作+小说+收藏+动态，不需要关注/粉丝"></textarea>
+  </div>
+
+
+  <div class="qn-card" data-q="5">
+    <div class="qn-card-header">
+      <div class="qn-num">5</div>
+      <p class="qn-question">用户上传内容的文件夹结构（位于 xiaoheiwo/ 目录下）</p>
+    </div>
+    <div class="qn-options" data-q="5">
+      <div class="qn-option" data-v="A"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>A.</strong>同意建议方案：xiaoheiwo/fan-works/{用户ID}/{作品类型}_{作品ID}/ 例如 fan-works/client_xxx/art_s1/image.jpg</div></div>
+      <div class="qn-option" data-v="B"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>B.</strong>按用户名：xiaoheiwo/fan-works/{用户名}/{作品ID}/</div></div>
+      <div class="qn-option" data-v="C"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>C.</strong>按日期：xiaoheiwo/fan-works/{YYYYMM}/{用户ID}_{作品ID}/</div></div>
+      <div class="qn-option" data-v="D"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>D.</strong>其他（下方说明）</div></div>
+    </div>
+    <textarea class="qn-other-input" placeholder="自定义目录结构说明"></textarea>
+  </div>
+
+
+  <div class="qn-card" data-q="6">
+    <div class="qn-card-header">
+      <div class="qn-num">6</div>
+      <p class="qn-question">点赞 / 收藏 / 评论 的交互细节</p>
+    </div>
+    <div class="qn-options" data-q="6">
+      <div class="qn-option" data-v="A"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>A.</strong>点赞：限1次可取消 | 收藏：可取消 | 评论：仅一级评论（无盖楼），用户可删自己评论</div></div>
+      <div class="qn-option" data-v="B"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>B.</strong>点赞：限1次可取消 | 收藏：可取消 | 评论：支持盖楼回复，作者可删作品下任意评论</div></div>
+      <div class="qn-option" data-v="C"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>C.</strong>点赞：可重复无限刷 | 收藏：可取消 | 评论：一级+回复，用户仅可删自己</div></div>
+      <div class="qn-option" data-v="D"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>D.</strong>其他（下方分别说明三个功能的规则）</div></div>
+    </div>
+    <textarea class="qn-other-input" placeholder="例如：点赞=一次性不可取消，收藏=可取消，评论=支持盖楼+作者/管理员可删"></textarea>
+  </div>
+
+
+  <div class="qn-card" data-q="7">
+    <div class="qn-card-header">
+      <div class="qn-num">7</div>
+      <p class="qn-question">编辑页面的进入时机：上传成功后进入编辑页，编辑是发布前的草稿编辑，还是发布后仍可修改？</p>
+    </div>
+    <div class="qn-options" data-q="7">
+      <div class="qn-option" data-v="A"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>A.</strong>上传后填标题/简介 → 确认发布 → 发布后不可修改</div></div>
+      <div class="qn-option" data-v="B"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>B.</strong>自动保存草稿，随时编辑，点「发布」才公开，发布后仍可继续修改</div></div>
+      <div class="qn-option" data-v="C"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>C.</strong>其他（下方说明）</div></div>
+    </div>
+    <textarea class="qn-other-input" placeholder="补充说明"></textarea>
+  </div>
+
+
+  <div class="qn-card" data-q="8">
+    <div class="qn-card-header">
+      <div class="qn-num">8</div>
+      <p class="qn-question">纯小说模式（非漫画）的编辑器功能范围</p>
+    </div>
+    <div class="qn-options" data-q="8">
+      <div class="qn-option" data-v="A"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>A.</strong>同意建议：章节列表（新建/删除/排序）+ 章节标题 + 富文本（加粗/斜体/字号/颜色/字体/对齐/分段）+ 自动存草稿 + 字数统计</div></div>
+      <div class="qn-option" data-v="B"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>B.</strong>纯文本即可：章节列表 + 纯文本编辑器 + 字数统计（不需要富文本）</div></div>
+      <div class="qn-option" data-v="C"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>C.</strong>增强版：A的基础上 + 插入图片 + 目录导航 + 阅读模式（预览）</div></div>
+      <div class="qn-option" data-v="D"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>D.</strong>其他（下方说明需要/不需要哪些功能）</div></div>
+    </div>
+    <textarea class="qn-other-input" placeholder="自定义功能说明"></textarea>
+  </div>
+
+
+  <div class="qn-card" data-q="9">
+    <div class="qn-card-header">
+      <div class="qn-num">9</div>
+      <p class="qn-question">登录同步方式：同人创作系统和聊天室的登录信息同步</p>
+    </div>
+    <div class="qn-options" data-q="9">
+      <div class="qn-option" data-v="A"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>A.</strong>直接读取聊天室 localStorage['lxh_chat_user_info']，没登录就跳去聊天室登录</div></div>
+      <div class="qn-option" data-v="B"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>B.</strong>同人创作页也放独立登录/注册入口，和聊天室共用同一套用户数据库（推荐）</div></div>
+      <div class="qn-option" data-v="C"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>C.</strong>两套登录都行，互相检测状态（A+B双保险）</div></div>
+    </div>
+    <textarea class="qn-other-input" placeholder="补充说明（可选）"></textarea>
+  </div>
+
+  <!-- Q10 -->
+  <div class="qn-card" data-q="10">
+    <div class="qn-card-header">
+      <div class="qn-num">10</div>
+      <p class="qn-question">小说/画作的标签与分类：需要支持标签/分类筛选吗？分类是固定预设还是用户自定义？</p>
+    </div>
+    <div class="qn-options" data-q="10">
+      <div class="qn-option" data-v="A"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>A.</strong>不需要标签与分类，直接全部展示</div></div>
+      <div class="qn-option" data-v="B"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>B.</strong>需要：固定预设分类（例如：罗小黑/风息/老君/其他角色）+ 用户自定义标签</div></div>
+      <div class="qn-option" data-v="C"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>C.</strong>需要：仅用户自定义标签，无固定分类</div></div>
+      <div class="qn-option" data-v="D"><div class="qn-option-radio"></div><div class="qn-option-label"><strong>D.</strong>其他（下方说明）</div></div>
+    </div>
+    <textarea class="qn-other-input" placeholder="例如：预设分类（治愈/搞笑/CP/剧情）+ 用户自定义标签；或给出具体分类列表"></textarea>
+  </div>
+</main>
+
+<div class="qn-actions">
+  <div class="qn-actions-info" id="actionsInfo">还有 <strong>10</strong> 题待选择（含 <strong>4</strong> 题必答）</div>
+  <div class="qn-actions-btns">
+    <button class="qn-btn" id="btnReset">重置所有</button>
+    <button class="qn-btn primary" id="btnSubmit" disabled>提交答案</button>
+  </div>
+</div>
+
+<div class="qn-result" id="resultModal">
+  <div class="qn-result-box">
+    <h2 class="qn-result-title">您的答题卡答案</h2>
+    <ul class="qn-result-list" id="resultList"></ul>
+    <div class="qn-result-actions">
+      <button class="qn-btn" id="btnCopy">复制到剪贴板</button>
+      <button class="qn-btn primary" id="btnClose">关闭</button>
+    </div>
+  </div>
+</div>
+<textarea class="qn-copy" id="copyArea"></textarea>
+
+<script>
+(function(){
+  'use strict';
+  var answers = {};
+  var REQUIRED = [1,2,3,4];
+
+  // 加载答案
+  try {
+    var saved = localStorage.getItem('fan_qn_answers');
+    if (saved) { answers = JSON.parse(saved); }
+  } catch(e) {}
+
+  function updateProgress() {
+    var done = Object.keys(answers).length;
+    var total = 10;
+    var pct = Math.round(done / total * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressText').textContent = done + ' / ' + total + ' 已完成';
+    var info = document.getElementById('actionsInfo');
+    var remain = total - done;
+    // 必答未完成数
+    var reqRemain = 0;
+    REQUIRED.forEach(function(n){ if (!answers[n]) reqRemain++; });
+    var html = '';
+    if (remain === 0) {
+      html = '全部完成 <span class="ok">已就绪</span>';
+    } else {
+      html = '还有 <strong>' + remain + '</strong> 题待选择' + (reqRemain > 0 ? '（含 <strong style="color:#e53935">'+reqRemain+'</strong> 题必答）' : '');
+    }
+    info.innerHTML = html;
+    // 必答全部完成才允许提交
+    document.getElementById('btnSubmit').disabled = reqRemain > 0;
+  }
+
+  function applySaved() {
+    Object.keys(answers).forEach(function(q){
+      var a = answers[q];
+      var card = document.querySelector('.qn-card[data-q="'+q+'"]');
+      if (!card) return;
+      var opts = card.querySelectorAll('.qn-option');
+      opts.forEach(function(o){
+        if (o.getAttribute('data-v') === a.v) {
+          o.classList.add('selected');
+        }
+      });
+      if (a.other) {
+        var ta = card.querySelector('.qn-other-input');
+        if (ta) { ta.value = a.other; ta.classList.add('show'); }
+      }
+      if (a.v) card.classList.add('answered');
+    });
+  }
+
+  function bindOptions() {
+    document.querySelectorAll('.qn-options').forEach(function(group){
+      var q = group.getAttribute('data-q');
+      var card = group.closest('.qn-card');
+      var ta = card.querySelector('.qn-other-input');
+      group.querySelectorAll('.qn-option').forEach(function(opt){
+        opt.addEventListener('click', function(){
+          group.querySelectorAll('.qn-option').forEach(function(o){ o.classList.remove('selected'); });
+          opt.classList.add('selected');
+          var v = opt.getAttribute('data-v');
+          answers[q] = answers[q] || {};
+          answers[q].v = v;
+          // 其他输入
+          if (v === 'D' || (q==='3' && v==='D') || (q==='4' && v==='C') || (q==='7' && v==='C') || (q==='8' && v==='D') || (q==='10' && v==='D')) {
+            ta.classList.add('show');
+            ta.focus();
+          } else {
+            if (!ta.value) ta.classList.remove('show');
+          }
+          card.classList.add('answered');
+          persist();
+          updateProgress();
+        });
+      });
+      if (ta) {
+        ta.addEventListener('input', function(){
+          answers[q] = answers[q] || {};
+          answers[q].other = ta.value;
+          persist();
+        });
+      }
+    });
+  }
+
+  function persist() {
+    try { localStorage.setItem('fan_qn_answers', JSON.stringify(answers)); } catch(e){}
+  }
+
+  function reset() {
+    if (!confirm('确定要清空所有已选答案？')) return;
+    answers = {};
+    try { localStorage.removeItem('fan_qn_answers'); } catch(e){}
+    document.querySelectorAll('.qn-option.selected').forEach(function(o){ o.classList.remove('selected'); });
+    document.querySelectorAll('.qn-card').forEach(function(c){ c.classList.remove('answered'); });
+    document.querySelectorAll('.qn-other-input').forEach(function(t){ t.value=''; t.classList.remove('show'); });
+    updateProgress();
+  }
+
+  var OPTION_LABELS = {
+    1: {A:'基础版（画笔/橡皮/颜色/撤销/保存）', B:'标准版（+多图层/多种画笔/调色板/缩放）', C:'进阶版（+选区/变换/文字/形状/渐变/参考图）', D:'其他'},
+    2: {A:'条漫式（纵向长条+图上文字）', B:'分镜式（格子布局+文字气泡）', C:'翻页式（左右两页翻页）', D:'自由版式（自由拖拽/类似PPT）'},
+    3: {A:'段落级统一改字体', B:'选字级（任意选中几个字单独改）', C:'气泡级（每个气泡单独选）', D:'其他'},
+    4: {A:'基础三栏（主页+投稿+收藏）', B:'完整六栏（主页/画作/小说/收藏/关注/粉丝）', C:'其他'},
+    5: {A:'同意建议：fan-works/{用户ID}/{类型}_{ID}/', B:'按用户名：fan-works/{用户名}/{作品ID}/', C:'按日期：fan-works/{YYYYMM}/{用户ID}_{作品ID}/', D:'其他'},
+    6: {A:'点赞可取消/收藏可取消/一级评论', B:'点赞可取消/收藏可取消/支持盖楼', C:'无限点赞/收藏可取消/一级+回复', D:'其他'},
+    7: {A:'发布后不可修改', B:'草稿自动保存，发布后仍可修改', C:'其他'},
+    8: {A:'同意建议（章节+富文本+草稿+字数）', B:'纯文本版本', C:'增强版（+插图+目录+阅读模式）', D:'其他'},
+    9: {A:'直接读聊天室 localStorage，跳去聊天室登录', B:'同人页独立登录入口（共用用户库）', C:'两者都支持（双保险）'},
+    10: {A:'不需要标签分类', B:'预设分类 + 用户自定义标签', C:'仅用户自定义标签', D:'其他'}
+  };
+
+  function buildResult() {
+    var list = document.getElementById('resultList');
+    list.innerHTML = '';
+    var text = [];
+    for (var q=1; q<=10; q++) {
+      var a = answers[q] || {};
+      var lbl = OPTION_LABELS[q][a.v] || '未填写';
+      var txt = lbl;
+      if (a.other) txt += ' → ' + a.other;
+      var li = document.createElement('li');
+      li.innerHTML = '<span class="k">第'+q+'题'+(REQUIRED.indexOf(q)>=0?'*':'')+'</span><span class="v">'+txt.replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span>';
+      list.appendChild(li);
+      text.push(q + (REQUIRED.indexOf(q)>=0?'*':'') + '. ' + txt);
+    }
+    return text.join('\n');
+  }
+
+  function submit() {
+    var reqMiss = [];
+    REQUIRED.forEach(function(n){ if (!answers[n]) reqMiss.push(n); });
+    if (reqMiss.length > 0) {
+      alert('还有必答题未完成：第' + reqMiss.join('、') + '题');
+      return;
+    }
+    var text = buildResult();
+    document.getElementById('resultModal').classList.add('show');
+    document.getElementById('copyArea').value = '【同人创作需求答题卡答案】\n\n' + text;
+  }
+
+  function copyResult() {
+    var ta = document.getElementById('copyArea');
+    ta.select();
+    try {
+      document.execCommand('copy');
+      alert('答案已复制到剪贴板，可粘贴到聊天窗口发给助手。');
+    } catch(e) {
+      alert('复制失败，请手动复制下方文本区内容：\n\n' + ta.value);
+    }
+  }
+
+  document.getElementById('btnReset').addEventListener('click', reset);
+  document.getElementById('btnSubmit').addEventListener('click', submit);
+  document.getElementById('btnClose').addEventListener('click', function(){
+    document.getElementById('resultModal').classList.remove('show');
+  });
+  document.getElementById('btnCopy').addEventListener('click', copyResult);
+  document.getElementById('resultModal').addEventListener('click', function(e){
+    if (e.target.id === 'resultModal') this.classList.remove('show');
+  });
+
+  // 主题
+  try {
+    var t = localStorage.getItem('fan-theme');
+    if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+  } catch(e) {}
+
+  applySaved();
+  bindOptions();
+  updateProgress();
+})();
+</script>
+<script src="auth.js?v=20260729b"></script>
+<footer style="text-align:center; padding:20px 12px; font-size:0.85rem; color:#888;">
+    <p style="margin:0;">© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a></p>
+    <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
+</footer>
+</body>
+</html>

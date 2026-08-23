@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小黑窝 - 剧情介绍</title>
+    <link rel="stylesheet" href="../styles.css?v=20260819">
+    <link rel="icon" href="../../favicon.ico" type="image/x-icon">
+    <link rel="shortcut icon" href="../../favicon.ico" type="image/x-icon">
+    <style>
+        .story-timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        .story-timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, rgba(90, 143, 90, 0.7), rgba(122, 184, 122, 0.5), rgba(90, 143, 90, 0.7));
+            border-radius: 2px;
+        }
+
+        .story-item {
+            display: flex;
+            justify-content: flex-end;
+            padding-right: 50%;
+            position: relative;
+            margin-bottom: 40px;
+        }
+
+        .story-item:nth-child(even) {
+            justify-content: flex-start;
+            padding-right: 0;
+            padding-left: 50%;
+        }
+
+        .story-content {
+            background: linear-gradient(135deg, rgba(90, 143, 90, 0.85) 0%, rgba(61, 107, 61, 0.9) 100%);
+            border-radius: 15px;
+            padding: 25px;
+            color: white;
+            position: relative;
+            width: calc(100% - 40px);
+            margin-right: 40px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .story-item:nth-child(even) .story-content {
+            margin-right: 0;
+            margin-left: 40px;
+        }
+
+        .story-content:hover {
+            transform: scale(1.02);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .story-number {
+            position: absolute;
+            right: -20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, rgba(90, 143, 90, 0.9), rgba(122, 184, 122, 0.8));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            z-index: 1;
+        }
+
+        .story-item:nth-child(even) .story-number {
+            right: auto;
+            left: -20px;
+        }
+
+        .story-icon {
+            width: 50px;
+            height: 50px;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .story-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .story-text {
+            font-size: 1rem;
+            line-height: 1.8;
+            opacity: 0.95;
+        }
+
+        .page-title {
+            text-align: center;
+            font-size: 2.5rem;
+            color: #2c3e50;
+            margin-bottom: 50px;
+            position: relative;
+        }
+
+        .page-title::after {
+            content: '';
+            display: block;
+            width: 100px;
+            height: 4px;
+            background: linear-gradient(90deg, rgba(90, 143, 90, 0.8), rgba(122, 184, 122, 0.6));
+            margin: 15px auto 0;
+            border-radius: 2px;
+        }
+
+        .story-section {
+            background: linear-gradient(135deg, rgba(90, 143, 90, 0.15) 0%, rgba(61, 107, 61, 0.1) 100%);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(90, 143, 90, 0.1);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 2px;
+            background: linear-gradient(90deg, rgba(90, 143, 90, 0.7), transparent);
+        }
+
+        @media (max-width: 768px) {
+            .story-timeline::before {
+                left: 20px;
+            }
+
+            .story-item,
+            .story-item:nth-child(even) {
+                justify-content: flex-start;
+                padding-right: 0;
+                padding-left: 50px;
+            }
+
+            .story-content,
+            .story-item:nth-child(even) .story-content {
+                margin-right: 0;
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .story-number,
+            .story-item:nth-child(even) .story-number {
+                right: auto;
+                left: 0;
+            }
+
+            .story-content {
+                backdrop-filter: none;
+            }
+
+            .page-title {
+                font-size: 2rem;
+            }
+
+            .theme-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .page-title {
+                font-size: 1.5rem;
+            }
+
+            .story-section {
+                padding: 18px;
+                margin-bottom: 20px;
+            }
+
+            .section-title {
+                font-size: 1.25rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .story-section {
+                padding: 14px;
+            }
+
+            .page-title {
+                font-size: 1.35rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <audio id="bgMusic" loop preload="none">
+        <source src="../music/bgm1.mp3" type="audio/mpeg">
+    </audio>
+    <script>
+        (function () {
+            var a = document.getElementById('bgMusic');
+            if (!a) return;
+            var n = parseInt(localStorage.getItem('currentBGM') || '1', 10);
+            if (n >= 1 && n <= 9) {
+                a.src = '/xiaoheiwo/music/bgm' + n + '.mp3';
+            }
+        })();
+    </script>
+    
+    <button id="settingsBtn" class="settings-btn" onclick="toggleSettings()" title="设置">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+    </button>
+    
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-header">
+            <h3>设置</h3>
+            <button class="close-btn" onclick="toggleSettings()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="settings-content">
+            <div class="setting-item">
+                <label>主题模式</label>
+                <div class="theme-toggle">
+                    <button class="theme-btn active" data-theme="light" onclick="switchTheme('light')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        浅色
+                    </button>
+                    <button class="theme-btn" data-theme="dark" onclick="switchTheme('dark')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                        深色
+                    </button>
+                </div>
+            </div>
+            <div class="setting-item">
+                <label>背景音乐</label>
+                <div class="music-control">
+                        <button class="control-btn" onclick="toggleMusic()" id="settingsMusicBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                            </svg>
+                            播放
+                        </button>
+                    </div>
+            </div>
+            <div class="setting-item">
+                <label>选择音乐</label>
+                <div class="bgm-list">
+                        <div class="bgm-item active" data-bgm="1" onclick="switchBGM(1)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 1
+                        </div>
+                        <div class="bgm-item" data-bgm="2" onclick="switchBGM(2)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 2
+                        </div>
+                        <div class="bgm-item" data-bgm="3" onclick="switchBGM(3)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 3
+                        </div>
+                        <div class="bgm-item" data-bgm="4" onclick="switchBGM(4)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 4
+                        </div>
+                        <div class="bgm-item" data-bgm="5" onclick="switchBGM(5)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 5
+                        </div>
+                        <div class="bgm-item" data-bgm="6" onclick="switchBGM(6)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 6
+                        </div>
+                        <div class="bgm-item" data-bgm="7" onclick="switchBGM(7)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 7
+                        </div>
+                        <div class="bgm-item" data-bgm="8" onclick="switchBGM(8)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 8
+                        </div>
+                        <div class="bgm-item" data-bgm="9" onclick="switchBGM(9)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 9
+                        </div>
+                    </div>
+                    <div class="custom-music">
+                        <input type="file" id="customMusicInput" accept="audio/*" style="display: none;" onchange="handleCustomMusic(this)">
+                        <button class="panel-control-btn" onclick="document.getElementById('customMusicInput').click()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            上传自定义音乐
+                        </button>
+                        <div id="customMusicName" class="custom-music-name">未上传</div>
+                    </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="stars" id="stars"></div>
+    
+    <nav class="navbar">
+        <div class="nav-container">
+                <div class="logo">小黑窝</div>
+                <ul class="nav-menu">
+                    <li><a href="../index.html">首页</a></li>
+                    <li><a href="xiaoheiwo.html">小黑窝</a></li>
+                    <li><a href="characters.html">角色介绍</a></li>
+                    <li><a href="story.html" class="active">剧情介绍</a></li>
+                    <li><a href="series.html">作品系列</a></li>
+                    <li><a href="about.html">关于我们</a></li>
+                </ul>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="decoration"></div>
+        <div class="decoration"></div>
+        
+        <h1 class="page-title">剧情介绍</h1>
+        
+        <div class="story-section">
+            <h2 class="section-title">电影剧情</h2>
+            <div class="story-timeline">
+            <div class="story-item">
+                <div class="story-content">
+                    <div class="story-number">1</div>
+                    <div class="story-icon"></div>
+                    <h3 class="story-title">家园被毁</h3>
+                    <p class="story-text">
+                        罗小黑原本生活在一片宁静的森林中，与各种妖精和谐共处。然而人类的城市化进程摧毁了森林，小黑被迫流落城市，在饥寒交迫中对人类充满恐惧与敌意。
+                    </p>
+                </div>
+            </div>
+
+            <div class="story-item">
+                <div class="story-content">
+                    <div class="story-number">2</div>
+                    <div class="story-icon"></div>
+                    <h3 class="story-title">遇见风息</h3>
+                    <p class="story-text">
+                        在城市角落艰难求生时，小黑被木系黑豹精风息所救。风息带他来到海岛据点，认识了虚淮、洛竹、天虎等同伴。小黑第一次变身为人形，以为找到了家，将风息视为亲人。
+                    </p>
+                </div>
+            </div>
+
+            <div class="story-item">
+                <div class="story-content">
+                    <div class="story-number">3</div>
+                    <div class="story-icon"></div>
+                    <h3 class="story-title">被无限带走</h3>
+                    <p class="story-text">
+                        妖灵会馆最强执行者无限前来追捕风息，风息一伙不敌，毁掉传送门仓皇逃跑，将小黑遗落在海岛。无限发现小黑拥有罕见的"领域"能力，决定收他为徒，扎竹筏带他离开海岛，一路教导他控制金属。
+                    </p>
+                </div>
+            </div>
+
+            <div class="story-item">
+                <div class="story-content">
+                    <div class="story-number">4</div>
+                    <div class="story-icon"></div>
+                    <h3 class="story-title">风息夺能</h3>
+                    <p class="story-text">
+                        风息先后夺取了闵先生的"薄音"、画虎的"画灵"等能力，最终目标是小黑的"领域"。高铁上，风息的手下抓走小黑，风息用"豪夺"强行夺走小黑的领域能力，引发城市危机。小黑挺身而出保护人类。
+                    </p>
+                </div>
+            </div>
+
+            <div class="story-item">
+                <div class="story-content">
+                    <div class="story-number">5</div>
+                    <div class="story-icon"></div>
+                    <h3 class="story-title">双空间逆转</h3>
+                    <p class="story-text">
+                        风息发动领域要将人类赶出城市，无限冲入领域与之对抗。危急时刻，小黑因拥有罕见的双灵质空间，重新夺回对能力的控制，瓦解了风息的领域。风息计划失败，散灵自尽化作一棵大树（后成为风息公园）。小黑拜无限为师。
+                    </p>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <div class="story-section">
+            <h2 class="section-title">第二部剧情（2025年）</h2>
+            <div class="story-timeline">
+                <div class="story-item">
+                    <div class="story-content">
+                        <div class="story-number">1</div>
+                        <div class="story-icon"></div>
+                        <h3 class="story-title">安宁生活被打破</h3>
+                        <p class="story-text">
+                            故事发生在前作两年后，小黑跟随师父无限在山里过着安宁日子，修炼空间法术。流石会馆突然遭到大批人类士兵突袭，馆长大松与手下奋力抵抗但寡不敌众，全馆覆灭，馆藏上古神木"若木"被盗。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="story-item">
+                    <div class="story-content">
+                        <div class="story-number">2</div>
+                        <div class="story-icon"></div>
+                        <h3 class="story-title">无限被诬陷</h3>
+                        <p class="story-text">
+                            若木可被加工成数千万发针对妖精的杀伤性弹药，一旦流入人类世界将激化人妖矛盾。现场所有灵力痕迹都指向无限，作为人类却效力于会馆的无限成为头号嫌疑人，被软禁在哪吒家中。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="story-item">
+                    <div class="story-content">
+                        <div class="story-number">3</div>
+                        <div class="story-icon"></div>
+                        <h3 class="story-title">鹿野与小黑追凶</h3>
+                        <p class="story-text">
+                            无限临行前嘱咐小黑"相信鹿野，听师姐的安排"。鹿野是无限的关门弟子、现任最强妖精执行者，拥有超强灵力追踪能力。两人穿梭于各分会馆之间追查真凶，发现是擅长变形的妖精在伪装作案。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="story-item">
+                    <div class="story-content">
+                        <div class="story-number">4</div>
+                        <div class="story-icon"></div>
+                        <h3 class="story-title">高空危机</h3>
+                        <p class="story-text">
+                            鹿野设下陷阱捕获变形妖作为诱饵，乘坐民航客机押送时遭遇幕后势力劫狱。灵力冲击导致飞机失控，小黑与鹿野被迫联手御敌，成功救下整架飞机上的人类乘客，但两人在救人理念上产生分歧。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="story-item">
+                    <div class="story-content">
+                        <div class="story-number">5</div>
+                        <div class="story-icon"></div>
+                        <h3 class="story-title">真相大白</h3>
+                        <p class="story-text">
+                            幕后黑手是妖灵会馆内部的激进派长老（以池年为代表），企图制造人妖战争。无限单枪匹马冲入人类军队基地取回若木。小黑与鹿野最终锁定并抓获真凶，师徒二人重返山中继续修炼。
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="story-section">
+            <h2 class="section-title">TV版剧情</h2>
+            <div class="timeline">
+                <div class="story-item">
+                    <div class="story-content">
+                        <div class="story-number">1</div>
+                        <div class="story-icon"></div>
+                        <h3 class="story-title">盗宝受伤</h3>
+                        <p class="story-text">
+                            罗小黑奉师父无限之命盗取老君阁的天明珠，被老君座下神兽谛听发现并打成重伤，失去大部分妖力，无法恢复人形，只能以黑猫形态流落街头。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="story-item">
+                    <div class="story-content">
+                        <div class="story-number">2</div>
+                        <div class="story-icon"></div>
+                        <h3 class="story-title">被罗小白收养</h3>
+                        <p class="story-text">
+                            受伤流落街头的罗小黑被善良的小学生罗小白发现并收养。小白给他取名"罗小黑"，从此这只猫妖开始与人类一起生活，踏入了神仙与妖怪的世界。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="story-item">
+                    <div class="story-content">
+                        <div class="story-number">3</div>
+                        <div class="story-icon"></div>
+                        <h3 class="story-title">适应人类生活</h3>
+                        <p class="story-text">
+                            小黑逐渐适应了人类家庭的生活，与罗小白、堂哥阿根（本体为上古神兽玄离）建立了深厚感情。他开始了解人类社会的规则，同时也结识了比丢等各种妖精伙伴。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="story-item">
+                    <div class="story-content">
+                        <div class="story-number">4</div>
+                        <div class="story-icon"></div>
+                        <h3 class="story-title">发现双空间秘密</h3>
+                        <p class="story-text">
+                            在经历各种冒险后，小黑逐渐发现自己拥有罕见的"双灵质空间"——同时具备"领域"和"传送"两种空间系能力。这一发现让他对自己有了新的认识，也让他意识到自己并非普通妖精。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="story-item">
+                    <div class="story-content">
+                        <div class="story-number">5</div>
+                        <div class="story-icon"></div>
+                        <h3 class="story-title">寻找归属</h3>
+                        <p class="story-text">
+                            从流浪的"野妖"，到被罗小白收养的"家宠"，再到发现自己是拥有双空间系的"特殊存在"，小黑经历了一段寻找归属的旅程。他在人类世界和妖精世界之间找到了自己的位置。
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a></p>
+            <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
+        </div>
+    </div>
+
+    <script src="../script.js?v=20260805"></script>
+</body>
+</html>

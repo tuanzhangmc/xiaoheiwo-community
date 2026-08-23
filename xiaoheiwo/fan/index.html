@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="theme-color" content="#4CAF50">
+    <title>同人创作 - 罗小黑</title>
+    <link rel="stylesheet" href="fan.css?v=20260805c">
+    <link rel="icon" href="../favicon.ico" type="image/x-icon">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-inner">
+            <a href="index.html" class="app-logo">同人创作</a>
+            <div class="header-actions">
+                <a href="../pages/xiaoheiwo.html" class="back-link">← 返回小黑窝</a>
+                <div id="fanUserBox"></div>
+                <button id="themeToggle" class="theme-toggle" title="切换主题">
+                    <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <h1>同人创作</h1>
+        <p>创作你的罗小黑同人作品</p>
+        <div class="hero-stats">
+            <div class="hero-stat">
+                <span class="hero-stat-num" id="statArt">0</span>
+                <span class="hero-stat-label">画作</span>
+            </div>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat">
+                <span class="hero-stat-num" id="statNovel">0</span>
+                <span class="hero-stat-label">小说</span>
+            </div>
+        </div>
+    </section>
+
+    <main class="main">
+        <div class="toolbar">
+            <div class="tabs">
+                <button class="tab active" data-type="art">同人画作</button>
+                <button class="tab" data-type="novel">同人小说</button>
+            </div>
+            <button class="btn-create" id="createBtn">+ 创建作品</button>
+        </div>
+
+        <div class="filter-tags" id="filterTags"></div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>正在加载...</p>
+        </div>
+
+        <div class="grid" id="grid"></div>
+
+        <div class="empty" id="empty" style="display:none;">
+            <div class="empty-icon">
+                <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+                    <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+                    <path d="M2 2l7.586 7.586"></path>
+                    <circle cx="11" cy="11" r="2"></circle>
+                </svg>
+            </div>
+            <p class="empty-text">还没有作品，来创作第一篇吧！</p>
+            <button class="btn-create" id="emptyCreateBtn">+ 开始创作</button>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <h3>创建新作品</h3>
+            <p class="modal-desc">选择你要创作的类型</p>
+            <div class="modal-choices">
+                <div class="modal-choice" data-create-type="art">
+                    <div class="choice-icon">
+                        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+                            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+                            <path d="M2 2l7.586 7.586"></path>
+                            <circle cx="11" cy="11" r="2"></circle>
+                        </svg>
+                    </div>
+                    <div class="choice-title">同人画作</div>
+                    <div class="choice-desc">使用画板工具创作</div>
+                </div>
+                <div class="modal-choice" data-create-type="novel">
+                    <div class="choice-icon">
+                        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                            <path d="M8 7h8"></path>
+                            <path d="M8 11h8"></path>
+                            <path d="M8 15h5"></path>
+                        </svg>
+                    </div>
+                    <div class="choice-title">同人小说</div>
+                    <div class="choice-desc">章节制在线编辑</div>
+                </div>
+            </div>
+            <button class="modal-close" id="modalClose">取消</button>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a></p>
+        <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
+    </footer>
+
+    <script src="auth.js?v=20260729c"></script>
+    <script src="fan.js?v=20260805c"></script>
+    <script>document.addEventListener('DOMContentLoaded',()=>{ FanAuth && FanAuth.initHeader(document.getElementById('fanUserBox')); });</script>
+<script src="/xiaoheiwo/sso-auto-login.js?v=20260806a"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{
+    "name": "罗小黑聊天室",
+    "short_name": "罗小黑聊天",
+    "description": "基于 WebSocket 技术开发的罗小黑主题实时聊天应用",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#F5F5F5",
+    "theme_color": "#4CAF50",
+    "orientation": "portrait-primary",
+    "icons": [
+        {
+            "src": "assets/icons/favicon-16x16.png",
+            "sizes": "16x16",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "assets/icons/favicon-32x32.png",
+            "sizes": "32x32",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "assets/icons/android-chrome-192x192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "assets/icons/android-chrome-512x512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "assets/icons/apple-touch-icon.png",
+            "sizes": "180x180",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "进入聊天室",
+            "short_name": "聊天室",
+            "description": "直接进入聊天室",
+            "url": "/",
+            "icons": [{ "src": "assets/icons/favicon-96x96.png", "sizes": "96x96" }]
+        },
+        {
+            "name": "设置",
+            "short_name": "设置",
+            "description": "打开设置页面",
+            "url": "/#settings",
+            "icons": [{ "src": "assets/icons/favicon-96x96.png", "sizes": "96x96" }]
+        }
+    ],
+    "categories": ["social", "chat", "communication"],
+    "lang": "zh-CN",
+    "dir": "ltr",
+    "prefer_related_applications": false,
+    "related_applications": [],
+    "scope": "/"
+}

@@ -1,0 +1,41 @@
+# ============================================================
+# robots.txt - 搜索引擎爬取规则
+# ============================================================
+
+# 禁止所有爬虫爬取敏感目录
+User-agent: *
+
+# 禁止爬取配置文件目录
+Disallow: /config/
+Disallow: /data/
+Disallow: /tools/
+
+# 禁止爬取备份和日志文件
+Disallow: /*.bak$
+Disallow: /*.backup$
+Disallow: /*.sql$
+Disallow: /*.log$
+
+# 禁止爬取压缩文件
+Disallow: /*.zip$
+Disallow: /*.rar$
+Disallow: /*.7z$
+Disallow: /*.tar$
+Disallow: /*.gz$
+
+# 禁止爬取隐藏目录
+Disallow: /.git/
+Disallow: /.htaccess
+
+# 禁止爬取聊天室数据目录
+Disallow: /xiaoheiwo/chat/data/
+Disallow: /xiaoheiwo/chat/tools/
+Disallow: /xiaoheiwo/chat/config/
+
+# 允许爬取的目录
+Allow: /
+Allow: /xiaoheiwo/chat/
+Allow: /xiaoheiwo/
+
+# Sitemap（可选）
+# Sitemap: https://yourdomain.com/sitemap.xml

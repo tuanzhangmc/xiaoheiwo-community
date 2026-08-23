@@ -1,0 +1,63 @@
+﻿{
+  "Version": 0,
+  "Name": "",
+  "FileReference": {
+    "Icon": "",
+    "Model": ""
+  },
+  "Transform": {
+    "Position": {
+      "X": 0.0,
+      "Y": 0.0,
+      "Z": 0.0
+    },
+    "Rotation": {
+      "X": 0.0,
+      "Y": 0.0,
+      "Z": 0.0
+    },
+    "Scale": {
+      "X": 0.0,
+      "Y": 0.0,
+      "Z": 0.0
+    }
+  },
+  "PhysicsSetting": {
+    "Enable": true,
+    "Strength": 50
+  },
+  "CollideSetting": {
+    "Collides": []
+  },
+  "PosMovementSetting": {
+    "Enable": false,
+    "X": 50,
+    "Y": 50,
+    "Z": 50
+  },
+  "CaptureSetting": {
+    "BlinkSensitivity": 50,
+    "BrowSensitivity": 50,
+    "SmileSensitivity": 50,
+    "OpenMouthSensitivity": 50,
+    "HeadRotationSensitivity": 50,
+    "BodyRotationSensitivity": 50,
+    "EyeBlinkMirror": false,
+    "BrowMirror": false,
+    "AutoEyeBlink": false
+  },
+  "ExpressionSetting": {
+    "ResetHotKey": "",
+    "Expressions": []
+  },
+  "MotionSetting": {
+    "IdleMotionFile": "",
+    "NoCaptureMotionFile": "",
+    "Motions": []
+  },
+  "Parameters": [],
+  "DecorationSettings": {
+    "CurrentScheme": 0,
+    "DecorationSchemes": []
+  }
+}

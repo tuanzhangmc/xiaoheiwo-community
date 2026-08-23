@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小黑窝 - 小黑影城</title>
+    <link rel="stylesheet" href="../styles.css?v=20260819">
+    <link rel="stylesheet" href="player.css?v=20260728g">
+    <link rel="icon" href="../../favicon.ico" type="image/x-icon">
+    <link rel="shortcut icon" href="../../favicon.ico" type="image/x-icon">
+    <style>
+        .video-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .video-player-section {
+            background: rgba(255, 255, 255, 0.75);
+            border-radius: 16px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .video-wrapper .lxh-player {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .video-title {
+            margin-top: 20px;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+        
+        .video-list-section {
+            background: rgba(255, 255, 255, 0.75);
+            border-radius: 16px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .video-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .video-list-header h2 {
+            font-size: 1.3rem;
+            color: var(--text-dark);
+        }
+        
+        .video-count {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 12px 40px 12px 15px;
+            border: 1px solid rgba(90, 143, 90, 0.2);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background: rgba(255, 255, 255, 0.9);
+            transition: all 0.3s ease;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(90, 143, 90, 0.1);
+        }
+        
+        .search-box svg {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            color: var(--text-light);
+        }
+        
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        /* 系列项目占满整行（不被卡片网格挤到旁边） */
+        .series-item {
+            grid-column: 1 / -1;
+        }
+        
+        .video-item {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .video-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border-color: var(--primary-color);
+        }
+        
+        .video-item.active {
+            border-color: var(--primary-color);
+            background: rgba(90, 143, 90, 0.05);
+        }
+        
+        .video-item-cover {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%;
+            background: #f5f5f5;
+            overflow: hidden;
+        }
+        
+        .video-item-cover img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+        
+        .video-item:hover .video-item-cover img {
+            transform: scale(1.05);
+        }
+        
+        .video-item-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .video-item:hover .video-item-overlay {
+            opacity: 1;
+        }
+        
+        .video-item-overlay svg {
+            width: 50px;
+            height: 50px;
+            color: white;
+        }
+        
+        .video-item-info {
+            padding: 12px;
+        }
+        
+        .video-item-title {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-dark);
+            margin-bottom: 5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .video-item-format {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            background: rgba(90, 143, 90, 0.1);
+            padding: 2px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-light);
+        }
+        
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        .empty-state p {
+            font-size: 1.1rem;
+        }
+        
+        .error-alert {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #dc2626;
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .error-alert.show {
+            display: block;
+        }
+        
+        /* 系列样式 */
+        .series-item {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            border: 2px solid transparent;
+        }
+        
+        .series-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: var(--primary-color);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .series-header:hover {
+            background: #7aaf7a;
+        }
+        
+        .series-header h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin: 0;
+        }
+        
+        .expand-icon {
+            width: 20px;
+            height: 20px;
+            transition: transform 0.3s ease;
+        }
+        
+        .series-episodes {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        /* 罗小黑TV版小方格样式 - 迷你版 */
+        .series-item[data-series="luoxiaohei-tv"] .series-episodes {
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 8px;
+            padding: 15px;
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item {
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f5f5;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item:hover {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item.active {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item-cover {
+            display: none;
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item-info {
+            padding: 0;
+            text-align: center;
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item-title {
+            font-size: 1rem;
+            font-weight: bold;
+            white-space: normal;
+            line-height: 1.2;
+            height: auto;
+            overflow: hidden;
+            display: block;
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item-format {
+            display: none;
+        }
+        
+        /* 深色模式支持 */
+        body.dark-theme .series-item[data-series="luoxiaohei-tv"] .video-item {
+            background: #333;
+            color: #fff;
+        }
+        
+        body.dark-theme .series-item[data-series="luoxiaohei-tv"] .video-item:hover {
+            background: #444;
+        }
+        
+        body.dark-theme .series-item[data-series="luoxiaohei-tv"] .video-item.active {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        /* 深色模式下视频播放区样式 */
+        body.dark-theme .video-player-section {
+            background: rgba(51, 51, 51, 0.75);
+            border: 1px solid rgba(80, 80, 80, 0.3);
+        }
+        
+        body.dark-theme .video-list-section {
+            background: rgba(51, 51, 51, 0.75);
+            border: 1px solid rgba(80, 80, 80, 0.3);
+        }
+        
+        body.dark-theme .video-title {
+            color: #fff;
+        }
+        
+        body.dark-theme .video-list-header h2 {
+            color: #fff;
+        }
+        
+        body.dark-theme .video-count {
+            color: #aaa;
+        }
+        
+        body.dark-theme .search-box input {
+            background: rgba(60, 60, 60, 0.9);
+            border: 1px solid rgba(100, 100, 100, 0.2);
+            color: #fff;
+        }
+        
+        body.dark-theme .search-box input:focus {
+            border-color: #4CAF50;
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+        }
+        
+        body.dark-theme .search-box svg {
+            color: #aaa;
+        }
+        
+        body.dark-theme .video-item {
+            background: rgba(60, 60, 60, 0.9);
+            border: 2px solid transparent;
+        }
+        
+        body.dark-theme .video-item:hover {
+            background: rgba(70, 70, 70, 0.9);
+        }
+        
+        body.dark-theme .video-item.active {
+            background: rgba(76, 175, 80, 0.1);
+            border-color: #4CAF50;
+        }
+        
+        body.dark-theme .video-item-title {
+            color: #fff;
+        }
+        
+        body.dark-theme .video-item-format {
+            background: rgba(76, 175, 80, 0.1);
+            color: #4CAF50;
+        }
+        
+        body.dark-theme .empty-state {
+            color: #aaa;
+        }
+        
+        body.dark-theme .error-alert {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #dc2626;
+        }
+        
+        body.dark-theme .series-header {
+            background: #333;
+        }
+        
+        body.dark-theme .series-header:hover {
+            background: #444;
+        }
+        
+        body.dark-theme .series-episodes {
+            background: rgba(60, 60, 60, 0.9);
+        }
+        
+        .series-episodes .video-item {
+            margin: 0;
+        }
+
+        @media (max-width: 768px) {
+            .video-container {
+                padding: 12px;
+            }
+
+            .video-player-section {
+                padding: 18px;
+                margin-bottom: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .video-grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+
+            .series-episodes {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+                gap: 12px;
+                padding: 14px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .series-episodes {
+                grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            }
+        }
+
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">小黑窝</a>
+            <ul class="nav-menu">
+                <li><a href="../index.html">首页</a></li>
+                <li><a href="../pages/xiaoheiwo.html">小黑窝</a></li>
+                <li><a href="../pages/characters.html">角色介绍</a></li>
+                <li><a href="../pages/story.html">剧情介绍</a></li>
+                <li><a href="../pages/series.html">作品系列</a></li>
+                <li><a href="../pages/about.html">关于我们</a></li>
+            </ul>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="video-container">
+        <div class="video-player-section">
+            <div class="video-wrapper">
+                <div id="videoPlayer"></div>
+            </div>
+            <h2 class="video-title" id="videoTitle">未选择视频</h2>
+        </div>
+        
+        <div class="video-list-section">
+            <div class="error-alert" id="errorAlert">
+                <span id="errorMsg">加载服务器视频失败，请检查配置</span>
+            </div>
+            
+            <div class="video-list-header">
+                <h2>视频列表</h2>
+                <span class="video-count" id="videoCount">0 个视频</span>
+            </div>
+            
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="搜索视频...">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </div>
+            
+            <div class="video-grid" id="videoList">
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                        <line x1="7" y1="2" x2="7" y2="22"></line>
+                        <line x1="17" y1="2" x2="17" y2="22"></line>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <line x1="2" y1="7" x2="7" y2="7"></line>
+                        <line x1="2" y1="17" x2="7" y2="17"></line>
+                        <line x1="17" y1="17" x2="22" y2="17"></line>
+                        <line x1="17" y1="7" x2="22" y2="7"></line>
+                    </svg>
+                    <p>正在加载视频...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer class="footer">
+        <div class="container">
+            <p>© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a></p>
+            <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
+        </div>
+    </footer>
+    
+    <script src="../script.js?v=20260805"></script>
+    <script src="player.js?v=20260728g"></script>
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const videoTitle = document.getElementById('videoTitle');
+        const videoList = document.getElementById('videoList');
+        const videoCount = document.getElementById('videoCount');
+        const errorAlert = document.getElementById('errorAlert');
+        const errorMsg = document.getElementById('errorMsg');
+        
+        let videoPlayer = null;
+        let lxhPlayer = null;
+        
+        const videoFormats = ['.mp4', '.webm', '.ogg', '.mov', '.avi', '.mkv', '.flv', '.wmv', '.m4v', '.3gp'];
+        const excludedFolders = ['video', 'videos', '电影', '影视', 'movies', 'films'];
+        const serverBaseUrl = '/video/';
+        let serverVideos = [];
+        let series = [];
+        let singleVideos = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('开始加载视频列表...');
+            
+            lxhPlayer = new LXHPlayer('#videoPlayer', {
+                src: '',
+                poster: ''
+            });
+            videoPlayer = lxhPlayer.video;
+            
+            loadServerVideos();
+
+            searchInput.addEventListener('input', (e) => {
+                const keyword = e.target.value.trim().toLowerCase();
+                if (serverVideos.length === 0) return;
+
+                const filteredVideos = keyword 
+                    ? serverVideos.filter(v => v.name.toLowerCase().includes(keyword))
+                    : serverVideos;
+
+                renderVideoList(filteredVideos);
+            });
+        });
+
+        async function loadServerVideos() {
+            const serverUrl = serverBaseUrl;
+            
+            console.log('开始扫描服务器视频，URL:', serverUrl);
+            
+            let videoFiles = [];
+            
+            try {
+                const testResponse = await fetch(serverUrl);
+                console.log('测试目录访问状态:', testResponse.status, testResponse.statusText);
+                
+                if (testResponse.ok) {
+                    const text = await testResponse.text();
+                    console.log('目录内容长度:', text.length, '字符');
+                    
+                    // 注意：这里故意用独立命名，避免与全局 serverVideos 混淆
+                    //（此解析结果仅用于拼接 videoFiles，全局 serverVideos 由 processVideoData 填充）
+                    const parsedServerVideos = parseVideosFromHtml(text);
+                    console.log('解析到的服务器视频文件:', parsedServerVideos);
+                    videoFiles = videoFiles.concat(parsedServerVideos);
+                }
+            } catch (error) {
+                console.error('扫描服务器失败:', error);
+            }
+            
+            // 罗小黑战记TV
+            const luoxiaoheiTVVideos = addLuoXiaoHeiTVVideos();
+            videoFiles = videoFiles.concat(luoxiaoheiTVVideos);
+            console.log('添加罗小黑TV版后:', videoFiles);
+            
+            if (videoFiles.length > 0) {
+                await processVideoData(videoFiles, serverUrl);
+                videoCount.textContent = `${serverVideos.length} 个视频`;
+                renderVideoList(serverVideos);
+                errorAlert.classList.remove('show');
+            } else {
+                console.error('没有找到任何视频');
+                errorMsg.textContent = '未找到视频文件';
+                errorAlert.classList.add('show');
+                videoList.innerHTML = '<div class="empty-state"><p>未找到视频文件</p></div>';
+                videoCount.textContent = '0 个视频';
+            }
+        }
+
+        // 罗小黑战记TV
+        function addLuoXiaoHeiTVVideos() {
+            const tvVideos = [];
+            const basePath = '罗小黑战记TV版/';
+            
+            for (let i = 1; i <= 40; i++) {
+                tvVideos.push({
+                    name: `罗小黑战记TV版第${i}集.mp4`,
+                    url: serverBaseUrl + basePath + i + '.mp4',
+                    path: basePath + i + '.mp4'
+                });
+            }
+            
+            return tvVideos;
+        }
+
+        function parseVideosFromHtml(html) {
+            const videos = [];
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            
+            const links = doc.querySelectorAll('a');
+            links.forEach(link => {
+                const href = link.getAttribute('href');
+                const text = link.textContent;
+                
+                if (href && !href.includes('?')) {
+                    const videoExts = ['.mp4', '.avi', '.mkv', '.mov', '.flv', '.wmv', '.m4v', '.webm'];
+                    const isVideo = videoExts.some(ext => 
+                        href.toLowerCase().endsWith(ext) || 
+                        text.toLowerCase().endsWith(ext)
+                    );
+                    
+                    if (isVideo) {
+                        videos.push({
+                            name: text || href,
+                            url: serverBaseUrl + href,
+                            path: href
+                        });
+                    }
+                }
+            });
+            
+            return videos;
+        }
+
+        async function processVideoData(videoFiles, serverUrl) {
+            serverVideos = [];
+            series = [];
+            singleVideos = [];
+            
+            const seriesMap = new Map();
+            
+            videoFiles.forEach(file => {
+                serverVideos.push(file);
+                
+                // 带目录前缀的视为系列内文件
+                const pathParts = file.path.split('/');
+                if (pathParts.length > 1) {
+                    const seriesName = pathParts[0];
+                    
+                    // 排除指定文件夹（如系统目录）
+                    if (!excludedFolders.some(folder => 
+                        seriesName.toLowerCase() === folder.toLowerCase()
+                    )) {
+                        if (!seriesMap.has(seriesName)) {
+                            seriesMap.set(seriesName, []);
+                        }
+                        seriesMap.get(seriesName).push(file);
+                        return;
+                    }
+                }
+                
+                singleVideos.push(file);
+            });
+            
+            seriesMap.forEach((videos, name) => {
+                videos.sort((a, b) => {
+                    return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+                });
+                
+                series.push({
+                    name: name,
+                    videos: videos,
+                    episodeCount: videos.length
+                });
+            });
+            
+            series.sort((a, b) => a.name.localeCompare(b.name));
+            
+            singleVideos.sort((a, b) => {
+                return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+            });
+        }
+
+        function renderVideoList(videoArray) {
+            if (!videoArray) videoArray = serverVideos;
+            if (videoArray.length === 0) {
+                videoList.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <p>未找到匹配的视频</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // 基于传入数组构建，不污染全局 serverVideos
+            const localSeries = [];
+            const localSingle = [];
+            const seriesMap = new Map();
+
+            videoArray.forEach(file => {
+                const pathParts = file.path ? file.path.split('/') : [];
+                if (pathParts.length > 1) {
+                    const seriesName = pathParts[0];
+                    if (!excludedFolders.some(folder =>
+                        seriesName.toLowerCase() === folder.toLowerCase()
+                    )) {
+                        if (!seriesMap.has(seriesName)) seriesMap.set(seriesName, []);
+                        seriesMap.get(seriesName).push(file);
+                        return;
+                    }
+                }
+                localSingle.push(file);
+            });
+
+            seriesMap.forEach((videos, name) => {
+                videos.sort((a, b) => {
+                    return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+                });
+                localSeries.push({
+                    name: name,
+                    videos: videos,
+                    episodeCount: videos.length
+                });
+            });
+            localSeries.sort((a, b) => a.name.localeCompare(b.name));
+            localSingle.sort((a, b) => {
+                return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+            });
+
+            if (localSeries.length > 0) {
+                let seriesHTML = localSeries.map((seriesItem, seriesIndex) => {
+                    const isLuoXiaoHeiTV = seriesItem.name.includes('罗小黑战记TV版');
+                    const seriesDataAttr = isLuoXiaoHeiTV ? ' data-series="luoxiaohei-tv"' : '';
+                    return `
+                        <div class="series-item"${seriesDataAttr} onclick="toggleSeries(${seriesIndex})">
+                            <div class="series-header">
+                                <h3>${seriesItem.name} (${seriesItem.episodeCount}集)</h3>
+                                <svg class="expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </div>
+                            <div class="series-episodes" id="series-${seriesIndex}">
+                                ${seriesItem.videos.map((video, videoIndex) => {
+                                    const format = video.name.split('.').pop().toUpperCase();
+                                    const nameWithoutExt = video.name.substring(0, video.name.lastIndexOf('.'));
+                                    const coverPath = `/video/${nameWithoutExt}.png`;
+                                    const globalIndex = serverVideos.indexOf(video);
+                                    
+                                    let episodeNumber = '';
+                                    if (isLuoXiaoHeiTV) {
+                                        const match = video.name.match(/第(\d+)集/);
+                                        if (match) {
+                                            episodeNumber = match[1];
+                                        }
+                                    }
+                                    
+                                    return `
+                                        <div class="video-item" data-index="${globalIndex}" onclick="playVideo(${globalIndex})">
+                                            <div class="video-item-info">
+                                                <div class="video-item-title">${isLuoXiaoHeiTV ? episodeNumber : video.name}</div>
+                                                ${!isLuoXiaoHeiTV ? `<span class="video-item-format">${format}</span>` : ''}
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                let singleHTML = '';
+                if (localSingle.length > 0) {
+                    singleHTML = localSingle.map((video, index) => {
+                        const format = video.name.split('.').pop().toUpperCase();
+                        const nameWithoutExt = video.name.substring(0, video.name.lastIndexOf('.'));
+                        const coverPath = `/video/${nameWithoutExt}.png`;
+                        const globalIndex = serverVideos.indexOf(video);
+                        return `
+                            <div class="video-item" data-index="${globalIndex}" onclick="playVideo(${globalIndex})">
+                                <div class="video-item-cover">
+                                    <img src="${coverPath}" alt="${video.name}" onerror="this.src='/video/mr.png'">
+                                    <div class="video-item-overlay">
+                                        <svg viewBox="0 0 24 24" fill="currentColor">
+                                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div class="video-item-info">
+                                    <div class="video-item-title">${video.name}</div>
+                                    <span class="video-item-format">${format}</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                videoList.innerHTML = seriesHTML + singleHTML;
+            } else {
+                videoList.innerHTML = videoArray.map((video, index) => {
+                    const format = video.name.split('.').pop().toUpperCase();
+                    const nameWithoutExt = video.name.substring(0, video.name.lastIndexOf('.'));
+                    const coverPath = `/video/${nameWithoutExt}.png`;
+                    return `
+                        <div class="video-item" data-index="${index}" onclick="playVideo(${index})">
+                            <div class="video-item-cover">
+                                <img src="${coverPath}" alt="${video.name}" onerror="this.src='/video/mr.png'">
+                                <div class="video-item-overlay">
+                                    <svg viewBox="0 0 24 24" fill="currentColor">
+                                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="video-item-info">
+                                <div class="video-item-title">${video.name}</div>
+                                <span class="video-item-format">${format}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function toggleSeries(seriesIndex) {
+            const seriesElement = document.getElementById(`series-${seriesIndex}`);
+            const expandIcon = seriesElement.parentElement.querySelector('.expand-icon');
+            
+            if (seriesElement.style.display === 'none') {
+                seriesElement.style.display = 'grid';
+                expandIcon.style.transform = 'rotate(180deg)';
+            } else {
+                seriesElement.style.display = 'none';
+                expandIcon.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        function playVideo(index) {
+            const video = serverVideos[index];
+            const posterLoader = new Image();
+            
+            const nameWithoutExt = video.name.substring(0, video.name.lastIndexOf('.'));
+            const coverPath = `/video/${nameWithoutExt}.png`;
+            
+            let poster = '';
+            
+            if (!video.name.includes('罗小黑战记TV版')) {
+                posterLoader.src = coverPath;
+                posterLoader.onload = () => {
+                    poster = coverPath;
+                    lxhPlayer.setPoster(poster);
+                    lxhPlayer.setSrc(video.url);
+                    videoTitle.textContent = video.name;
+                    lxhPlayer.play().catch(err => {
+                        if (err.name === 'NotAllowedError') {
+                            errorMsg.textContent = '自动播放被浏览器阻止，请手动点击播放';
+                        } else {
+                            errorMsg.textContent = `播放失败：${err.message}`;
+                        }
+                        errorAlert.classList.add('show');
+                    });
+                };
+                posterLoader.onerror = () => {
+                    poster = '/video/mr.png';
+                    lxhPlayer.setPoster(poster);
+                    lxhPlayer.setSrc(video.url);
+                    videoTitle.textContent = video.name;
+                    lxhPlayer.play().catch(err => {
+                        if (err.name === 'NotAllowedError') {
+                            errorMsg.textContent = '自动播放被浏览器阻止，请手动点击播放';
+                        } else {
+                            errorMsg.textContent = `播放失败：${err.message}`;
+                        }
+                        errorAlert.classList.add('show');
+                    });
+                };
+            } else {
+                lxhPlayer.setPoster('');
+                lxhPlayer.setSrc(video.url);
+                videoTitle.textContent = video.name;
+                lxhPlayer.play().catch(err => {
+                    if (err.name === 'NotAllowedError') {
+                        errorMsg.textContent = '自动播放被浏览器阻止，请手动点击播放';
+                    } else {
+                        errorMsg.textContent = `播放失败：${err.message}`;
+                    }
+                    errorAlert.classList.add('show');
+                });
+            }
+
+            document.querySelectorAll('.video-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector(`.video-item[data-index="${index}"]`).classList.add('active');
+        }
+    </script>
+</body>
+</html>

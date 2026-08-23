@@ -1,0 +1,19 @@
+{
+  "id": "rock-paper-scissors",
+  "name": "石头剪刀布",
+  "version": "1.0.0",
+  "description": "经典石头剪刀布游戏",
+  "author": "墨核立方",
+  "permissions": [
+    "timers"
+  ],
+  "ui": {
+    "entry": "button",
+    "mount": "floating",
+    "label": "石头剪刀布",
+    "icon": "fas fa-hand-rock",
+    "action": "openRPS"
+  },
+  "css": ".rps-container{text-align:center;padding:20px;font-family:sans-serif}.rps-title{font-size:20px;font-weight:bold;margin-bottom:20px;color:var(--text-color,#333)}.rps-choices{display:flex;justify-content:center;gap:20px;margin:20px 0}.rps-choice{width:80px;height:80px;border-radius:50%;border:2px solid var(--border-color,#ddd);background:var(--bg-secondary,#f5f5f5);cursor:pointer;font-size:32px;display:flex;align-items:center;justify-content:center;transition:transform .2s}.rps-choice:hover{transform:scale(1.1);border-color:var(--primary-color,#4cae90)}.rps-result{font-size:18px;margin:20px 0;font-weight:bold;min-height:30px}.rps-score{font-size:14px;color:var(--text-muted,#888)}.rps-history{margin-top:20px;font-size:12px;color:var(--text-muted,#888);max-height:100px;overflow-y:auto}",
+  "js": "window.openRPS=function(ctx){const modal=document.createElement('div');modal.className='gtp-modal';modal.innerHTML='<div class=\"gtp-modal-overlay\"></div><div class=\"gtp-modal-content\"><div class=\"gtp-modal-header\"><h3>石头剪刀布</h3><button class=\"gtp-modal-close\">&times;</button></div><div class=\"gtp-modal-body\"><div class=\"rps-container\"><div class=\"rps-title\">石头剪刀布</div><div class=\"rps-choices\"><button class=\"rps-choice\" data-choice=\"rock\">✊</button><button class=\"rps-choice\" data-choice=\"paper\">✋</button><button class=\"rps-choice\" data-choice=\"scissors\">✌</button></div><div class=\"rps-result\" id=\"rpsResult\">选择一个手势开始！</div><div class=\"rps-score\" id=\"rpsScore\">胜:0 负:0 平:0</div><div class=\"rps-history\" id=\"rpsHistory\"></div></div></div></div>';document.body.appendChild(modal);modal.style.display='flex';const choices=['rock','paper','scissors'];const emojis={rock:'✊',paper:'✋',scissors:'✌'};const names={rock:'石头',paper:'布',scissors:'剪刀'};let score={win:0,lose:0,draw:0};let history=[];modal.querySelector('.gtp-modal-overlay').addEventListener('click',()=>{modal.remove();});modal.querySelector('.gtp-modal-close').addEventListener('click',()=>{modal.remove();});modal.querySelectorAll('.rps-choice').forEach(btn=>{btn.addEventListener('click',()=>{const player=btn.dataset.choice;const computer=choices[Math.floor(Math.random()*3)];let result;if(player===computer){result='平局';score.draw++;}else if((player==='rock'&&computer==='scissors')||(player==='paper'&&computer==='rock')||(player==='scissors'&&computer==='paper')){result='你赢了';score.win++;}else{result='电脑赢了';score.lose++;}document.getElementById('rpsResult').textContent=result+'！你:'+names[player]+' 电脑:'+names[computer];document.getElementById('rpsScore').textContent='胜:'+score.win+' 负:'+score.lose+' 平:'+score.draw;history.unshift(result+' - 你:'+names[player]+' 电脑:'+names[computer]);document.getElementById('rpsHistory').innerHTML=history.slice(0,10).map(h=>'<div>'+h+'</div>').join('');});});};"
+}

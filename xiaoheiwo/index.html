@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小黑窝 - 首页</title>
+    <link rel="stylesheet" href="styles.css?v=20260819">
+    
+</head>
+<body>
+    <audio id="bgMusic" loop preload="auto">
+        <source src="music/bgm1.mp3" type="audio/mpeg">
+    </audio>
+    <script>
+        (function () {
+            var a = document.getElementById('bgMusic');
+            if (!a) return;
+            var n = parseInt(localStorage.getItem('currentBGM') || '1', 10);
+            if (n >= 1 && n <= 9) {
+                a.src = '/xiaoheiwo/music/bgm' + n + '.mp3';
+            }
+        })();
+    </script>
+    
+    <button id="settingsBtn" class="settings-btn" onclick="toggleSettings()" title="设置">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+    </button>
+    
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-header">
+            <h3>设置</h3>
+            <button class="close-btn" onclick="toggleSettings()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="settings-content">
+            <div class="setting-item">
+                <label>主题模式</label>
+                <div class="theme-toggle">
+                    <button class="theme-btn active" data-theme="light" onclick="switchTheme('light')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        浅色
+                    </button>
+                    <button class="theme-btn" data-theme="dark" onclick="switchTheme('dark')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                        深色
+                    </button>
+                </div>
+            </div>
+            <div class="setting-item">
+                <label>背景音乐</label>
+                <div class="music-control">
+                        <button class="control-btn" onclick="toggleMusic()" id="settingsMusicBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                            </svg>
+                            播放
+                        </button>
+                    </div>
+            </div>
+            <div class="setting-item">
+                <label>选择音乐</label>
+                <div class="bgm-list">
+                        <div class="bgm-item active" data-bgm="1" onclick="switchBGM(1)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 1
+                        </div>
+                        <div class="bgm-item" data-bgm="2" onclick="switchBGM(2)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 2
+                        </div>
+                        <div class="bgm-item" data-bgm="3" onclick="switchBGM(3)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 3
+                        </div>
+                        <div class="bgm-item" data-bgm="4" onclick="switchBGM(4)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 4
+                        </div>
+                        <div class="bgm-item" data-bgm="5" onclick="switchBGM(5)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 5
+                        </div>
+                        <div class="bgm-item" data-bgm="6" onclick="switchBGM(6)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 6
+                        </div>
+                        <div class="bgm-item" data-bgm="7" onclick="switchBGM(7)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 7
+                        </div>
+                        <div class="bgm-item" data-bgm="8" onclick="switchBGM(8)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 8
+                        </div>
+                        <div class="bgm-item" data-bgm="9" onclick="switchBGM(9)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 9
+                        </div>
+                    </div>
+                    <div class="custom-music">
+                        <input type="file" id="customMusicInput" accept="audio/*" style="display: none;" onchange="handleCustomMusic(this)">
+                        <button class="panel-control-btn" onclick="document.getElementById('customMusicInput').click()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            上传自定义音乐
+                        </button>
+                        <div id="customMusicName" class="custom-music-name">未上传</div>
+                    </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="stars" id="stars"></div>
+    
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">小黑窝</div>
+            <ul class="nav-menu">
+                <li><a href="index.html" class="active">首页</a></li>
+                <li><a href="pages/xiaoheiwo.html">小黑窝</a></li>
+                <li><a href="pages/characters.html">角色介绍</a></li>
+                <li><a href="pages/story.html">剧情介绍</a></li>
+                <li><a href="pages/series.html">作品系列</a></li>
+                <li><a href="pages/about.html">关于我们</a></li>
+            </ul>
+            <div class="user-area" id="userArea">
+                
+            </div>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+    <div class="container">
+        <div class="decoration"></div>
+        <div class="decoration"></div>
+        
+        <div class="header">
+            <h1 class="title">罗小黑的世界</h1>
+            <p class="subtitle">THE WORLD OF LUO XIAOHEI</p>
+        </div>
+        
+        <div class="content">
+            <p class="description">
+                《罗小黑战记》是由<strong>木头</strong>执导的中国动画系列作品，包括TV版动画（2011年）和电影系列（2019年、2025年）。影片构建了一个没有绝对善恶、充满人文关怀的世界观：妖精隐匿于人类世界，妖灵会馆维持两族平衡。讲述了猫妖罗小黑因家园被毁，开启了一段流浪之旅，并在此过程中结识了妖精首领风息和妖灵会馆最强执行者无限，从而卷入一场关于家园、归属与包容的成长故事。
+            </p>
+        </div>
+        
+        <div class="footer">
+            <p>© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a></p>
+            <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
+        </div>
+    </div>
+    <script src="script.js?v=20260805"></script>
+    
+    <div id="loginModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>欢迎来到小黑窝</h2>
+                <span class="close" onclick="closeLoginModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="auth-tabs">
+                    <button class="auth-tab active" data-tab="login" onclick="switchAuthTab('login')">登录</button>
+                    <button class="auth-tab" data-tab="register" onclick="switchAuthTab('register')">注册</button>
+                    <button class="auth-tab" data-tab="forgot" onclick="switchAuthTab('forgot')">找回密码</button>
+                </div>
+                
+                <div id="loginMethods" class="login-methods">
+                    <button class="login-method-btn active" data-method="password" onclick="switchLoginMethod('password')">账号密码登录</button>
+                    <button class="login-method-btn" data-method="email" onclick="switchLoginMethod('email')">邮箱验证码登录</button>
+                </div>
+                
+                <form id="loginForm" class="auth-form active" onsubmit="handleLoginSubmit(event)">
+                    <div class="form-group login-username-group">
+                        <label for="loginUsername">用户名</label>
+                        <input type="text" id="loginUsername" name="username" placeholder="请输入用户名">
+                    </div>
+                    <div class="form-group login-password-group">
+                        <label for="loginPassword">密码</label>
+                        <input type="password" id="loginPassword" name="password" placeholder="请输入密码">
+                    </div>
+                    <div class="form-group login-email-group" style="display:none;">
+                        <label for="loginEmail">邮箱</label>
+                        <input type="email" id="loginEmail" name="email" placeholder="请输入邮箱">
+                    </div>
+                    <div class="form-group login-code-group" style="display:none;">
+                        <label for="loginCode">验证码</label>
+                        <div class="code-input-row">
+                            <input type="text" id="loginCode" name="code" placeholder="请输入验证码" maxlength="6">
+                            <button type="button" class="btn btn-secondary code-btn" onclick="sendVerificationCode('login')">发送验证码</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">登录</button>
+                </form>
+                
+                <form id="registerForm" class="auth-form" onsubmit="handleRegisterSubmit(event)">
+                    <div class="form-group">
+                        <label for="registerUsername">用户名</label>
+                        <input type="text" id="registerUsername" name="username" placeholder="请输入用户名">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPassword">密码</label>
+                        <input type="password" id="registerPassword" name="password" placeholder="请输入密码（至少6位）">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerConfirmPassword">确认密码</label>
+                        <input type="password" id="registerConfirmPassword" name="confirmPassword" placeholder="请确认密码">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerEmail">邮箱</label>
+                        <input type="email" id="registerEmail" name="email" placeholder="请输入邮箱">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerCode">验证码</label>
+                        <div class="code-input-row">
+                            <input type="text" id="registerCode" name="code" placeholder="请输入验证码" maxlength="6">
+                            <button type="button" class="btn btn-secondary code-btn" onclick="sendVerificationCode('register')">发送验证码</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">注册</button>
+                </form>
+                
+                <form id="forgotForm" class="auth-form" onsubmit="handleForgotSubmit(event)">
+                    <div class="form-group">
+                        <label for="forgotEmail">邮箱</label>
+                        <input type="email" id="forgotEmail" name="email" placeholder="请输入注册时使用的邮箱">
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotCode">验证码</label>
+                        <div class="code-input-row">
+                            <input type="text" id="forgotCode" name="code" placeholder="请输入验证码" maxlength="6">
+                            <button type="button" class="btn btn-secondary code-btn" onclick="sendVerificationCode('forgot')">发送验证码</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotNewPassword">新密码</label>
+                        <input type="password" id="forgotNewPassword" name="newPassword" placeholder="请输入新密码（至少6位）">
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotConfirmPassword">确认新密码</label>
+                        <input type="password" id="forgotConfirmPassword" name="confirmPassword" placeholder="请确认新密码">
+                    </div>
+                    <button type="submit" class="btn btn-primary">重置密码</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script>
+    const SERVER_URL = (location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/xiaoheiwo/chat/ws';
+    let ws = null;
+    let currentUser = null;
+    function initWebSocket() {
+        if (ws && ws.readyState === WebSocket.OPEN) return;
+        
+        ws = new WebSocket(SERVER_URL);
+        
+        ws.onopen = function() {
+            console.log('WebSocket连接成功');
+            checkLoginStatus();
+        };
+        
+        ws.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            handleMessage(data);
+        };
+        
+        ws.onerror = function(error) {
+            console.error('WebSocket错误:', error);
+        };
+        
+        ws.onclose = function() {
+            console.log('WebSocket连接关闭');
+            setTimeout(initWebSocket, 3000);
+        };
+    }
+    function sendMessage(type, data) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type, data }));
+        }
+    }
+    function handleMessage(data) {
+        switch (data.type) {
+            case 'login_result':
+                if (data.data.success) {
+                    currentUser = data.data.user;
+                    localStorage.setItem('userInfo', JSON.stringify(currentUser));
+                    updateUserArea();
+                    closeLoginModal();
+                    alert('登录成功！');
+                } else {
+                    alert(data.data.message);
+                }
+                break;
+            case 'register_result':
+                if (data.data.success) {
+                    alert('注册成功！请登录');
+                    switchAuthTab('login');
+                } else {
+                    alert(data.data.message);
+                }
+                break;
+            case 'verification_code_result':
+                if (data.data.success) {
+                    alert(data.data.message);
+                } else {
+                    alert(data.data.message);
+                }
+                break;
+            case 'reset_password_result':
+                if (data.data.success) {
+                    alert(data.data.message);
+                    switchAuthTab('login');
+                } else {
+                    alert(data.data.message);
+                }
+                break;
+        }
+    }
+    function checkLoginStatus() {
+        const savedUser = localStorage.getItem('userInfo');
+        if (savedUser) {
+            currentUser = JSON.parse(savedUser);
+            updateUserArea();
+        }
+    }
+    function updateUserArea() {
+        const userArea = document.getElementById('userArea');
+        if (currentUser) {
+            userArea.innerHTML = `
+                <div class="user-info">
+                    <span>${currentUser.nickname}</span>
+                    <button class="logout-btn" onclick="logout()">退出</button>
+                </div>
+            `;
+        } else {
+            userArea.innerHTML = `
+                
+            `;
+        }
+    }
+    function showLoginModal() {
+        initWebSocket();
+        document.getElementById('loginModal').style.display = 'block';
+    }
+    function closeLoginModal() {
+        document.getElementById('loginModal').style.display = 'none';
+    }
+    function switchAuthTab(tabName) {
+        document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+        document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+        
+        document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+        document.getElementById(tabName + 'Form').classList.add('active');
+        
+        const loginMethods = document.getElementById('loginMethods');
+        if (loginMethods) {
+            loginMethods.style.display = tabName === 'login' ? 'flex' : 'none';
+        }
+    }
+    function switchLoginMethod(method) {
+        document.querySelectorAll('.login-method-btn').forEach(b => b.classList.remove('active'));
+        document.querySelector(`[data-method="${method}"]`).classList.add('active');
+        
+        const usernameGroup = document.querySelector('.login-username-group');
+        const passwordGroup = document.querySelector('.login-password-group');
+        const emailGroup = document.querySelector('.login-email-group');
+        const codeGroup = document.querySelector('.login-code-group');
+        
+        if (method === 'password') {
+            usernameGroup.style.display = 'block';
+            passwordGroup.style.display = 'block';
+            emailGroup.style.display = 'none';
+            codeGroup.style.display = 'none';
+        } else {
+            usernameGroup.style.display = 'none';
+            passwordGroup.style.display = 'none';
+            emailGroup.style.display = 'block';
+            codeGroup.style.display = 'block';
+        }
+    }
+    function handleLoginSubmit(event) {
+        event.preventDefault();
+        
+        const activeMethod = document.querySelector('.login-method-btn.active');
+        const method = activeMethod ? activeMethod.dataset.method : 'password';
+        
+        if (method === 'password') {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            
+            if (!username || !password) {
+                alert('请输入用户名和密码');
+                return;
+            }
+            
+            sendMessage('login', { username, password });
+        } else {
+            const email = document.getElementById('loginEmail').value.trim();
+            const code = document.getElementById('loginCode').value.trim();
+            
+            if (!email || !code) {
+                alert('请输入邮箱和验证码');
+                return;
+            }
+            
+            sendMessage('login_with_email', { email, code });
+        }
+    }
+    function handleRegisterSubmit(event) {
+        event.preventDefault();
+        
+        const username = document.getElementById('registerUsername').value.trim();
+        const password = document.getElementById('registerPassword').value.trim();
+        const confirmPassword = document.getElementById('registerConfirmPassword').value.trim();
+        const email = document.getElementById('registerEmail').value.trim();
+        const code = document.getElementById('registerCode').value.trim();
+        
+        if (!username || !password || !email || !code) {
+            alert('请填写所有字段');
+            return;
+        }
+        
+        if (password !== confirmPassword) {
+            alert('两次输入的密码不一致');
+            return;
+        }
+        
+        if (password.length < 6) {
+            alert('密码长度至少6个字符');
+            return;
+        }
+        
+        sendMessage('register_with_email', { username, password, email, code, avatar: 'avatar1' });
+    }
+    function handleForgotSubmit(event) {
+        event.preventDefault();
+        
+        const email = document.getElementById('forgotEmail').value.trim();
+        const code = document.getElementById('forgotCode').value.trim();
+        const newPassword = document.getElementById('forgotNewPassword').value.trim();
+        const confirmPassword = document.getElementById('forgotConfirmPassword').value.trim();
+        
+        if (!email || !code || !newPassword) {
+            alert('请填写所有字段');
+            return;
+        }
+        
+        if (newPassword !== confirmPassword) {
+            alert('两次输入的密码不一致');
+            return;
+        }
+        
+        if (newPassword.length < 6) {
+            alert('密码长度至少6个字符');
+            return;
+        }
+        
+        sendMessage('reset_password', { email, code, newPassword });
+    }
+    function sendVerificationCode(type) {
+        let email;
+        switch (type) {
+            case 'login': email = document.getElementById('loginEmail').value.trim(); break;
+            case 'register': email = document.getElementById('registerEmail').value.trim(); break;
+            case 'forgot': email = document.getElementById('forgotEmail').value.trim(); break;
+        }
+        
+        if (!email) {
+            alert('请先输入邮箱地址');
+            return;
+        }
+        
+        sendMessage('send_verification_code', { email, type });
+    }
+    function logout() {
+        currentUser = null;
+        localStorage.removeItem('userInfo');
+        updateUserArea();
+        alert('已退出登录');
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+        checkLoginStatus();
+    });
+    </script>
+<script>
+(function () {
+    function countClicks(el, times, fn) {
+        var n = 0, t = null;
+        el.addEventListener('click', function (e) {
+            n++;
+            clearTimeout(t);
+            t = setTimeout(function () { n = 0; }, 1600);
+            if (n >= times) {
+                n = 0;
+                fn(e);
+            }
+        }, true);
+    }
+    var logo = document.querySelector('.navbar .logo');
+    if (logo) countClicks(logo, 5, function () {
+        var ov = document.createElement('div');
+        ov.id = 'bsod';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:999999;background:#0078d7;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;';
+        ov.innerHTML = '<div style="font-size:9rem;line-height:1;font-weight:600;">:(</div>' +
+            '<div style="max-width:660px;width:88%;margin-top:2rem;font-size:1.05rem;line-height:1.75;">' +
+            '你的设备遇到问题，需要重启。我们只收集某些错误信息，然后为你重新启动。<br><br>' +
+            '错误原因：小黑窝被你点炸了。请停止狂点，或联系管理员恢复。<br><br>' +
+            '如需了解详细信息，可以稍后在线搜索此错误：XIAOHEIWO_BOOM_ERROR' +
+            '</div>' +
+            '<div style="margin-top:2.5rem;font-size:.85rem;opacity:.9;" id="bsodPct">0% 完成</div>';
+        document.body.appendChild(ov);
+        var pct = 0;
+        var iv = setInterval(function () {
+            pct = Math.min(100, pct + 4 + Math.random() * 9);
+            ov.querySelector('#bsodPct').textContent = Math.floor(pct) + '% 完成';
+            if (pct >= 100) {
+                clearInterval(iv);
+                setTimeout(function () {
+                    ov.style.transition = 'opacity .4s';
+                    ov.style.opacity = '0';
+                    setTimeout(function () { ov.remove(); }, 450);
+                }, 900);
+            }
+        }, 140);
+    });
+})();
+</script>
+<script src="/xiaoheiwo/sso-auto-login.js?v=20260806a"></script>
+</body>
+</html>

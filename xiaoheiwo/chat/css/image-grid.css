@@ -1,0 +1,124 @@
+/* image-grid.css - 论坛图片九宫格（朋友圈样式） */
+
+/* 九宫格容器：间距 4px，每张图圆角 6px */
+.ig-grid {
+    display: grid;
+    gap: 4px;
+}
+
+.ig-grid .ig-item {
+    display: block;
+    position: relative;
+    overflow: hidden;
+}
+
+.ig-grid img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+/* 1 张：大图模式，最大宽 280px，高度随比例自适应 */
+.ig-grid.ig-1 {
+    grid-template-columns: 1fr;
+    max-width: 280px;
+}
+.ig-grid.ig-1 .ig-item { aspect-ratio: auto; }
+.ig-grid.ig-1 img {
+    height: auto;
+    object-fit: contain;
+}
+
+/* 2-4 张：2 列正方形 */
+.ig-grid.ig-2 {
+    grid-template-columns: repeat(2, 1fr);
+}
+.ig-grid.ig-2 .ig-item { aspect-ratio: 1 / 1; }
+
+/* 5-9 张：3 列正方形 */
+.ig-grid.ig-3 {
+    grid-template-columns: repeat(3, 1fr);
+}
+.ig-grid.ig-3 .ig-item { aspect-ratio: 1 / 1; }
+
+/* 全屏预览 */
+.ig-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.92);
+}
+.ig-viewer.ig-open { display: flex; }
+
+.ig-viewer-stage {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ig-viewer-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    user-select: none;
+    -webkit-user-drag: none;
+    touch-action: pan-y;
+}
+
+.ig-viewer-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+}
+.ig-viewer-prev { left: 8px; }
+.ig-viewer-next { right: 8px; }
+.ig-viewer-btn:active { background: rgba(255, 255, 255, 0.25); }
+
+.ig-viewer-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+}
+
+.ig-viewer-count {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 13px;
+}
+
+/* 移动端以滑动为主，隐藏左右按钮 */
+@media (max-width: 767px) {
+    .ig-viewer-btn { display: none; }
+}

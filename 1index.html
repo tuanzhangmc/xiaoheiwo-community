@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>展未勇前</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="/assets/font-awesome-4/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'cyber-black': '#0D0221',
+                        'cyber-purple': '#9D4EDD',
+                        'cyber-blue': '#00F5FF',
+                        'cyber-pink': '#FF2E93',
+                        'cyber-yellow': '#F9F002',
+                        'cyber-green': '#00FF7F',
+                        'cyber-orange': '#FF7B25',
+                    },
+                    fontFamily: {
+                        cyber: ['Orbitron', 'BlenderPro', 'sans-serif'],
+                    },
+                    animation: {
+                        'glitch': 'glitch 1s infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'scan': 'scan 4s linear infinite',
+                        'fade-in': 'fadeIn 1s ease-out forwards',
+                        'fade-out': 'fadeOut 1s ease-in forwards',
+                    },
+                    keyframes: {
+                        glitch: {
+                            '0%, 100%': { transform: 'translate(0)' },
+                            '20%': { transform: 'translate(-5px, 5px)' },
+                            '40%': { transform: 'translate(-5px, -5px)' },
+                            '60%': { transform: 'translate(5px, 5px)' },
+                            '80%': { transform: 'translate(5px, -5px)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        scan: {
+                            '0%': { transform: 'translateY(-100%)' },
+                            '100%': { transform: 'translateY(100vh)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        fadeOut: {
+                            '0%': { opacity: '1' },
+                            '100%': { opacity: '0', visibility: 'hidden' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-shadow-cyber {
+                text-shadow: 0 0 5px currentColor, 0 0 10px currentColor, 0 0 20px currentColor;
+            }
+            .border-glow {
+                box-shadow: 0 0 5px currentColor, 0 0 10px currentColor;
+            }
+            .grid-bg {
+                background-size: 50px 50px;
+                background-image: 
+                    linear-gradient(to right, rgba(0, 245, 255, 0.1) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(0, 245, 255, 0.1) 1px, transparent 1px);
+            }
+            .scanline {
+                position: fixed;
+                width: 100%;
+                height: 100px;
+                background: linear-gradient(
+                    to bottom,
+                    rgba(255, 255, 255, 0) 0%,
+                    rgba(255, 255, 255, 0.1) 50%,
+                    rgba(255, 255, 255, 0) 100%
+                );
+                opacity: 0.1;
+                z-index: 40;
+                pointer-events: none;
+            }
+            .game-card-hover {
+                transition: all 0.3s ease;
+            }
+            .game-card-hover:hover {
+                transform: translateY(-10px) scale(1.02);
+                filter: brightness(1.2);
+            }
+            .splash-screen {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 100;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                transition: opacity 1s ease-out;
+            }
+            .loader-bar {
+                height: 2px;
+                background: linear-gradient(90deg, theme('colors.cyber-purple'), theme('colors.cyber-blue'), theme('colors.cyber-pink'));
+                background-size: 200% 100%;
+                animation: loading 2s ease-in-out infinite;
+            }
+        }
+    </style>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&display=swap');
+        
+        body {
+            overflow-x: hidden;
+            font-family: 'Orbitron', sans-serif;
+            background-color: theme('colors.cyber-black');
+        }
+        
+        .glitch-effect {
+            position: relative;
+        }
+        
+        .glitch-effect::before,
+        .glitch-effect::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .glitch-effect::before {
+            left: 2px;
+            text-shadow: -2px 0 theme('colors.cyber-pink');
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim 5s infinite linear alternate-reverse;
+        }
+        
+        .glitch-effect::after {
+            left: -2px;
+            text-shadow: -2px 0 theme('colors.cyber-blue');
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim2 5s infinite linear alternate-reverse;
+        }
+        
+        @keyframes glitch-anim {
+            0% { clip: rect(42px, 9999px, 44px, 0); }
+            5% { clip: rect(12px, 9999px, 59px, 0); }
+            10% { clip: rect(48px, 9999px, 29px, 0); }
+            15% { clip: rect(42px, 9999px, 73px, 0); }
+            20% { clip: rect(63px, 9999px, 27px, 0); }
+            25% { clip: rect(34px, 9999px, 55px, 0); }
+            30% { clip: rect(86px, 9999px, 73px, 0); }
+            35% { clip: rect(20px, 9999px, 20px, 0); }
+            40% { clip: rect(26px, 9999px, 60px, 0); }
+            45% { clip: rect(25px, 9999px, 66px, 0); }
+            50% { clip: rect(57px, 9999px, 98px, 0); }
+            55% { clip: rect(5px, 9999px, 46px, 0); }
+            60% { clip: rect(82px, 9999px, 31px, 0); }
+            65% { clip: rect(54px, 9999px, 27px, 0); }
+            70% { clip: rect(28px, 9999px, 99px, 0); }
+            75% { clip: rect(45px, 9999px, 69px, 0); }
+            80% { clip: rect(23px, 9999px, 85px, 0); }
+            85% { clip: rect(54px, 9999px, 84px, 0); }
+            90% { clip: rect(45px, 9999px, 47px, 0); }
+            95% { clip: rect(37px, 9999px, 20px, 0); }
+            100% { clip: rect(4px, 9999px, 91px, 0); }
+        }
+        
+        @keyframes glitch-anim2 {
+            0% { clip: rect(65px, 9999px, 100px, 0); }
+            5% { clip: rect(52px, 9999px, 74px, 0); }
+            10% { clip: rect(79px, 9999px, 85px, 0); }
+            15% { clip: rect(75px, 9999px, 5px, 0); }
+            20% { clip: rect(67px, 9999px, 61px, 0); }
+            25% { clip: rect(14px, 9999px, 79px, 0); }
+            30% { clip: rect(1px, 9999px, 66px, 0); }
+            35% { clip: rect(86px, 9999px, 30px, 0); }
+            40% { clip: rect(23px, 9999px, 98px, 0); }
+            45% { clip: rect(85px, 9999px, 72px, 0); }
+            50% { clip: rect(71px, 9999px, 75px, 0); }
+            55% { clip: rect(2px, 9999px, 48px, 0); }
+            60% { clip: rect(30px, 9999px, 16px, 0); }
+            65% { clip: rect(59px, 9999px, 50px, 0); }
+            70% { clip: rect(41px, 9999px, 62px, 0); }
+            75% { clip: rect(2px, 9999px, 82px, 0); }
+            80% { clip: rect(47px, 9999px, 73px, 0); }
+            85% { clip: rect(3px, 9999px, 27px, 0); }
+            90% { clip: rect(26px, 9999px, 55px, 0); }
+            95% { clip: rect(42px, 9999px, 97px, 0); }
+            100% { clip: rect(38px, 9999px, 49px, 0); }
+        }
+        
+        @keyframes twinkle {
+            from { opacity: 0.3; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes loading {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+    </style>
+    
+</head>
+<body class="bg-cyber-black text-white relative min-h-screen">
+    
+    <div id="splashScreen" class="splash-screen bg-cyber-black">
+        <div class="glitch-effect text-[clamp(1.5rem,5vw,3rem)] font-bold text-cyber-blue text-shadow-cyber mb-8" data-text="本游戏由B站团长MC独立开发">
+            本项目由墨核立方工作室维护
+        </div>
+        <div class="loader-bar w-1/3 max-w-md"></div>
+    </div>
+    
+    <audio id="backgroundMusic" loop>
+        <source src="assets/media/er.mp3" type="audio/mpeg">
+    </audio>
+    
+    
+    <div class="audio-tip fixed top-4 left-1/2 transform -translate-x-1/2 bg-cyber-black/80 backdrop-blur-sm px-4 py-2 rounded-full border border-cyber-blue text-cyber-blue z-50 transition-opacity duration-1000">
+        <i class="fa fa-volume-up mr-2"></i>点击页面播放背景音乐
+    </div>
+    
+    
+    <div class="grid-bg fixed inset-0 z-0"></div>
+    
+    
+    <div class="scanline animate-scan"></div>
+    
+    
+    <div class="fixed top-0 left-0 w-full h-1 bg-gradient-to-r from-cyber-purple via-cyber-blue to-cyber-pink z-10"></div>
+    <div class="fixed bottom-0 left-0 w-full h-1 bg-gradient-to-r from-cyber-pink via-cyber-blue to-cyber-purple z-10"></div>
+    <div class="fixed top-0 left-0 w-1 h-full bg-gradient-to-b from-cyber-purple via-cyber-blue to-cyber-pink z-10"></div>
+    <div class="fixed top-0 right-0 w-1 h-full bg-gradient-to-b from-cyber-pink via-cyber-blue to-cyber-purple z-10"></div>
+    
+    
+    <div class="container mx-auto px-4 py-12 relative z-20 opacity-0 transition-opacity 1s ease-out" id="mainContent">
+        
+        <header class="text-center mb-16 mt-8 animate-float">
+            <h1 class="glitch-effect text-[clamp(2.5rem,8vw,5rem)] font-bold mb-4 text-cyber-blue text-shadow-cyber" data-text="展未勇前">< --  展未勇前  -- ></h1>
+            <p class="text-[clamp(1rem,3vw,1.5rem)] text-cyber-pink text-shadow-cyber">2025 • 向梦出发</p>
+        </header>
+        
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            
+            <a href="贪吃蛇.html" class="block group">
+                <div class="bg-cyber-black/60 backdrop-blur-md rounded-lg overflow-hidden border-2 border-cyber-pink game-card-hover border-glow">
+                    <div class="h-48 bg-gradient-to-br from-cyber-pink/20 to-cyber-purple/20 flex items-center justify-center">
+                        <i class="fa fa-cutlery text-6xl text-cyber-pink group-hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2 text-cyber-pink">贪吃蛇</h3>
+                        <p class="text-gray-400 text-sm">经典游戏重现，挑战最高分纪录</p>
+                        <div class="mt-4 flex items-center text-xs text-cyber-pink/70">
+                            <span>LAUNCH</span>
+                            <i class="fa fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            
+            
+            <a href="烟花模拟器.html" class="block group">
+                <div class="bg-cyber-black/60 backdrop-blur-md rounded-lg overflow-hidden border-2 border-cyber-yellow game-card-hover border-glow">
+                    <div class="h-48 bg-gradient-to-br from-cyber-yellow/20 to-cyber-pink/20 flex items-center justify-center">
+                        <i class="fa fa-bolt text-6xl text-cyber-yellow group-hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2 text-cyber-yellow">烟花模拟器</h3>
+                        <p class="text-gray-400 text-sm">绚丽烟花效果，点亮赛博夜空</p>
+                        <div class="mt-4 flex items-center text-xs text-cyber-yellow/70">
+                            <span>LAUNCH</span>
+                            <i class="fa fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            
+            
+            <a href="games/1990坦克大战.html" class="block group">
+                <div class="bg-cyber-black/60 backdrop-blur-md rounded-lg overflow-hidden border-2 border-cyber-green game-card-hover border-glow">
+                    <div class="h-48 bg-gradient-to-br from-cyber-green/20 to-cyber-blue/20 flex items-center justify-center">
+                        <i class="fa fa-shield text-6xl text-cyber-green group-hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2 text-cyber-green">1990坦克大战</h3>
+                        <p class="text-gray-400 text-sm">经典FC游戏重制，重温童年回忆</p>
+                        <div class="mt-4 flex items-center text-xs text-cyber-green/70">
+                            <span>LAUNCH</span>
+                            <i class="fa fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            
+            
+            <a href="扫雷.html" class="block group">
+                <div class="bg-cyber-black/60 backdrop-blur-md rounded-lg overflow-hidden border-2 border-cyber-orange game-card-hover border-glow">
+                    <div class="h-48 bg-gradient-to-br from-cyber-orange/20 to-cyber-pink/20 flex items-center justify-center">
+                        <i class="fa fa-bomb text-6xl text-cyber-orange group-hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2 text-cyber-orange">扫雷</h3>
+                        <p class="text-gray-400 text-sm">经典策略游戏，考验你的逻辑思维</p>
+                        <div class="mt-4 flex items-center text-xs text-cyber-orange/70">
+                            <span>LAUNCH</span>
+                            <i class="fa fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            
+            
+
+            
+            
+            <a href="游戏合集.html" class="block group">
+                <div class="bg-cyber-black/60 backdrop-blur-md rounded-lg overflow-hidden border-2 border-cyber-purple game-card-hover border-glow">
+                    <div class="h-48 bg-gradient-to-br from-cyber-purple/20 to-cyber-blue/20 flex items-center justify-center">
+                        <i class="fa fa-th text-6xl text-cyber-purple group-hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2 text-cyber-purple">游戏合集</h3>
+                        <p class="text-gray-400 text-sm">多款经典游戏，一站式体验</p>
+                        <div class="mt-4 flex items-center text-xs text-cyber-purple/70">
+                            <span>LAUNCH</span>
+                            <i class="fa fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            
+            <a href="战机1.0.html" class="block group">
+                <div class="bg-cyber-black/60 backdrop-blur-md rounded-lg overflow-hidden border-2 border-cyber-blue game-card-hover border-glow">
+                    <div class="h-48 bg-gradient-to-br from-cyber-blue/20 to-cyber-pink/20 flex items-center justify-center">
+                        <i class="fa fa-fighter-jet text-6xl text-cyber-blue group-hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2 text-cyber-blue">战机1.0</h3>
+                        <p class="text-gray-400 text-sm">空中激战，挑战极限操作</p>
+                        <div class="mt-4 flex items-center text-xs text-cyber-blue/70">
+                            <span>LAUNCH</span>
+                            <i class="fa fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            
+            
+            <a href="windows-HJ/launcher.html" class="block group">
+                <div class="bg-cyber-black/60 backdrop-blur-md rounded-lg overflow-hidden border-2 border-cyber-green game-card-hover border-glow">
+                    <div class="h-48 bg-gradient-to-br from-cyber-green/20 to-cyber-purple/20 flex items-center justify-center">
+                        <i class="fa fa-microchip text-6xl text-cyber-green group-hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2 text-cyber-green">BIOSS选择器</h3>
+                        <p class="text-gray-400 text-sm">各种各样的系统网页版</p>
+                        <div class="mt-4 flex items-center text-xs text-cyber-green/70">
+                            <span>LAUNCH</span>
+                            <i class="fa fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            
+            
+            <a href="xiaoheiwo\\index.html" class="block group">
+                <div class="bg-cyber-black/60 backdrop-blur-md rounded-lg overflow-hidden border-2 border-cyber-pink game-card-hover border-glow">
+                    <div class="h-48 bg-gradient-to-br from-cyber-pink/20 to-cyber-purple/20 flex items-center justify-center">
+                        <i class="fa fa-paw text-6xl text-cyber-pink group-hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2 text-cyber-pink">小黑窝</h3>
+                        <p class="text-gray-400 text-sm">罗小黑的专属网站 - 全新地址</p>
+                        <div class="mt-4 flex items-center text-xs text-cyber-pink/70">
+                            <span>LAUNCH</span>
+                            <i class="fa fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            
+            
+            <a href="games/chrome-dinosaur/谷歌恐龙重制版.html" class="block group col-span-1 sm:col-span-2 lg:col-span-3">
+                <div class="bg-cyber-black/60 backdrop-blur-md rounded-lg overflow-hidden border-2 border-cyber-yellow game-card-hover border-glow">
+                    <div class="h-32 bg-gradient-to-r from-cyber-yellow/20 via-cyber-blue/20 to-cyber-purple/20 flex items-center justify-center">
+                        <i class="fa fa-dragon text-5xl text-cyber-yellow group-hover:scale-110 transition-transform duration-300 mr-4"></i>
+                        <h3 class="text-2xl font-bold text-cyber-yellow">谷歌恐龙重制版</h3>
+                        <i class="fa fa-dragon text-5xl text-cyber-yellow group-hover:scale-110 transition-transform duration-300 ml-4"></i>
+                    </div>
+                    <div class="p-4 text-center">
+                        <p class="text-gray-400">经典离线游戏重制版，体验全新玩法</p>
+                        <div class="mt-2 inline-flex items-center text-sm text-cyber-yellow/70">
+                            <span>LAUNCH</span>
+                            <i class="fa fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        
+        
+        <footer class="mt-16 text-center text-gray-500 text-sm">
+            <div class="flex justify-center items-center gap-2 mb-4">
+                <div class="w-3 h-3 bg-cyber-pink rounded-full animate-pulse"></div>
+                <span>系统状态: 在线</span>
+                <div class="w-3 h-3 bg-cyber-blue rounded-full animate-pulse"></div>
+            </div>
+            <p>© 2025 团长MC | 未经授权禁止复制，本项目已受版权保护！</p>
+            <p class="mt-2 text-xs text-gray-600">连接状态: 5G • 延迟: 12ms • 安全等级: MAX</p>
+	    <p class="mt-2 text-xs text-gray-600">请大家共同爱护它</p>
+        </footer>
+    </div>
+    
+    <script>
+        // 启动画面过渡
+        document.addEventListener('DOMContentLoaded', function() {
+            const splashScreen = document.getElementById('splashScreen');
+            const mainContent = document.getElementById('mainContent');
+            const audio = document.getElementById('backgroundMusic');
+            const audioTip = document.querySelector('.audio-tip');
+            
+            // 启动画面2秒后
+            setTimeout(() => {
+                // 启动画面淡出
+                splashScreen.style.opacity = '0';
+                
+                // 主界面淡入
+                setTimeout(() => {
+                    splashScreen.style.display = 'none';
+                    mainContent.style.opacity = '1';
+                    
+                    // 尝试播放音乐
+                    tryPlayAudio();
+                }, 1000); // 淡出动画时间
+            }, 2000); // 启动画面时间
+            
+            // 音频播放处理
+            function tryPlayAudio() {
+                audio.play().then(() => {
+                    console.log('背景音乐播放成功');
+                    audioTip.style.opacity = '0';
+                }).catch(error => {
+                    console.log('自动播放被阻止，等待用户交互:', error);
+                    // 保持提示可见，等待用户点击
+                });
+            }
+            
+            // 点击页面任何
+            document.body.addEventListener('click', () => {
+                audio.play().then(() => {
+                    audioTip.style.opacity = '0';
+                }).catch(e => console.log('播放失败:', e));
+            }, { once: true });
+            
+            // 创建背景星星
+            function createStars() {
+                const count = 150;
+                const container = document.body;
+                
+                for (let i = 0; i < count; i++) {
+                    const star = document.createElement('div');
+                    star.className = 'absolute rounded-full bg-white';
+                    
+                    // 随机大小位置
+                    const size = Math.random() * 2;
+                    const x = Math.random() * 100;
+                    const y = Math.random() * 100;
+                    
+                    // 随机闪烁动画
+                    const duration = Math.random() * 3 + 2;
+                    const delay = Math.random() * 5;
+                    
+                    star.style.width = `${size}px`;
+                    star.style.height = `${size}px`;
+                    star.style.left = `${x}%`;
+                    star.style.top = `${y}%`;
+                    star.style.animation = `twinkle ${duration}s ease-in-out ${delay}s infinite alternate`;
+                    star.style.opacity = Math.random() * 0.7 + 0.3;
+                    star.style.zIndex = '1';
+                    
+                    container.appendChild(star);
+                }
+            }
+            
+            // 添加星星
+            createStars();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#4CAF50">
+    <title>画作编辑器 - 同人创作</title>
+    <link rel="stylesheet" href="fan.css?v=20260729n">
+    <link rel="icon" href="../favicon.ico" type="image/x-icon">
+    <style>
+        .ae-layout { display: flex; flex-direction: column; height: 100vh; height: 100dvh; height: calc(var(--vh, 1vh) * 100); overflow: hidden; }
+        @supports (height: 100dvh) {
+            .ae-layout { height: 100dvh; }
+        }
+        .app-header { position: static; flex-shrink: 0; }
+        .app-header .header-inner { height: 42px; padding: 0 16px; }
+        .editor-header { position: static; flex-shrink: 0; }
+        .ae-body { flex: 1; display: flex; overflow: hidden; min-height: 0; }
+        .ae-toolbar-left {
+            width: 72px;
+            background: var(--fan-panel);
+            border-right: 1px solid var(--fan-divider);
+            padding: 10px 6px;
+            overflow-y: auto;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .ae-tb-group {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 4px;
+            padding: 6px 2px;
+            border-bottom: 1px solid var(--fan-divider);
+            margin-bottom: 4px;
+        }
+        .ae-tb-group:last-child { border-bottom: none; }
+        .ae-tb-btn {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--fan-btn-bg);
+            border: 1px solid transparent;
+            border-radius: var(--fan-radius-md);
+            cursor: pointer;
+            color: var(--fan-fg-highlighted);
+            transition: var(--fan-transition);
+            padding: 4px;
+        }
+        .ae-tb-btn:hover {
+            background: var(--fan-btn-hover-bg);
+            border-color: var(--fan-accent);
+            color: var(--fan-accent);
+        }
+        .ae-tb-btn.active {
+            background: linear-gradient(90deg, var(--fan-btn-gradate-a), var(--fan-btn-gradate-b));
+            color: var(--fan-fg-on-accent);
+            border-color: transparent;
+            box-shadow: 0 2px 8px rgba(var(--fan-accent-rgb), .25);
+        }
+        .ae-tb-btn svg { width: 18px; height: 18px; stroke-width: 2; }
+        .ae-tb-btn[data-tooltip]:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            left: calc(100% + 8px);
+            top: 50%;
+            transform: translateY(-50%);
+            background: #1a1a1a;
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            white-space: nowrap;
+            z-index: 100;
+            pointer-events: none;
+            font-weight: 500;
+        }
+        .ae-canvas-wrap {
+            flex: 1;
+            background: var(--fan-canvas-bg);
+            position: relative;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #canvas-stack {
+            position: relative;
+            background: #fff;
+            box-shadow: var(--fan-shadow-md);
+            border-radius: var(--fan-radius-sm);
+            transform-origin: center center;
+            flex-shrink: 0;
+        }
+        [data-theme="dark"] #canvas-stack { background: #e8e8e8; }
+        #canvas-stack canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: block;
+        }
+        #canvas-stack canvas.layer-canvas { pointer-events: none; }
+        #canvas-stack canvas.active-layer { pointer-events: auto; }
+        .ae-statusbar {
+            height: 30px;
+            background: var(--fan-panel);
+            border-top: 1px solid var(--fan-divider);
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 12px;
+            color: var(--fan-text-muted);
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+        .ae-statusbar-item { display: flex; align-items: center; gap: 4px; }
+        .ae-right-panel {
+            width: 280px;
+            background: var(--fan-panel);
+            border-left: 1px solid var(--fan-divider);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+        .ae-tab-header {
+            display: flex;
+            border-bottom: 1px solid var(--fan-divider);
+            flex-shrink: 0;
+        }
+        .ae-tab-btn {
+            flex: 1;
+            padding: 12px 8px;
+            background: none;
+            border: none;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--fan-fg);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: var(--fan-transition);
+            font-family: inherit;
+        }
+        .ae-tab-btn:hover { color: var(--fan-accent); background: var(--fan-hover-bg); }
+        .ae-tab-btn.active {
+            color: var(--fan-accent);
+            border-bottom-color: var(--fan-accent);
+            background: var(--fan-accented-bg);
+        }
+        .ae-tab-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: none;
+        }
+        .ae-tab-content.active { display: block; }
+        .ae-section { margin-bottom: 20px; }
+        .ae-section-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--fan-text-muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            margin-bottom: 10px;
+        }
+        .ae-slider-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .ae-slider-label {
+            width: 60px;
+            font-size: 12px;
+            color: var(--fan-text-secondary);
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+        .ae-slider-input { flex: 1; }
+        .ae-slider-value {
+            width: 38px;
+            text-align: right;
+            font-size: 11px;
+            color: var(--fan-text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+        .ae-color-swatches {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 5px;
+        }
+        .ae-swatch {
+            aspect-ratio: 1;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform var(--fan-transition-fast);
+        }
+        .ae-swatch:hover { transform: scale(1.12); }
+        .ae-swatch.active {
+            border-color: var(--fan-fg-highlighted);
+            transform: scale(1.05);
+        }
+        .ae-color-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 8px 10px;
+            background: var(--fan-hover-bg);
+            border-radius: var(--fan-radius-sm);
+        }
+        .ae-fg-bg-box {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            position: relative;
+            width: 52px;
+            height: 40px;
+            flex-shrink: 0;
+        }
+        .ae-bg-color-box {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: 4px;
+            border: 2px solid var(--fan-border-color);
+            cursor: pointer;
+        }
+        .ae-fg-color-box {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: 4px;
+            border: 2px solid var(--fan-fg-highlighted);
+            cursor: pointer;
+            z-index: 1;
+        }
+        .ae-hex-input {
+            flex: 1;
+            padding: 6px 8px;
+            background: var(--fan-card-bg);
+            border: 1px solid var(--fan-input-border);
+            border-radius: 4px;
+            color: var(--fan-fg-highlighted);
+            font-size: 12px;
+            font-family: 'Consolas', monospace;
+            outline: none;
+            transition: var(--fan-transition);
+        }
+        .ae-hex-input:focus { border-color: var(--fan-accent); }
+        .ae-swap-colors {
+            width: 28px;
+            height: 28px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--fan-fg);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--fan-transition);
+        }
+        .ae-swap-colors:hover { background: var(--fan-btn-hover-bg); color: var(--fan-accent); }
+        .ae-layer-list { display: flex; flex-direction: column; gap: 3px; margin-bottom: 12px; }
+        .ae-layer-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 8px;
+            background: var(--fan-btn-bg);
+            border: 1px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: var(--fan-transition);
+        }
+        .ae-layer-item:hover { background: var(--fan-btn-hover-bg); }
+        .ae-layer-item.active {
+            background: var(--fan-accented-bg);
+            border-color: var(--fan-accent);
+        }
+        .ae-layer-item.locked { opacity: 0.7; }
+        .ae-layer-ico-btn {
+            width: 22px;
+            height: 22px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--fan-fg);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--fan-transition);
+            flex-shrink: 0;
+        }
+        .ae-layer-ico-btn:hover { background: var(--fan-panel); color: var(--fan-accent); }
+        .ae-layer-ico-btn.active { color: var(--fan-accent); }
+        .ae-layer-ico-btn.inactive { color: var(--fan-text-muted); opacity: 0.5; }
+        .ae-layer-ico-btn svg { width: 14px; height: 14px; }
+        .ae-layer-name {
+            flex: 1;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--fan-fg-highlighted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            outline: none;
+            min-width: 0;
+        }
+        .ae-layer-name[contenteditable="true"] {
+            background: var(--fan-card-bg);
+            padding: 2px 6px;
+            border-radius: 3px;
+            border: 1px solid var(--fan-accent);
+        }
+        .ae-layer-actions {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 12px;
+        }
+        .ae-layer-action-btn {
+            flex: 1;
+            padding: 7px;
+            background: var(--fan-btn-bg);
+            border: none;
+            border-radius: 6px;
+            color: var(--fan-fg-highlighted);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--fan-transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-family: inherit;
+        }
+        .ae-layer-action-btn:hover { background: var(--fan-btn-hover-bg); }
+        .ae-layer-action-btn.primary {
+            background: linear-gradient(90deg, var(--fan-btn-gradate-a), var(--fan-btn-gradate-b));
+            color: var(--fan-fg-on-accent);
+        }
+        .ae-layer-action-btn svg { width: 13px; height: 13px; }
+        .ae-blend-select {
+            width: 100%;
+            padding: 6px 8px;
+            background: var(--fan-btn-bg);
+            border: 1px solid var(--fan-border-color);
+            border-radius: 6px;
+            color: var(--fan-fg-highlighted);
+            font-size: 12px;
+            cursor: pointer;
+            font-family: inherit;
+            outline: none;
+        }
+        .ae-blend-select:focus { border-color: var(--fan-accent); }
+        .ae-form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--fan-text-secondary);
+            margin-bottom: 6px;
+        }
+        .ae-form-input, .ae-form-textarea {
+            width: 100%;
+            padding: 8px 12px;
+            background: var(--fan-btn-bg);
+            border: 1px solid transparent;
+            border-radius: 6px;
+            color: var(--fan-fg-highlighted);
+            font-size: 13px;
+            font-family: inherit;
+            outline: none;
+            transition: var(--fan-transition);
+        }
+        .ae-form-input:focus, .ae-form-textarea:focus {
+            background: var(--fan-card-bg);
+            border-color: var(--fan-accent);
+            box-shadow: 0 0 0 3px var(--fan-accented-bg);
+        }
+        .ae-form-textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+        .ae-tags-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 8px;
+            background: var(--fan-btn-bg);
+            border: 1px solid transparent;
+            border-radius: 6px;
+            min-height: 42px;
+            transition: var(--fan-transition);
+        }
+        .ae-tags-wrap:focus-within {
+            background: var(--fan-card-bg);
+            border-color: var(--fan-accent);
+            box-shadow: 0 0 0 3px var(--fan-accented-bg);
+        }
+        .ae-tag-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px 3px 10px;
+            background: var(--fan-accented-bg);
+            color: var(--fan-accent-dark);
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .ae-tag-remove {
+            width: 16px;
+            height: 16px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--fan-accent-dark);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            line-height: 1;
+            padding: 0;
+            transition: var(--fan-transition);
+        }
+        .ae-tag-remove:hover { background: var(--fan-accent); color: #fff; }
+        .ae-tags-input {
+            flex: 1;
+            min-width: 100px;
+            background: none;
+            border: none;
+            outline: none;
+            padding: 2px 4px;
+            font-size: 12px;
+            color: var(--fan-fg-highlighted);
+            font-family: inherit;
+        }
+        .ae-switch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+        }
+        .ae-switch-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--fan-fg-highlighted);
+        }
+        .ae-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+        }
+        .ae-switch input { display: none; }
+        .ae-switch-slider {
+            position: absolute;
+            inset: 0;
+            background: var(--fan-divider);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--fan-transition);
+        }
+        .ae-switch-slider::before {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            top: 3px;
+            left: 3px;
+            background: #fff;
+            border-radius: 50%;
+            transition: var(--fan-transition);
+            box-shadow: 0 1px 3px rgba(0,0,0,.2);
+        }
+        .ae-switch input:checked + .ae-switch-slider {
+            background: var(--fan-accent);
+        }
+        .ae-switch input:checked + .ae-switch-slider::before {
+            transform: translateX(20px);
+        }
+        .ae-meta-btns { display: flex; gap: 8px; margin-top: 16px; }
+        .ae-meta-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--fan-transition);
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .ae-meta-btn.draft {
+            background: var(--fan-btn-bg);
+            color: var(--fan-fg-highlighted);
+        }
+        .ae-meta-btn.draft:hover { background: var(--fan-btn-hover-bg); }
+        .ae-meta-btn.publish {
+            background: linear-gradient(90deg, var(--fan-btn-gradate-a), var(--fan-btn-gradate-b));
+            color: var(--fan-fg-on-accent);
+            box-shadow: 0 2px 8px rgba(var(--fan-accent-rgb), .25);
+        }
+        .ae-meta-btn.publish:hover { filter: brightness(1.06); }
+        .ae-meta-btn svg { width: 15px; height: 15px; }
+        .ae-new-modal h3 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+        .ae-new-modal p { color: var(--fan-text-muted); font-size: 13px; margin-bottom: 20px; }
+        .ae-size-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .ae-size-col label { display: block; font-size: 12px; font-weight: 600; color: var(--fan-text-secondary); margin-bottom: 4px; }
+        .ae-size-col input {
+            width: 100%;
+            padding: 8px 10px;
+            background: var(--fan-bg-color);
+            border: 1px solid var(--fan-input-border);
+            border-radius: 6px;
+            color: var(--fan-fg-highlighted);
+            font-size: 13px;
+            font-family: inherit;
+            outline: none;
+        }
+        .ae-size-col input:focus { border-color: var(--fan-accent); box-shadow: 0 0 0 3px var(--fan-accented-bg); }
+        .ae-ref-panel {
+            position: absolute;
+            right: 16px;
+            bottom: 46px;
+            width: 220px;
+            background: var(--fan-panel);
+            border: 1px solid var(--fan-divider);
+            border-radius: var(--fan-radius-lg);
+            box-shadow: var(--fan-shadow-lg);
+            z-index: 50;
+            overflow: hidden;
+            display: none;
+        }
+        .ae-ref-panel.active { display: block; }
+        .ae-ref-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            background: var(--fan-btn-bg);
+            border-bottom: 1px solid var(--fan-divider);
+            cursor: move;
+        }
+        .ae-ref-title { font-size: 12px; font-weight: 700; color: var(--fan-fg-highlighted); }
+        .ae-ref-header-btns { display: flex; gap: 2px; }
+        .ae-ref-btn {
+            width: 24px;
+            height: 24px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--fan-fg);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--fan-transition);
+        }
+        .ae-ref-btn:hover { background: var(--fan-btn-hover-bg); color: var(--fan-accent); }
+        .ae-ref-body { padding: 10px; max-height: 200px; overflow-y: auto; }
+        .ae-ref-list { display: flex; flex-direction: column; gap: 6px; }
+        .ae-ref-item {
+            position: relative;
+            border-radius: 4px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+        .ae-ref-item img { width: 100%; height: auto; display: block; }
+        .ae-ref-del {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 20px;
+            height: 20px;
+            background: rgba(236,65,55,.9);
+            border: none;
+            border-radius: 50%;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            line-height: 1;
+            padding: 0;
+        }
+        .ae-ref-add {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            width: 100%;
+            padding: 12px;
+            background: var(--fan-btn-bg);
+            border: 1px dashed var(--fan-border-color);
+            border-radius: 6px;
+            color: var(--fan-text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--fan-transition);
+            font-family: inherit;
+        }
+        .ae-ref-add:hover { border-color: var(--fan-accent); color: var(--fan-accent); background: var(--fan-accented-bg); }
+        .ae-transform-handles {
+            position: absolute;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .ae-handle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #fff;
+            border: 2px solid var(--fan-accent);
+            pointer-events: auto;
+            cursor: pointer;
+            box-sizing: content-box;
+        }
+        .ae-handle.nw { left: -7px; top: -7px; cursor: nw-resize; }
+        .ae-handle.n { left: calc(50% - 7px); top: -7px; cursor: n-resize; }
+        .ae-handle.ne { right: -7px; top: -7px; cursor: ne-resize; }
+        .ae-handle.w { left: -7px; top: calc(50% - 7px); cursor: w-resize; }
+        .ae-handle.e { right: -7px; top: calc(50% - 7px); cursor: e-resize; }
+        .ae-handle.sw { left: -7px; bottom: -7px; cursor: sw-resize; }
+        .ae-handle.s { left: calc(50% - 7px); bottom: -7px; cursor: s-resize; }
+        .ae-handle.se { right: -7px; bottom: -7px; cursor: se-resize; }
+        .ae-rotate-handle {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: var(--fan-accent);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            left: calc(50% - 10px);
+            top: -32px;
+            pointer-events: auto;
+            cursor: grab;
+            box-sizing: content-box;
+        }
+        .ae-rotate-handle:active { cursor: grabbing; }
+        .ae-text-box {
+            position: absolute;
+            border: 1px dashed var(--fan-accent);
+            background: rgba(76,175,80,.04);
+            outline: none;
+            padding: 4px;
+            min-width: 50px;
+            min-height: 24px;
+        }
+        .ae-shape-setting-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .ae-shape-setting-label {
+            width: 56px;
+            font-size: 12px;
+            color: var(--fan-text-secondary);
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+        .ae-shape-color-box {
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            border: 2px solid var(--fan-border-color);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .ae-shape-color-box.none {
+            background: repeating-linear-gradient(45deg, #ccc, #ccc 2px, transparent 2px, transparent 6px);
+        }
+        .ae-view-zoom-row { display: flex; gap: 4px; margin-bottom: 8px; }
+        .ae-zoom-btn {
+            flex: 1;
+            padding: 7px;
+            background: var(--fan-btn-bg);
+            border: none;
+            border-radius: 6px;
+            color: var(--fan-fg-highlighted);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--fan-transition);
+            font-family: inherit;
+        }
+        .ae-zoom-btn:hover { background: var(--fan-btn-hover-bg); }
+        .ae-selection-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+        .ae-hidden { display: none !important; }
+
+        /* 手机端适配 */
+        @media (max-width: 768px) {
+            .ae-body { flex-direction: column; }
+            .ae-toolbar-left {
+                width: 100%;
+                height: 64px;
+                flex-direction: row;
+                overflow-x: auto;
+                overflow-y: hidden;
+                padding: 6px 8px;
+                border-right: none;
+                border-bottom: 1px solid var(--fan-divider);
+                gap: 6px;
+                align-items: center;
+                -webkit-overflow-scrolling: touch;
+            }
+            .ae-toolbar-left .ae-tb-group {
+                display: flex;
+                flex-direction: row;
+                flex-shrink: 0;
+                padding: 0 8px;
+                border-bottom: none;
+                border-right: 1px solid var(--fan-divider);
+                margin-bottom: 0;
+            }
+            .ae-toolbar-left .ae-tb-group:last-child { border-right: none; }
+            .ae-tb-btn { width: 44px; height: 44px; aspect-ratio: auto; }
+            .ae-canvas-wrap { min-height: 0; }
+            .ae-right-panel {
+                width: 100%;
+                height: 34%;
+                max-height: 240px;
+                min-height: 140px;
+                border-left: none;
+                border-top: 1px solid var(--fan-divider);
+            }
+            .ae-statusbar { height: 26px; padding: 0 10px; gap: 14px; font-size: 11px; }
+            .ae-tab-content { padding: 12px; }
+        }
+        @media (max-width: 480px) {
+            .ae-layout { overflow: auto; }
+            .ae-body { overflow: visible; }
+            .ae-toolbar-left { height: 56px; }
+            .ae-tb-btn { width: 40px; height: 40px; }
+            .ae-right-panel { height: 38%; max-height: 220px; }
+            .editor-header { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+<div class="ae-layout">
+    <header class="app-header">
+        <div class="header-inner">
+            <a href="index.html" class="app-logo">同人创作</a>
+            <div class="header-actions">
+                <a href="index.html" class="back-link">← 返回</a>
+                <div id="fanUserBox"></div>
+                <button id="themeToggle" class="theme-toggle" title="切换主题">
+                    <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                    <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="editor-header">
+        <a href="index.html" class="editor-back">← 返回广场</a>
+        <input type="text" id="workTitle" class="editor-title-input" placeholder="输入作品标题..." value="">
+        <button class="editor-save-btn" id="topPublishBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+            保存/发布
+        </button>
+    </div>
+
+    <div class="ae-body">
+        <aside class="ae-toolbar-left" id="aeToolbar">
+            <div class="ae-tb-group">
+                <button class="ae-tb-btn" data-tool="new" data-tooltip="新建 (Ctrl+N)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="open" data-tooltip="上传图片">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="save" data-tooltip="保存 (Ctrl+S)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="export" data-tooltip="导出PNG">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                </button>
+            </div>
+            <div class="ae-tb-group">
+                <button class="ae-tb-btn active" data-tool="brush" data-tooltip="铅笔 (B)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path><circle cx="11" cy="11" r="2"></circle></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="airbrush" data-tooltip="喷枪 (A)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"></path><path d="M14.5 8A2.5 2.5 0 0 1 17 10.5v1a2.5 2.5 0 0 1-5 0v-.25"></path><path d="M18 11a2.5 2.5 0 0 1 2 2.5V14"></path><path d="M22 15h-1"></path></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="marker" data-tooltip="马克笔 (M)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"></path><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="watercolor" data-tooltip="水彩 (W)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path><path d="M12 8v8"></path><path d="M8 12h8"></path></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="eraser" data-tooltip="橡皮擦 (E)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L14.2 2c.8-.8 2-.8 2.8 0L22 7c.8.8.8 2 0 2.8L10 22"></path><path d="M18 13L11 6"></path></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="picker" data-tooltip="吸管 (I)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2 22l5.5-1.5"></path><path d="M11.6 13.5L18 7l-4-4-6.4 6.5"></path><circle cx="11.6" cy="12.4" r="1.6"></circle><path d="M13.5 8.5L15.5 10.5"></path></svg>
+                </button>
+            </div>
+            <div class="ae-tb-group">
+                <button class="ae-tb-btn" data-tool="text" data-tooltip="文字 (T)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="rect" data-tooltip="矩形 (R)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="ellipse" data-tooltip="椭圆 (O)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="10" ry="8"></ellipse></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="line" data-tooltip="直线 (L)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="20" x2="20" y2="4"></line></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="arrow" data-tooltip="箭头">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="rrect" data-tooltip="圆角矩形">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="5" ry="5"></rect></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="gradient" data-tooltip="渐变 (G)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="3" x2="21" y2="21"></line><line x1="21" y1="8" x2="8" y2="21"></line></svg>
+                </button>
+            </div>
+            <div class="ae-tb-group">
+                <button class="ae-tb-btn" data-tool="select" data-tooltip="选区 (S)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 2"><rect x="3" y="3" width="18" height="18" rx="1" ry="1"></rect></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="move" data-tooltip="移动 (V)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="transform" data-tooltip="变换 (Ctrl+T)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="16 3 21 3 21 8"></polygon><line x1="4" y1="4" x2="15" y2="15"></line><polygon points="21 16 21 21 16 21"></polygon><line x1="15" y1="4" x2="4" y2="15"></line><polygon points="3 16 3 21 8 21"></polygon></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="hand" data-tooltip="平移 (H/空格)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"></path><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg>
+                </button>
+            </div>
+            <div class="ae-tb-group">
+                <button class="ae-tb-btn" data-tool="undo" data-tooltip="撤销 (Ctrl+Z)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.7 3L3 13"></path></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="redo" data-tooltip="重做 (Ctrl+Shift+Z)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"></path><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6.7 3L21 13"></path></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="flipH" data-tooltip="水平翻转">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="flipV" data-tooltip="垂直翻转">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(90deg);"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="zoomIn" data-tooltip="放大 (Ctrl++)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="clearLayer" data-tooltip="清空当前图层">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path></svg>
+                </button>
+                <button class="ae-tb-btn" data-tool="zoomOut" data-tooltip="缩小 (Ctrl+-)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+                </button>
+            </div>
+        </aside>
+
+        <main class="ae-canvas-wrap" id="aeCanvasWrap">
+            <div id="canvas-stack"></div>
+            <div class="ae-ref-panel" id="refPanel">
+                <div class="ae-ref-header" id="refHeader">
+                    <span class="ae-ref-title">参考图</span>
+                    <div class="ae-ref-header-btns">
+                        <button class="ae-ref-btn" id="refToggleBtn" title="显示/隐藏内容">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                        <button class="ae-ref-btn" id="refCloseBtn" title="关闭面板">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="ae-ref-body" id="refBody">
+                    <div class="ae-ref-list" id="refList"></div>
+                    <button class="ae-ref-add" id="refAddBtn" style="margin-top:8px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        上传参考图
+                    </button>
+                    <input type="file" id="refFileInput" class="file-input" accept="image/*" multiple>
+                </div>
+            </div>
+        </main>
+
+        <aside class="ae-right-panel">
+            <div class="ae-tab-header">
+                <button class="ae-tab-btn active" data-tab="layers">图层</button>
+                <button class="ae-tab-btn" data-tab="props">属性</button>
+                <button class="ae-tab-btn" data-tab="meta">元数据</button>
+            </div>
+
+            <div class="ae-tab-content active" data-tab="layers">
+                <div class="ae-section">
+                    <div class="ae-section-title">图层操作</div>
+                    <div class="ae-layer-actions">
+                        <button class="ae-layer-action-btn primary" id="layerAddBtn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            新建
+                        </button>
+                        <button class="ae-layer-action-btn" id="layerUpBtn" title="上移">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+                        </button>
+                        <button class="ae-layer-action-btn" id="layerDownBtn" title="下移">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                        <button class="ae-layer-action-btn" id="layerDelBtn" title="删除">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+                        </button>
+                    </div>
+                    <button class="ae-layer-action-btn" id="mergeVisibleBtn" style="width:100%;margin-top:4px;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+                        合并可见图层
+                    </button>
+                </div>
+                <div class="ae-section">
+                    <div class="ae-section-title">图层列表</div>
+                    <div class="ae-layer-list" id="layerList"></div>
+                </div>
+                <div class="ae-section">
+                    <div class="ae-section-title">当前图层</div>
+                    <div class="ae-slider-row">
+                        <span class="ae-slider-label">透明度</span>
+                        <input type="range" class="ae-slider-input slider" id="layerOpacity" min="0" max="100" value="100">
+                        <span class="ae-slider-value" id="layerOpacityVal">100</span>
+                    </div>
+                    <div style="margin-top:8px;">
+                        <span class="ae-slider-label" style="display:block;margin-bottom:6px;">混合模式</span>
+                        <select class="ae-blend-select" id="layerBlend">
+                            <option value="source-over">正常</option>
+                            <option value="multiply">正片叠底 (multiply)</option>
+                            <option value="screen">滤色</option>
+                            <option value="overlay">叠加</option>
+                            <option value="soft-light">柔光</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ae-tab-content" data-tab="props">
+                <div class="ae-section" id="brushPropsSection">
+                    <div class="ae-section-title">画笔 / 橡皮</div>
+                    <div class="ae-slider-row">
+                        <span class="ae-slider-label">大小</span>
+                        <input type="range" class="ae-slider-input slider" id="brushSize" min="1" max="100" value="5">
+                        <span class="ae-slider-value" id="brushSizeVal">5</span>
+                    </div>
+                    <div class="ae-slider-row">
+                        <span class="ae-slider-label">透明度</span>
+                        <input type="range" class="ae-slider-input slider" id="brushOpacity" min="1" max="100" value="100">
+                        <span class="ae-slider-value" id="brushOpacityVal">100%</span>
+                    </div>
+                    <div class="ae-slider-row">
+                        <span class="ae-slider-label">硬度</span>
+                        <input type="range" class="ae-slider-input slider" id="brushHardness" min="0" max="100" value="100">
+                        <span class="ae-slider-value" id="brushHardnessVal">100%</span>
+                    </div>
+                </div>
+
+                <div class="ae-section">
+                    <div class="ae-section-title">颜色</div>
+                    <div class="ae-color-row">
+                        <div class="ae-fg-bg-box">
+                            <div class="ae-bg-color-box" id="bgColorBox" title="背景色 (双击切换)" style="background:#ffffff;"></div>
+                            <div class="ae-fg-color-box" id="fgColorBox" title="前景色 (双击切换)" style="background:#22c55e;"></div>
+                        </div>
+                        <button class="ae-swap-colors" id="swapColorsBtn" title="交换前景/背景色 (X键)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+                        </button>
+                        <input type="text" class="ae-hex-input" id="hexInput" value="#22c55e" maxlength="7" placeholder="#HEX">
+                    </div>
+                    <div class="ae-color-swatches" id="colorSwatches" style="margin-top:10px;"></div>
+                </div>
+
+                <div class="ae-section ae-hidden" id="shapePropsSection">
+                    <div class="ae-section-title" id="shapeSectionTitle">形状设置</div>
+                    <div id="shapeNormalSettings">
+                        <div class="ae-shape-setting-row">
+                            <span class="ae-shape-setting-label">填充</span>
+                            <div class="ae-shape-color-box" id="shapeFillBox" style="background:#22c55e;" title="填充颜色"></div>
+                            <button class="ae-layer-action-btn primary" id="shapeFillToggle" style="flex:1;padding:5px;font-size:11px;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                启用填充
+                            </button>
+                        </div>
+                        <div class="ae-shape-setting-row">
+                            <span class="ae-shape-setting-label">描边</span>
+                            <div class="ae-shape-color-box" id="shapeStrokeBox" style="background:#1a1a1a;" title="描边颜色"></div>
+                            <input type="checkbox" id="shapeStrokeToggle" checked style="width:16px;height:16px;cursor:pointer;">
+                        </div>
+                        <div class="ae-slider-row">
+                            <span class="ae-slider-label">描边宽</span>
+                            <input type="range" class="ae-slider-input slider" id="shapeStrokeW" min="1" max="30" value="3">
+                            <span class="ae-slider-value" id="shapeStrokeWVal">3</span>
+                        </div>
+                    </div>
+                    <div id="gradientSettings" style="display:none;">
+                        <div style="margin-bottom:10px;">
+                            <label class="ae-form-label">渐变类型</label>
+                            <div style="display:flex;gap:4px;">
+                                <button class="ae-layer-action-btn primary" id="gradLinearBtn" style="flex:1;padding:7px;font-size:11px;">线性</button>
+                                <button class="ae-layer-action-btn" id="gradRadialBtn" style="flex:1;padding:7px;font-size:11px;">径向</button>
+                            </div>
+                        </div>
+                        <div class="ae-shape-setting-row">
+                            <span class="ae-shape-setting-label">起始色</span>
+                            <div class="ae-shape-color-box" id="gradColor1Box" style="background:#22c55e;" title="起始颜色"></div>
+                            <input type="text" class="ae-hex-input" id="gradColor1Hex" value="#22c55e" maxlength="7" style="flex:1;">
+                        </div>
+                        <div class="ae-shape-setting-row">
+                            <span class="ae-shape-setting-label">结束色</span>
+                            <div class="ae-shape-color-box" id="gradColor2Box" style="background:#14b8a6;" title="结束颜色"></div>
+                            <input type="text" class="ae-hex-input" id="gradColor2Hex" value="#14b8a6" maxlength="7" style="flex:1;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ae-section ae-hidden" id="textPropsSection">
+                    <div class="ae-section-title">文字设置</div>
+                    <div class="ae-shape-setting-row">
+                        <span class="ae-shape-setting-label">字号</span>
+                        <input type="range" class="ae-slider-input slider" id="textSize" min="10" max="120" value="24" style="flex:1;">
+                        <span class="ae-slider-value" id="textSizeVal">24</span>
+                    </div>
+                    <div style="margin-bottom:8px;">
+                        <label class="ae-form-label">字体</label>
+                        <select class="ae-blend-select" id="textFont">
+                            <option value="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif">系统默认</option>
+                            <option value="'Source Han Sans CN', 'Noto Sans SC', sans-serif">思源黑体</option>
+                            <option value="'ZCOOL KuaiLe', '站酷快乐体', cursive">站酷快乐体</option>
+                            <option value="'ZCOOL XiaoWei', '站酷文艺体', serif">站酷文艺体</option>
+                            <option value="'HYQiHei-70S', '汉仪粗圆', sans-serif">汉仪粗圆</option>
+                            <option value="'Alibaba PuHuiTi', '阿里巴巴普惠体', sans-serif">阿里巴巴普惠体</option>
+                        </select>
+                    </div>
+                    <div style="margin-bottom:8px;">
+                        <div class="ae-shape-setting-row">
+                            <span class="ae-shape-setting-label">颜色</span>
+                            <div class="ae-shape-color-box" id="textColorBox" style="background:#1a1a1a;"></div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom:8px;">
+                        <label class="ae-form-label">对齐</label>
+                        <div style="display:flex;gap:4px;">
+                            <button class="ae-layer-action-btn" data-text-align="left" style="flex:1;padding:7px;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="17" y1="10" x2="3" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="17" y1="18" x2="3" y2="18"></line></svg>
+                            </button>
+                            <button class="ae-layer-action-btn active" data-text-align="center" style="flex:1;padding:7px;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="10" x2="6" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="18" y1="18" x2="6" y2="18"></line></svg>
+                            </button>
+                            <button class="ae-layer-action-btn" data-text-align="right" style="flex:1;padding:7px;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="10" x2="7" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="21" y1="18" x2="7" y2="18"></line></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ae-section ae-hidden" id="selectPropsSection">
+                    <div class="ae-section-title">选区操作</div>
+                    <div class="ae-selection-btns">
+                        <button class="ae-layer-action-btn" id="selCutBtn" title="剪切 (Ctrl+X)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="20" y1="4" x2="8.12" y2="15.88"></line><line x1="14.47" y1="14.48" x2="20" y2="20"></line><line x1="8.12" y1="8.12" x2="12" y2="12"></line></svg>
+                            剪切
+                        </button>
+                        <button class="ae-layer-action-btn" id="selCopyBtn" title="复制 (Ctrl+C)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            复制
+                        </button>
+                        <button class="ae-layer-action-btn" id="selPasteBtn" title="粘贴 (Ctrl+V)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
+                            粘贴
+                        </button>
+                        <button class="ae-layer-action-btn" id="selClearBtn" title="清空选区">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path></svg>
+                            清空
+                        </button>
+                        <button class="ae-layer-action-btn" id="selInverseBtn" title="反选 (Ctrl+Shift+I)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path><rect x="8" y="8" width="8" height="8"></rect></svg>
+                            反选
+                        </button>
+                        <button class="ae-layer-action-btn" id="selDeselectBtn" title="取消选择 (Ctrl+D)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            取消
+                        </button>
+                    </div>
+                </div>
+
+                <div class="ae-section" id="viewPropsSection">
+                    <div class="ae-section-title">视图</div>
+                    <div class="ae-view-zoom-row">
+                        <button class="ae-zoom-btn" id="zoomFitBtn">适合</button>
+                        <button class="ae-zoom-btn" id="zoom100Btn">100%</button>
+                    </div>
+                    <div class="ae-slider-row">
+                        <span class="ae-slider-label">缩放</span>
+                        <input type="range" class="ae-slider-input slider" id="zoomSlider" min="10" max="400" value="100">
+                        <span class="ae-slider-value" id="zoomVal">100%</span>
+                    </div>
+                    <button class="ae-layer-action-btn" id="toggleRefBtn" style="width:100%;margin-top:6px;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        显示参考图面板
+                    </button>
+                </div>
+            </div>
+
+            <div class="ae-tab-content" data-tab="meta">
+                <div class="ae-section">
+                    <div class="ae-section-title">作品信息</div>
+                    <label class="ae-form-label">标题</label>
+                    <input type="text" class="ae-form-input" id="metaTitle" placeholder="请输入作品标题">
+                </div>
+                <div class="ae-section">
+                    <label class="ae-form-label">作品介绍</label>
+                    <textarea class="ae-form-textarea" id="metaDesc" placeholder="介绍一下你的作品、创作灵感..."></textarea>
+                </div>
+                <div class="ae-section">
+                    <label class="ae-form-label">标签</label>
+                    <div class="ae-tags-wrap" id="tagsWrap">
+                        <input type="text" class="ae-tags-input" id="tagsInput" placeholder="回车添加标签，如#罗小黑">
+                    </div>
+                </div>
+                <div class="ae-section">
+                    <div class="ae-section-title">发布设置</div>
+                    <div class="ae-switch-row">
+                        <div>
+                            <div class="ae-switch-label">公开作品</div>
+                            <div style="font-size:11px;color:var(--fan-text-muted);margin-top:2px;">关闭则为草稿，仅自己可见</div>
+                        </div>
+                        <label class="ae-switch">
+                            <input type="checkbox" id="metaPublished" checked>
+                            <span class="ae-switch-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="ae-meta-btns">
+                    <button class="ae-meta-btn draft" id="metaSaveDraftBtn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                        存草稿
+                    </button>
+                    <button class="ae-meta-btn publish" id="metaPublishBtn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        发布
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <div class="ae-statusbar">
+        <div class="ae-statusbar-item" id="statusZoom">缩放: 100%</div>
+        <div class="ae-statusbar-item" id="statusCoord">X: 0, Y: 0</div>
+        <div class="ae-statusbar-item" id="statusSize">尺寸: 800 × 600</div>
+        <div class="ae-statusbar-item" id="statusLayer">图层: 图层1</div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="newModal">
+    <div class="modal ae-new-modal">
+        <h3>新建作品</h3>
+        <p>选择创建方式开始创作</p>
+        <div class="modal-choices">
+            <div class="modal-choice" id="choiceNewCanvas">
+                <div class="choice-icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                </div>
+                <div class="choice-title">新建画布</div>
+                <div class="choice-desc">空白画布自由创作</div>
+            </div>
+            <div class="modal-choice" id="choiceUpload">
+                <div class="choice-icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                </div>
+                <div class="choice-title">上传图片</div>
+                <div class="choice-desc">在图片基础上编辑</div>
+            </div>
+        </div>
+        <div class="ae-size-row" id="sizeRow" style="display:none;margin-top:16px;">
+            <div class="ae-size-col">
+                <label>宽度 (px)</label>
+                <input type="number" id="newCanvasW" value="800" min="100" max="4000">
+            </div>
+            <div class="ae-size-col">
+                <label>高度 (px)</label>
+                <input type="number" id="newCanvasH" value="600" min="100" max="4000">
+            </div>
+        </div>
+        <button class="btn-create" id="confirmNewBtn" style="display:none;width:100%;margin-top:8px;justify-content:center;">开始创作</button>
+        <button class="modal-close" id="closeNewModal">取消</button>
+        <input type="file" id="newFileInput" class="file-input" accept="image/*">
+    </div>
+</div>
+
+<input type="file" id="hiddenFileInput" class="file-input" accept="image/*">
+<input type="file" id="openFileInput" class="file-input" accept="image/*">
+
+<script src="auth.js?v=20260729b"></script>
+<script src="art-editor.js?v=20260805"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        FanAuth && FanAuth.initHeader(document.getElementById('fanUserBox'));
+        const themeToggle = document.getElementById('themeToggle');
+        const iconSun = themeToggle.querySelector('.icon-sun');
+        const iconMoon = themeToggle.querySelector('.icon-moon');
+        function applyTheme(t) {
+            document.documentElement.setAttribute('data-theme', t);
+            iconSun.style.display = t === 'dark' ? 'none' : '';
+            iconMoon.style.display = t === 'dark' ? '' : 'none';
+            try { localStorage.setItem('fan_theme', t); } catch(e) {}
+        }
+        try {
+            const saved = localStorage.getItem('fan_theme');
+            if (saved) applyTheme(saved);
+        } catch(e) {}
+        themeToggle.addEventListener('click', () => {
+            const cur = document.documentElement.getAttribute('data-theme');
+            applyTheme(cur === 'dark' ? 'light' : 'dark');
+        });
+    });
+    (function() {
+        var _origSave = null;
+        function hookSave() {
+            if (!window.ArtEditor || typeof window.ArtEditor.saveWork !== 'function') return false;
+            if (_origSave) return true;
+            _origSave = window.ArtEditor.saveWork;
+            window.ArtEditor.saveWork = function() {
+                var args = arguments;
+                var ctx = this;
+                FanAuth.requireLogin(function(user) {
+                    _origSave.apply(ctx, args);
+                });
+            };
+            return true;
+        }
+        var tries = 0;
+        var checker = setInterval(function() {
+            tries++;
+            if (hookSave() || tries > 50) clearInterval(checker);
+        }, 80);
+        window.addEventListener('fan:auth:changed', function(e) {
+            var user = e && e.detail;
+            if (user && window.ArtEditor && typeof window.ArtEditor.setAuthor === 'function') {
+                window.ArtEditor.setAuthor(user);
+            }
+        });
+    })();
+</script>
+<script>
+(function() {
+    function updateVH() {
+        document.documentElement.style.setProperty('--vh', window.innerHeight * 0.01 + 'px');
+    }
+    updateVH();
+    window.addEventListener('resize', updateVH);
+    window.addEventListener('orientationchange', updateVH);
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', updateVH);
+    }
+})();
+</script>
+<footer style="text-align:center; padding:20px 12px; font-size:0.85rem; color:#888;">
+    <p style="margin:0;">© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a></p>
+    <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
+</footer>
+</body>
+</html>

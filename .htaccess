@@ -1,0 +1,28 @@
+RewriteEngine On
+RewriteBase /
+
+Options -Indexes
+AddDefaultCharset UTF-8
+
+Header always unset Strict-Transport-Security
+
+Header set X-XSS-Protection "1; mode=block"
+Header set X-Frame-Options "SAMEORIGIN"
+Header set X-Content-Type-Options "nosniff"
+Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+RewriteCond %{QUERY_STRING} (union.*select|insert.*into|delete.*from|drop.*table|update.*set|alter.*table|truncate.*table|exec.*xp_|sp_\\w+) [NC]
+RewriteRule ^ - [F,L]
+
+RewriteCond %{QUERY_STRING} (<script|<\/script|javascript:|vbscript:|onload|onerror) [NC]
+RewriteRule ^ - [F,L]
+
+RewriteCond %{QUERY_STRING} \.\./ [NC]
+RewriteRule ^ - [F,L]
+
+RewriteRule ^(config|data|tools)/ - [F,L]
+RewriteRule ^\.git/ - [F,L]
+RewriteRule \.(bak|backup|sql|zip|rar|7z|tar|gz)$ - [F,L]
+
+RewriteCond %{REQUEST_METHOD} !^(GET|POST|HEAD|OPTIONS)$ [NC]
+RewriteRule ^ - [F,L]

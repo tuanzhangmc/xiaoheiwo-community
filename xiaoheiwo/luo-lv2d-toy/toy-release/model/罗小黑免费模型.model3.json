@@ -1,0 +1,39 @@
+{
+	"Version": 3,
+	"FileReferences": {
+		"Moc": "罗小黑免费模型.js",
+		"Textures": [
+			"罗小黑免费模型.4096/texture_00.png"
+		],
+		"Physics": "罗小黑免费模型.physics3.json",
+		"DisplayInfo": "罗小黑免费模型.cdi3.json",
+		"Motions": {
+			"Idle": [
+				{
+					"File": "嘿咻待机动画.motion3.json",
+					"FadeInTime": 0.5,
+					"FadeOutTime": 0.5
+				}
+			],
+			"TapBody": [
+				{
+					"File": "嘿咻动画.motion3.json",
+					"FadeInTime": 0.3,
+					"FadeOutTime": 0.3
+				}
+			]
+		}
+	},
+	"Groups": [
+		{
+			"Target": "Parameter",
+			"Name": "LipSync",
+			"Ids": []
+		},
+		{
+			"Target": "Parameter",
+			"Name": "EyeBlink",
+			"Ids": []
+		}
+	]
+}

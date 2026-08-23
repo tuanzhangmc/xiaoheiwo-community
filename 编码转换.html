@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>编码转换工具 - URL/Unicode/Base64/Hex</title>
+    <link rel="stylesheet" href="/assets/font-awesome/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #2a3c7f, #3d4e8f);
+            color: #f0f0f0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #6ee7b7, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-block;
+        }
+        
+        .tagline {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .input-section, .output-section {
+            background-color: rgba(30, 41, 59, 0.8);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .section-title {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            color: #60a5fa;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .section-title i {
+            font-size: 1.2rem;
+        }
+        
+        .input-container {
+            margin-bottom: 20px;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            background-color: rgba(15, 23, 42, 0.9);
+            border: 1px solid #4b5563;
+            border-radius: 8px;
+            color: #f0f0f0;
+            font-size: 1rem;
+            resize: vertical;
+            transition: border 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        
+        .encoding-types {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .encoding-btn {
+            background-color: #374151;
+            color: #d1d5db;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        
+        .encoding-btn:hover {
+            background-color: #4b5563;
+        }
+        
+        .encoding-btn.active {
+            background-color: #3b82f6;
+            color: white;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background-color: #3b82f6;
+            color: white;
+            flex: 1;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2563eb;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background-color: #6b7280;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #4b5563;
+        }
+        
+        .output-container {
+            position: relative;
+        }
+        
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: rgba(30, 41, 59, 0.9);
+            color: #d1d5db;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            z-index: 10;
+        }
+        
+        .copy-btn:hover {
+            background-color: #3b82f6;
+            color: white;
+        }
+        
+        .error-message {
+            background-color: rgba(220, 38, 38, 0.2);
+            border-left: 4px solid #ef4444;
+            padding: 12px 15px;
+            margin-top: 20px;
+            border-radius: 4px;
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+        
+        .instructions {
+            background-color: rgba(30, 41, 59, 0.6);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 30px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        
+        .instructions h3 {
+            color: #60a5fa;
+            margin-bottom: 10px;
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        .instructions code {
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .footer-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .studio-name {
+            color: #60a5fa;
+            font-weight: bold;
+        }
+        
+        .bilibili-link {
+            color: #f0a0a0;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: color 0.3s;
+        }
+        
+        .bilibili-link:hover {
+            color: #ff6b9d;
+            text-decoration: underline;
+        }
+        
+        .conversion-info {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: rgba(30, 41, 59, 0.6);
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-code"></i> 编码转换工具</h1>
+            <p class="tagline">URL编码、Unicode、UTF-8、Base64、Hex 互相转换</p>
+        </header>
+        
+        <div class="main-content">
+            <section class="input-section">
+                <h2 class="section-title"><i class="fas fa-keyboard"></i> 输入</h2>
+                
+                <div class="input-container">
+                    <textarea id="inputText" placeholder="请输入要转换的文本...">团长MC三联了吗(･∀･)</textarea>
+                </div>
+                
+                <div class="encoding-types">
+                    <button class="encoding-btn active" data-type="url">URL 编码</button>
+                    <button class="encoding-btn" data-type="unicode">Unicode</button>
+                    <button class="encoding-btn" data-type="utf8">UTF-8 字节</button>
+                    <button class="encoding-btn" data-type="base64">Base64</button>
+                    <button class="encoding-btn" data-type="hex">Hex (十六进制)</button>
+                    <button class="encoding-btn" data-type="image">图片转Base64</button>
+                    <button class="encoding-btn" data-type="binary">二进制</button>
+                </div>
+                
+                <div id="imageUploadContainer" style="display: none; margin-bottom: 20px;">
+                    <input type="file" id="imageInput" accept="image/*" style="color: #f0f0f0; margin-bottom: 10px;">
+                    <div id="imagePreview" style="max-width: 100%; max-height: 200px; margin-top: 10px;"></div>
+                </div>
+                
+                <div class="actions">
+                    <button id="encodeBtn" class="btn btn-primary">
+                        <i class="fas fa-long-arrow-alt-right"></i> 编码
+                    </button>
+                    <button id="decodeBtn" class="btn btn-secondary">
+                        <i class="fas fa-long-arrow-alt-left"></i> 解码
+                    </button>
+                    <button id="clearBtn" class="btn btn-secondary">
+                        <i class="fas fa-broom"></i> 清空
+                    </button>
+                </div>
+            </section>
+            
+            <section class="output-section">
+                <h2 class="section-title"><i class="fas fa-file-code"></i> 输出</h2>
+                
+                <div class="output-container">
+                    <textarea id="outputText" placeholder="转换结果将显示在这里..." readonly></textarea>
+                    <button id="copyBtn" class="copy-btn">
+                        <i class="far fa-copy"></i> 复制
+                    </button>
+                </div>
+                
+                <div class="conversion-info">
+                    <div id="conversionInfo">请选择编码类型并点击"编码"或"解码"按钮</div>
+                </div>
+                
+                <div class="error-message" id="errorMessage">
+                    <strong><i class="fas fa-exclamation-triangle"></i> 错误:</strong> 
+                    <span id="errorText"></span>
+                </div>
+            </section>
+        </div>
+        
+        <div class="instructions">
+            <h3><i class="fas fa-info-circle"></i> 使用说明</h3>
+            <ul>
+                <li><strong>URL编码/解码：</strong>将特殊字符转换为%后跟两位十六进制数（如空格变为%20）</li>
+                <li><strong>Unicode编码/解码：</strong>将字符转换为\uXXXX格式的Unicode转义序列</li>
+                <li><strong>UTF-8编码/解码：</strong>显示字符的UTF-8字节表示形式</li>
+                <li><strong>Base64编码/解码：</strong>基于64个可打印字符来表示二进制数据</li>
+                <li><strong>Hex编码/解码：</strong>将文本转换为十六进制表示形式</li>
+                <li><strong>图片转Base64：</strong>上传图片后点击编码可生成Base64字符串，输入Base64字符串点击解码可显示图片</li>
+                <li><strong>二进制编码/解码：</strong>将文本转换为8位二进制表示形式，或从二进制转换回文本</li>
+                <li>点击<b>编码</b>将输入文本转换为指定编码，点击<b>解码</b>将编码文本转换回原始文本</li>
+            </ul>
+        </div>
+        
+        <footer>
+            <div class="footer-content">
+                <p>编码转换工具 &copy; 2026 -- <span class="studio-name">墨核立方工作室</span></p>
+                <a href="https://space.bilibili.com/3546612500531513" target="_blank" class="bilibili-link">
+                    <i class="fab fa-bilibili"></i> B站 团长MC
+                </a>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputText = document.getElementById('inputText');
+            const outputText = document.getElementById('outputText');
+            const encodeBtn = document.getElementById('encodeBtn');
+            const decodeBtn = document.getElementById('decodeBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const copyBtn = document.getElementById('copyBtn');
+            const encodingBtns = document.querySelectorAll('.encoding-btn');
+            const errorMessage = document.getElementById('errorMessage');
+            const errorText = document.getElementById('errorText');
+            const conversionInfo = document.getElementById('conversionInfo');
+            const bilibiliLink = document.querySelector('.bilibili-link');
+            const imageUploadContainer = document.getElementById('imageUploadContainer');
+            const imageInput = document.getElementById('imageInput');
+            const imagePreview = document.getElementById('imagePreview');
+            
+            let currentEncodingType = 'url';
+            let imageData = null;
+            
+            encodingBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    encodingBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    currentEncodingType = this.getAttribute('data-type');
+                    updateUI();
+                    updateConversionInfo();
+                });
+            });
+            
+            function updateUI() {
+                if (currentEncodingType === 'image') {
+                    imageUploadContainer.style.display = 'block';
+                    inputText.style.display = 'block';
+                    inputText.placeholder = '请输入要解码的Base64字符串...';
+                } else {
+                    imageUploadContainer.style.display = 'none';
+                    inputText.style.display = 'block';
+                    inputText.placeholder = '请输入要转换的文本...';
+                }
+            }
+            
+            imageInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        imageData = e.target.result;
+                        imagePreview.innerHTML = `<img src="${imageData}" style="max-width: 100%; max-height: 200px; border-radius: 8px;">`;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            function updateConversionInfo() {
+                const encodingNames = {
+                    'url': 'URL 编码',
+                    'unicode': 'Unicode',
+                    'utf8': 'UTF-8 字节',
+                    'base64': 'Base64',
+                    'hex': 'Hex (十六进制)',
+                    'image': '图片转Base64',
+                    'binary': '二进制'
+                };
+                
+                conversionInfo.innerHTML = `<strong>当前编码类型:</strong> ${encodingNames[currentEncodingType]}`;
+            }
+            
+            function encodeText(text, type) {
+                try {
+                    switch(type) {
+                        case 'url':
+                            return encodeURIComponent(text);
+                        case 'unicode':
+                            return unicodeEncode(text);
+                        case 'utf8':
+                            return utf8Encode(text);
+                        case 'base64':
+                            return btoa(unescape(encodeURIComponent(text)));
+                        case 'hex':
+                            return hexEncode(text);
+                        case 'image':
+                            return imageData || '';
+                        case 'binary':
+                            return textToBinary(text);
+                        default:
+                            return text;
+                    }
+                } catch (error) {
+                    showError(`编码时发生错误: ${error.message}`);
+                    return '';
+                }
+            }
+            
+            function decodeText(text, type) {
+                try {
+                    switch(type) {
+                        case 'url':
+                            return decodeURIComponent(text.replace(/\+/g, ' '));
+                        case 'unicode':
+                            return unicodeDecode(text);
+                        case 'utf8':
+                            return utf8Decode(text);
+                        case 'base64':
+                            return decodeURIComponent(escape(atob(text)));
+                        case 'hex':
+                            return hexDecode(text);
+                        case 'image':
+                            return `<img src="${text}" style="max-width: 100%; max-height: 200px; border-radius: 8px;">`;
+                        case 'binary':
+                            return binaryToText(text);
+                        default:
+                            return text;
+                    }
+                } catch (error) {
+                    showError(`解码时发生错误: ${error.message}`);
+                    return '';
+                }
+            }
+            
+            function textToBinary(text) {
+                let result = '';
+                for (let i = 0; i < text.length; i++) {
+                    const binary = text.charCodeAt(i).toString(2).padStart(8, '0');
+                    result += binary + ' ';
+                }
+                return result.trim();
+            }
+            
+            function binaryToText(binary) {
+                const binaryArray = binary.trim().split(/\s+/);
+                let result = '';
+                for (let i = 0; i < binaryArray.length; i++) {
+                    result += String.fromCharCode(parseInt(binaryArray[i], 2));
+                }
+                return result;
+            }
+            
+            function unicodeEncode(text) {
+                let result = '';
+                for (let i = 0; i < text.length; i++) {
+                    const charCode = text.charCodeAt(i);
+                    if (charCode < 128) {
+                        result += text[i];
+                    } else {
+                        result += '\\u' + charCode.toString(16).padStart(4, '0');
+                    }
+                }
+                return result;
+            }
+            
+            function unicodeDecode(text) {
+                return text.replace(/\\u[\dA-F]{4}/gi, 
+                    match => String.fromCharCode(parseInt(match.replace(/\\u/g, ''), 16))
+                );
+            }
+            
+            function utf8Encode(text) {
+                const encoder = new TextEncoder();
+                const bytes = encoder.encode(text);
+                return Array.from(bytes)
+                    .map(b => b.toString(16).padStart(2, '0'))
+                    .join(' ');
+            }
+            
+            function utf8Decode(text) {
+                const hexBytes = text.trim().split(/\s+/);
+                const bytes = new Uint8Array(hexBytes.map(b => parseInt(b, 16)));
+                const decoder = new TextDecoder();
+                return decoder.decode(bytes);
+            }
+            
+            function hexEncode(text) {
+                let result = '';
+                for (let i = 0; i < text.length; i++) {
+                    const hex = text.charCodeAt(i).toString(16);
+                    result += hex.padStart(2, '0') + ' ';
+                }
+                return result.trim();
+            }
+            
+            function hexDecode(text) {
+                const hexBytes = text.trim().split(/\s+/);
+                let result = '';
+                for (let i = 0; i < hexBytes.length; i++) {
+                    result += String.fromCharCode(parseInt(hexBytes[i], 16));
+                }
+                return result;
+            }
+            
+            function showError(message) {
+                errorText.textContent = message;
+                errorMessage.classList.add('show');
+                
+                setTimeout(() => {
+                    errorMessage.classList.remove('show');
+                }, 5000);
+            }
+            
+            encodeBtn.addEventListener('click', function() {
+                let input = '';
+                if (currentEncodingType === 'image') {
+                    if (!imageData) {
+                        showError('请先上传图片');
+                        return;
+                    }
+                    input = ''; // 图片编码文本
+                } else {
+                    input = inputText.value.trim();
+                    if (!input) {
+                        showError('请输入要编码的文本');
+                        return;
+                    }
+                }
+                
+                const encoded = encodeText(input, currentEncodingType);
+                if (currentEncodingType === 'image') {
+                    outputText.value = encoded;
+                } else {
+                    outputText.value = encoded;
+                }
+                errorMessage.classList.remove('show');
+                
+                const encodingNames = {
+                    'url': 'URL 编码',
+                    'unicode': 'Unicode',
+                    'utf8': 'UTF-8 字节',
+                    'base64': 'Base64',
+                    'hex': 'Hex (十六进制)',
+                    'image': '图片转Base64',
+                    'binary': '二进制'
+                };
+                
+                conversionInfo.innerHTML = `
+                    <strong>转换完成:</strong> ${currentEncodingType === 'image' ? '图片已转换为 Base64 格式' : '文本已转换为 ' + encodingNames[currentEncodingType] + ' 格式'}
+                `;
+            });
+            
+            decodeBtn.addEventListener('click', function() {
+                let input = '';
+                if (currentEncodingType === 'image') {
+                    input = inputText.value.trim();
+                    if (!input) {
+                        showError('请输入要解码的Base64字符串');
+                        return;
+                    }
+                } else {
+                    input = inputText.value.trim();
+                    if (!input) {
+                        showError('请输入要解码的文本');
+                        return;
+                    }
+                }
+                
+                const decoded = decodeText(input, currentEncodingType);
+                if (currentEncodingType === 'image') {
+                    outputText.value = '';
+                    outputText.style.display = 'none';
+                    const outputContainer = outputText.parentElement;
+                    const imageElement = document.createElement('div');
+                    imageElement.id = 'decodedImage';
+                    imageElement.innerHTML = decoded;
+                    outputContainer.appendChild(imageElement);
+                } else {
+                    outputText.style.display = 'block';
+                    const decodedImage = document.getElementById('decodedImage');
+                    if (decodedImage) {
+                        decodedImage.remove();
+                    }
+                    outputText.value = decoded;
+                }
+                errorMessage.classList.remove('show');
+                
+                const encodingNames = {
+                    'url': 'URL 编码',
+                    'unicode': 'Unicode',
+                    'utf8': 'UTF-8 字节',
+                    'base64': 'Base64',
+                    'hex': 'Hex (十六进制)',
+                    'image': '图片转Base64',
+                    'binary': '二进制'
+                };
+                
+                conversionInfo.innerHTML = `
+                    <strong>转换完成:</strong> ${currentEncodingType === 'image' ? 'Base64 已解码为图片' : encodingNames[currentEncodingType] + ' 已解码为原始文本'}
+                `;
+            });
+            
+            clearBtn.addEventListener('click', function() {
+                inputText.value = '';
+                outputText.value = '';
+                errorMessage.classList.remove('show');
+                conversionInfo.innerHTML = '请选择编码类型并点击"编码"或"解码"按钮';
+                
+                imageData = null;
+                imageInput.value = '';
+                imagePreview.innerHTML = '';
+                
+                outputText.style.display = 'block';
+                const decodedImage = document.getElementById('decodedImage');
+                if (decodedImage) {
+                    decodedImage.remove();
+                }
+            });
+            
+            copyBtn.addEventListener('click', function() {
+                if (!outputText.value.trim()) {
+                    showError('没有可复制的内容');
+                    return;
+                }
+                
+                outputText.select();
+                document.execCommand('copy');
+                
+                const originalText = copyBtn.innerHTML;
+                copyBtn.innerHTML = '<i class="fas fa-check"></i> 已复制';
+                
+                setTimeout(() => {
+                    copyBtn.innerHTML = originalText;
+                }, 2000);
+            });
+            
+            encodeBtn.click();
+            updateConversionInfo();
+        });
+    </script>
+</body>
+</html>

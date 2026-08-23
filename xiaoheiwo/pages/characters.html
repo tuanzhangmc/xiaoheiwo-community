@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小黑窝 - 角色介绍</title>
+    <link rel="stylesheet" href="../styles.css?v=20260819">
+    <link rel="icon" href="../../favicon.ico" type="image/x-icon">
+    <link rel="shortcut icon" href="../../favicon.ico" type="image/x-icon">
+    <style>
+        .characters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .character-card {
+            background: linear-gradient(135deg, rgba(90, 143, 90, 0.85) 0%, rgba(61, 107, 61, 0.9) 100%);
+            border-radius: 20px;
+            padding: 30px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .character-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: shimmer 3s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0%, 100% {
+                transform: translate(-30%, -30%);
+            }
+            50% {
+                transform: translate(30%, 30%);
+            }
+        }
+
+        .character-card:hover {
+            transform: translateY(-15px) scale(1.02);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .character-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            position: relative;
+            z-index: 1;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .character-name {
+            font-size: 1.8rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .character-role {
+            font-size: 1rem;
+            text-align: center;
+            opacity: 0.9;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .character-description {
+            font-size: 0.95rem;
+            line-height: 1.8;
+            opacity: 0.95;
+            position: relative;
+            z-index: 1;
+        }
+
+        .character-abilities {
+            margin-top: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .ability-tag {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            margin: 3px;
+            transition: all 0.3s ease;
+        }
+
+        .ability-tag:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        .page-title {
+            text-align: center;
+            font-size: 2.5rem;
+            color: #2c3e50;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .page-title::after {
+            content: '';
+            display: block;
+            width: 100px;
+            height: 4px;
+            background: linear-gradient(90deg, rgba(90, 143, 90, 0.8), rgba(122, 184, 122, 0.6));
+            margin: 15px auto 0;
+            border-radius: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .characters-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .character-card {
+                backdrop-filter: none;
+            }
+
+            .character-card::before {
+                animation: none;
+            }
+
+            .page-title {
+                font-size: 2rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .page-title {
+                font-size: 1.5rem;
+                margin-bottom: 25px;
+            }
+
+            .ability-tag {
+                padding: 4px 10px;
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .page-title {
+                font-size: 1.35rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <audio id="bgMusic" loop preload="none">
+        <source src="../music/bgm1.mp3" type="audio/mpeg">
+    </audio>
+    <script>
+        (function () {
+            var a = document.getElementById('bgMusic');
+            if (!a) return;
+            var n = parseInt(localStorage.getItem('currentBGM') || '1', 10);
+            if (n >= 1 && n <= 9) {
+                a.src = '/xiaoheiwo/music/bgm' + n + '.mp3';
+            }
+        })();
+    </script>
+    
+    <button id="settingsBtn" class="settings-btn" onclick="toggleSettings()" title="设置">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+    </button>
+    
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-header">
+            <h3>设置</h3>
+            <button class="close-btn" onclick="toggleSettings()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="settings-content">
+            <div class="setting-item">
+                <label>主题模式</label>
+                <div class="theme-toggle">
+                    <button class="theme-btn active" data-theme="light" onclick="switchTheme('light')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        浅色
+                    </button>
+                    <button class="theme-btn" data-theme="dark" onclick="switchTheme('dark')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                        深色
+                    </button>
+                </div>
+            </div>
+            <div class="setting-item">
+                <label>背景音乐</label>
+                <div class="music-control">
+                        <button class="control-btn" onclick="toggleMusic()" id="settingsMusicBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                            </svg>
+                            播放
+                        </button>
+                    </div>
+            </div>
+            <div class="setting-item">
+                <label>选择音乐</label>
+                <div class="bgm-list">
+                        <div class="bgm-item active" data-bgm="1" onclick="switchBGM(1)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 1
+                        </div>
+                        <div class="bgm-item" data-bgm="2" onclick="switchBGM(2)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 2
+                        </div>
+                        <div class="bgm-item" data-bgm="3" onclick="switchBGM(3)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 3
+                        </div>
+                        <div class="bgm-item" data-bgm="4" onclick="switchBGM(4)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 4
+                        </div>
+                        <div class="bgm-item" data-bgm="5" onclick="switchBGM(5)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 5
+                        </div>
+                        <div class="bgm-item" data-bgm="6" onclick="switchBGM(6)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 6
+                        </div>
+                        <div class="bgm-item" data-bgm="7" onclick="switchBGM(7)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 7
+                        </div>
+                        <div class="bgm-item" data-bgm="8" onclick="switchBGM(8)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 8
+                        </div>
+                        <div class="bgm-item" data-bgm="9" onclick="switchBGM(9)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 9
+                        </div>
+                    </div>
+                    <div class="custom-music">
+                        <input type="file" id="customMusicInput" accept="audio/*" style="display: none;" onchange="handleCustomMusic(this)">
+                        <button class="panel-control-btn" onclick="document.getElementById('customMusicInput').click()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            上传自定义音乐
+                        </button>
+                        <div id="customMusicName" class="custom-music-name">未上传</div>
+                    </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="stars" id="stars"></div>
+    
+    <nav class="navbar">
+        <div class="nav-container">
+                <div class="logo">小黑窝</div>
+                <ul class="nav-menu">
+                    <li><a href="../index.html">首页</a></li>
+                    <li><a href="xiaoheiwo.html">小黑窝</a></li>
+                    <li><a href="characters.html" class="active">角色介绍</a></li>
+                    <li><a href="story.html">剧情介绍</a></li>
+                    <li><a href="series.html">作品系列</a></li>
+                    <li><a href="about.html">关于我们</a></li>
+                </ul>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="decoration"></div>
+        <div class="decoration"></div>
+        
+        <h1 class="page-title">角色介绍</h1>
+        
+        <div class="characters-grid">
+            <div class="character-card">
+                <div class="character-avatar"><img src="../images/characters/thumbs/luoheixiao.png" alt="罗小黑" style="width: 100px; height: 100px; border-radius: 50%;"></div>
+                <h3 class="character-name">罗小黑</h3>
+                <p class="character-role">主角 · 猫妖</p>
+                <p class="character-description">
+                    一只通体漆黑的猫妖，因人类砍伐森林导致家园被毁，被迫流落城市。被少女罗小白收养后取名"罗小黑"。拥有罕见的双灵质空间，性格天真善良、重情义，对人类从恐惧敌视到逐渐理解共存。
+                </p>
+                <div class="character-abilities">
+                    <span class="ability-tag">空间系·领域</span>
+                    <span class="ability-tag">空间系·传送</span>
+                    <span class="ability-tag">御灵系·金（控金属）</span>
+                </div>
+            </div>
+
+            <div class="character-card">
+                <div class="character-avatar"><img src="../images/characters/thumbs/fengxi.png" alt="风息" style="width: 100px; height: 100px; border-radius: 50%;"></div>
+                <h3 class="character-name">风息</h3>
+                <p class="character-role">黑豹精 · 龙游第一妖精</p>
+                <p class="character-description">
+                    本体为黑豹，木系+生灵系（豪夺）妖精，龙游第一妖精。因人类侵占家园而失去一切，变得激进极端，试图夺取小黑的空间能力来创造妖精净土。最终计划失败，散灵自尽化作一棵大树，后成为"风息公园"。他并非纯粹的恶人，而是一个悲剧性的理想主义者。
+                </p>
+                <div class="character-abilities">
+                    <span class="ability-tag">御灵系·木</span>
+                    <span class="ability-tag">生灵系·豪夺</span>
+                    <span class="ability-tag">强大战斗力</span>
+                </div>
+            </div>
+
+            <div class="character-card">
+                <div class="character-avatar"><img src="../images/characters/thumbs/wuxian.png" alt="无限" style="width: 100px; height: 100px; border-radius: 50%;"></div>
+                <h3 class="character-name">无限</h3>
+                <p class="character-role">妖灵会馆最强执行者 · 师父</p>
+                <p class="character-description">
+                    人类（执行者），妖灵会馆最强执行者，罗小黑的师父。御灵系·金（对金属有绝对控制力），空间系·吞噬。20岁便一人一剑逼降一座城，被老君称为"这个世代最强的神灵"。外表冷酷内心温暖，是行走在人与妖之间的平衡者。
+                </p>
+                <div class="character-abilities">
+                    <span class="ability-tag">御灵系·金</span>
+                    <span class="ability-tag">空间系·吞噬</span>
+                    <span class="ability-tag">人类最强者</span>
+                </div>
+            </div>
+
+            <div class="character-card">
+                <div class="character-avatar"><img src="../images/characters/thumbs/luye.png" alt="鹿野" style="width: 100px; height: 100px; border-radius: 50%;"></div>
+                <h3 class="character-name">鹿野</h3>
+                <p class="character-role">妖精弟子 · 无限关门弟子</p>
+                <p class="character-description">
+                    无限的关门弟子，现任妖精执行者中最强者，与小黑是师姐弟关系。外冷内热的白发女战士，拥有超强的灵力追踪能力。幼时经历人类战争，亲人与同伴在战乱中丧生，因此对战争深恶痛绝，内心有创伤应激反应。
+                </p>
+                <div class="character-abilities">
+                    <span class="ability-tag">超强灵力追踪</span>
+                    <span class="ability-tag">顶级战斗力</span>
+                    <span class="ability-tag">外冷内热</span>
+                </div>
+            </div>
+
+            <div class="character-card">
+                <div class="character-avatar"><img src="../images/characters/thumbs/luoxiaobai.png" alt="罗小白" style="width: 100px; height: 100px; border-radius: 50%;"></div>
+                <h3 class="character-name">罗小白</h3>
+                <p class="character-role">人类 · 小学生</p>
+                <p class="character-description">
+                    善良可爱的小学生，个性活泼，脑洞大开，说话常常一针见血。在TV版中收养了受伤的罗小黑，给他取名"罗小黑"，从此一起踏入神仙与妖怪的世界。深受哥哥阿根和罗小黑的喜爱与保护。
+                </p>
+                <div class="character-abilities">
+                    <span class="ability-tag">善良纯真</span>
+                    <span class="ability-tag">观察力强</span>
+                    <span class="ability-tag">想象力丰富</span>
+                </div>
+            </div>
+
+            <div class="character-card">
+                <div class="character-avatar"><img src="../images/characters/thumbs/bidiu.png" alt="比丢" style="width: 100px; height: 100px; border-radius: 50%;"></div>
+                <h3 class="character-name">比丢</h3>
+                <p class="character-role">团鼠 · 吞噬能力</p>
+                <p class="character-description">
+                    一只拥有特殊体质的团鼠，能吞噬除金属和生物以外的一切物质。因特殊能力曾遭捕杀而濒危，天真可爱又贪吃。仅对小黑顺从，是小黑最忠实的伙伴。
+                </p>
+                <div class="character-abilities">
+                    <span class="ability-tag">吞噬物质</span>
+                    <span class="ability-tag">敏捷灵活</span>
+                    <span class="ability-tag">特殊体质</span>
+                </div>
+            </div>
+
+            <div class="character-card">
+                <div class="character-avatar"><img src="../images/characters/thumbs/nezha.png" alt="哪吒" style="width: 100px; height: 100px; border-radius: 50%;"></div>
+                <h3 class="character-name">哪吒</h3>
+                <p class="character-role">神明 · 妖灵会馆创始人之一</p>
+                <p class="character-description">
+                    活了三千多年的上古妖精，身高123cm，黑发齐刘海，头顶可拆卸双丸子头，身穿印有"NAZA"的休闲运动衫。傲娇毒舌、实力强悍，已封神但很多人记得他是妖王。与老君、冥王一同创立妖灵会馆，是会馆核心战力之一。
+                </p>
+                <div class="character-abilities">
+                    <span class="ability-tag">控火·三头六臂</span>
+                    <span class="ability-tag">乾坤圈·混天绫</span>
+                    <span class="ability-tag">风火轮飞行</span>
+                </div>
+            </div>
+
+            <div class="character-card">
+                <div class="character-avatar"><img src="../images/characters/thumbs/laojun.png" alt="老君" style="width: 100px; height: 100px; border-radius: 50%;"></div>
+                <h3 class="character-name">老君</h3>
+                <p class="character-role">妖精 · 妖灵会馆创始人之一</p>
+                <p class="character-description">
+                    年龄超过1400岁的妖精，因实力被赋予"神仙"称号，妖灵会馆三大创始人之一。精通六大灵系（金木水火土+心灵），以孩童外形示人（节能模式），左右耳各佩戴一只空间系顶级法宝蓝玉盘。性格善良幽默，立誓成瘾，闭关三十年沉迷ACG。
+                </p>
+                <div class="character-abilities">
+                    <span class="ability-tag">蓝玉盘</span>
+                    <span class="ability-tag">灵誓</span>
+                    <span class="ability-tag">六大系精通</span>
+                </div>
+            </div>
+
+            <div class="character-card">
+                <div class="character-avatar"><img src="../images/characters/thumbs/agen.png" alt="阿根" style="width: 100px; height: 100px; border-radius: 50%;"></div>
+                <h3 class="character-name">阿根（玄离）</h3>
+                <p class="character-role">上古神兽 · 罗小白的堂哥</p>
+                <p class="character-description">
+                    罗小白的堂哥，本体是上古神兽玄离，实力深不可测。与老君是故交，曾因理念不同决裂。性格稳重可靠，暗中保护小白和小黑，是家人般的存在。
+                </p>
+                <div class="character-abilities">
+                    <span class="ability-tag">上古神兽</span>
+                    <span class="ability-tag">强大战斗力</span>
+                    <span class="ability-tag">守护家人</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a></p>
+            <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
+        </div>
+        
+    <script src="../script.js?v=20260805"></script>
+</body>
+</html>

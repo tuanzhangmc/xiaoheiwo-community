@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>赛博扫雷PRO</title>
+    <style>
+        /* 全局重置 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --neon-blue: #0ff0fc;
+            --neon-pink: #ff00ff;
+            --neon-purple: #9d00ff;
+            --dark-bg: #0a0a12;
+            --grid-line: rgba(0, 255, 255, 0.3);
+            --glow: 0 0 10px;
+        }
+        
+        body {
+            background-color: var(--dark-bg);
+            color: var(--neon-blue);
+            font-family: 'Courier New', monospace;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            touch-action: manipulation;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(255, 0, 255, 0.1) 0%, transparent 25%),
+                radial-gradient(circle at 80% 70%, rgba(0, 255, 255, 0.1) 0%, transparent 25%);
+        }
+        
+        .developer-info {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            color: var(--neon-pink);
+            text-shadow: var(--glow) var(--neon-pink);
+            animation: flicker 3s infinite alternate;
+        }
+        
+        h1 {
+            text-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--neon-blue);
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-pink));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            position: relative;
+        }
+        
+        h1::after {
+            content: "";
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-pink));
+            box-shadow: var(--glow) var(--neon-blue);
+        }
+        
+        .game-container {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            background: rgba(10, 10, 30, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid var(--neon-blue);
+            box-shadow: inset 0 0 10px var(--neon-blue), 0 0 10px var(--neon-blue);
+        }
+        
+        .minesweeper {
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 15px var(--neon-blue), 0 0 30px rgba(0, 255, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+            background: rgba(5, 5, 15, 0.7);
+            margin-bottom: 15px;
+        }
+        
+        .grid {
+            display: grid;
+            gap: 1px;
+            background-color: var(--grid-line);
+        }
+        
+        .cell {
+            width: 30px;
+            height: 30px;
+            background-color: rgba(10, 10, 30, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+        
+        .cell::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, 
+                rgba(0, 255, 255, 0.1) 0%, 
+                rgba(255, 0, 255, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .cell:hover {
+            background-color: rgba(20, 20, 50, 0.8);
+            transform: scale(1.05);
+        }
+        
+        .cell:hover::before {
+            opacity: 1;
+        }
+        
+        .cell.revealed {
+            background-color: rgba(5, 5, 20, 0.9);
+            transform: scale(1);
+            box-shadow: inset 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+        
+        .cell.mine {
+            background-color: rgba(255, 0, 0, 0.2);
+        }
+        
+        .cell.mine::after {
+            content: "💣";
+            color: var(--neon-pink);
+            text-shadow: 0 0 5px var(--neon-pink);
+            animation: pulse 0.5s infinite alternate;
+        }
+        
+        .cell.flagged::after {
+            content: "🚩";
+            color: var(--neon-pink);
+            text-shadow: 0 0 5px var(--neon-pink);
+            animation: float 2s infinite ease-in-out;
+        }
+        
+        .cell-1 { color: #00ff00; text-shadow: 0 0 5px #00ff00; }
+        .cell-2 { color: #ffff00; text-shadow: 0 0 5px #ffff00; }
+        .cell-3 { color: #ff9900; text-shadow: 0 0 5px #ff9900; }
+        .cell-4 { color: #ff0000; text-shadow: 0 0 5px #ff0000; }
+        .cell-5 { color: #ff00ff; text-shadow: 0 0 5px #ff00ff; }
+        .cell-6 { color: #9900ff; text-shadow: 0 0 5px #9900ff; }
+        .cell-7 { color: #00ffff; text-shadow: 0 0 5px #00ffff; }
+        .cell-8 { color: #ffffff; text-shadow: 0 0 5px #ffffff; }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.2); }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        
+        @keyframes flicker {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+                opacity: 1;
+            }
+            20%, 22%, 24%, 55% {
+                opacity: 0.7;
+            }
+        }
+        
+        .mode-indicator {
+            margin: 10px 0;
+            font-size: 1rem;
+            text-align: center;
+            color: var(--neon-blue);
+            text-shadow: 0 0 5px var(--neon-blue);
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+        
+        button {
+            background: transparent;
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 8px 15px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        button::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, 
+                transparent, 
+                rgba(0, 255, 255, 0.2), 
+                transparent);
+            transition: 0.5s;
+        }
+        
+        button:hover {
+            background: rgba(0, 255, 255, 0.1);
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+        
+        button:hover::before {
+            left: 100%;
+        }
+        
+        button.active {
+            background: rgba(0, 255, 255, 0.2);
+            box-shadow: 0 0 15px var(--neon-blue);
+            border-color: var(--neon-pink);
+        }
+        
+        select {
+            background: var(--dark-bg);
+            color: var(--neon-blue);
+            border: 1px solid var(--neon-blue);
+            padding: 5px;
+            font-family: 'Courier New', monospace;
+            box-shadow: 0 0 5px var(--neon-blue);
+        }
+        
+        .copyright {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.5);
+            text-align: center;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        .modal-content {
+            background-color: var(--dark-bg);
+            border: 2px solid var(--neon-pink);
+            padding: 20px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 0 20px var(--neon-pink), 0 0 40px rgba(255, 0, 255, 0.3);
+            position: relative;
+        }
+        
+        .modal-content::before {
+            content: "";
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            border: 2px solid var(--neon-blue);
+            pointer-events: none;
+            animation: borderGlow 2s infinite alternate;
+        }
+        
+        @keyframes borderGlow {
+            0% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+        
+        .modal h2 {
+            color: var(--neon-pink);
+            margin-top: 0;
+            text-shadow: 0 0 10px var(--neon-pink);
+        }
+        
+        .modal p {
+            margin: 10px 0;
+        }
+        
+        .modal button {
+            margin-top: 15px;
+        }
+        
+        .corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--neon-blue);
+            z-index: 1;
+        }
+        
+        .corner-tl {
+            top: -2px;
+            left: -2px;
+            border-right: none;
+            border-bottom: none;
+        }
+        
+        .corner-tr {
+            top: -2px;
+            right: -2px;
+            border-left: none;
+            border-bottom: none;
+        }
+        
+        .corner-bl {
+            bottom: -2px;
+            left: -2px;
+            border-right: none;
+            border-top: none;
+        }
+        
+        .corner-br {
+            bottom: -2px;
+            right: -2px;
+            border-left: none;
+            border-top: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="developer-info">本游戏由B站团长MC独立开发</div>
+        <h1>赛博扫雷PRO</h1>
+        
+        <div class="game-info">
+            <div id="mines-count">💣: <span id="mines-left">10</span>/<span id="total-mines">10</span></div>
+            <div id="timer">⏱: <span id="time">0</span></div>
+            <div>难度: 
+                <select id="difficulty">
+                    <option value="easy">简单 (10x10)</option>
+                    <option value="medium">中等 (15x15)</option>
+                    <option value="hard">困难 (20x20)</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="minesweeper">
+            <div class="corner corner-tl"></div>
+            <div class="corner corner-tr"></div>
+            <div class="corner corner-bl"></div>
+            <div class="corner corner-br"></div>
+            
+            <div class="grid" id="grid"></div>
+        </div>
+        
+        <div class="mode-indicator" id="mode-indicator">当前模式: 揭示</div>
+        
+        <div class="controls">
+            <button id="reset-btn">重置游戏</button>
+            <button id="flag-mode-btn">标记模式</button>
+            <button id="help-btn">游戏帮助</button>
+        </div>
+        
+        <div class="copyright">
+            © 2025 B站团长MC - 版权所有<br>
+            未经许可，不得复制或使用本游戏的任何部分
+        </div>
+    </div>
+    
+    <div class="modal" id="help-modal">
+        <div class="modal-content">
+            <h2>游戏帮助</h2>
+            <p>点击: 揭开方块</p>
+            <p>标记模式: 点击放置/移除旗帜</p>
+            <p>右键点击: 标记地雷(桌面端)</p>
+            <p>数字表示周围地雷数量</p>
+            <p>清除所有非地雷方块获胜</p>
+            <button id="help-close">明白</button>
+        </div>
+    </div>
+    
+    <div class="modal" id="win-modal">
+        <div class="modal-content">
+            <h2>任务完成</h2>
+            <p>你成功清除了所有地雷！</p>
+            <p id="win-time">用时: 0秒</p>
+            <button id="win-close">继续</button>
+        </div>
+    </div>
+    
+    <div class="modal" id="lose-modal">
+        <div class="modal-content">
+            <h2>系统崩溃</h2>
+            <p>你触发了地雷！</p>
+            <button id="lose-close">重试</button>
+        </div>
+    </div>
+
+    <script>
+        const DIFFICULTY_SETTINGS = {
+            easy: { size: 10, mines: 10 },
+            medium: { size: 15, mines: 30 },
+            hard: { size: 20, mines: 60 }
+        };
+        
+        let grid = [];
+        let revealedCells = 0;
+        let gameOver = false;
+        let timer = 0;
+        let timerInterval;
+        let firstClick = true;
+        let currentDifficulty = 'easy';
+        let isFlagMode = false;
+        
+        const gridElement = document.getElementById('grid');
+        const minesLeftElement = document.getElementById('mines-left');
+        const totalMinesElement = document.getElementById('total-mines');
+        const timerElement = document.getElementById('time');
+        const difficultySelect = document.getElementById('difficulty');
+        const resetBtn = document.getElementById('reset-btn');
+        const flagModeBtn = document.getElementById('flag-mode-btn');
+        const helpBtn = document.getElementById('help-btn');
+        const modeIndicator = document.getElementById('mode-indicator');
+        const helpModal = document.getElementById('help-modal');
+        const winModal = document.getElementById('win-modal');
+        const loseModal = document.getElementById('lose-modal');
+        const helpClose = document.getElementById('help-close');
+        const winClose = document.getElementById('win-close');
+        const loseClose = document.getElementById('lose-close');
+        const winTimeElement = document.getElementById('win-time');
+        
+        function initGame() {
+            const settings = DIFFICULTY_SETTINGS[currentDifficulty];
+            
+            grid = [];
+            revealedCells = 0;
+            gameOver = false;
+            firstClick = true;
+            isFlagMode = false;
+            flagModeBtn.classList.remove('active');
+            modeIndicator.textContent = '当前模式: 揭示';
+            
+            clearInterval(timerInterval);
+            timer = 0;
+            timerElement.textContent = '0';
+            
+            totalMinesElement.textContent = settings.mines;
+            minesLeftElement.textContent = settings.mines;
+            
+            gridElement.style.gridTemplateColumns = `repeat(${settings.size}, 30px)`;
+            gridElement.style.gridTemplateRows = `repeat(${settings.size}, 30px)`;
+            gridElement.innerHTML = '';
+            
+            for (let i = 0; i < settings.size; i++) {
+                grid[i] = [];
+                for (let j = 0; j < settings.size; j++) {
+                    grid[i][j] = {
+                        isMine: false,
+                        isRevealed: false,
+                        isFlagged: false,
+                        neighborMines: 0
+                    };
+                    
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = i;
+                    cell.dataset.col = j;
+                    
+                    cell.addEventListener('click', handleCellClick);
+                    cell.addEventListener('contextmenu', handleCellRightClick);
+                    
+                    gridElement.appendChild(cell);
+                }
+            }
+        }
+        
+        function handleCellClick(e) {
+            if (gameOver) return;
+            
+            const settings = DIFFICULTY_SETTINGS[currentDifficulty];
+            const row = parseInt(e.target.dataset.row);
+            const col = parseInt(e.target.dataset.col);
+            const cell = grid[row][col];
+            
+            if (cell.isRevealed) return;
+            
+            if (isFlagMode) {
+                if (!cell.isFlagged) {
+                    cell.isFlagged = true;
+                    e.target.classList.add('flagged');
+                    
+                    const flaggedCount = grid.flat().filter(c => c.isFlagged).length;
+                    minesLeftElement.textContent = settings.mines - flaggedCount;
+                } else {
+                    cell.isFlagged = false;
+                    e.target.classList.remove('flagged');
+                    
+                    const flaggedCount = grid.flat().filter(c => c.isFlagged).length;
+                    minesLeftElement.textContent = settings.mines - flaggedCount;
+                }
+                return;
+            }
+            
+            if (cell.isFlagged) return;
+            
+            if (firstClick) {
+                firstClick = false;
+                placeMines(row, col);
+                startTimer();
+            }
+            
+            if (cell.isMine) {
+                revealAllMines();
+                gameOver = true;
+                clearInterval(timerInterval);
+                loseModal.style.display = 'flex';
+                return;
+            }
+            
+            revealCell(row, col);
+            
+            if (revealedCells === settings.size * settings.size - settings.mines) {
+                gameOver = true;
+                clearInterval(timerInterval);
+                winTimeElement.textContent = `用时: ${timer}秒`;
+                winModal.style.display = 'flex';
+            }
+        }
+        
+        function handleCellRightClick(e) {
+            e.preventDefault();
+            if (gameOver) return;
+            
+            const row = parseInt(e.target.dataset.row);
+            const col = parseInt(e.target.dataset.col);
+            const cell = grid[row][col];
+            
+            if (cell.isRevealed) return;
+            
+            cell.isFlagged = !cell.isFlagged;
+            e.target.classList.toggle('flagged');
+            
+            const settings = DIFFICULTY_SETTINGS[currentDifficulty];
+            const flaggedCount = grid.flat().filter(c => c.isFlagged).length;
+            minesLeftElement.textContent = settings.mines - flaggedCount;
+        }
+        
+        function placeMines(firstRow, firstCol) {
+            const settings = DIFFICULTY_SETTINGS[currentDifficulty];
+            let minesPlaced = 0;
+            
+            while (minesPlaced < settings.mines) {
+                const row = Math.floor(Math.random() * settings.size);
+                const col = Math.floor(Math.random() * settings.size);
+                
+                if ((Math.abs(row - firstRow) <= 1 && Math.abs(col - firstCol) <= 1) || 
+                    grid[row][col].isMine) {
+                    continue;
+                }
+                
+                grid[row][col].isMine = true;
+                minesPlaced++;
+            }
+            
+            for (let i = 0; i < settings.size; i++) {
+                for (let j = 0; j < settings.size; j++) {
+                    if (grid[i][j].isMine) continue;
+                    
+                    let count = 0;
+                    for (let di = -1; di <= 1; di++) {
+                        for (let dj = -1; dj <= 1; dj++) {
+                            const ni = i + di;
+                            const nj = j + dj;
+                            if (ni >= 0 && ni < settings.size && nj >= 0 && nj < settings.size && grid[ni][nj].isMine) {
+                                count++;
+                            }
+                        }
+                    }
+                    grid[i][j].neighborMines = count;
+                }
+            }
+        }
+        
+        function revealCell(row, col) {
+            const settings = DIFFICULTY_SETTINGS[currentDifficulty];
+            
+            if (row < 0 || row >= settings.size || col < 0 || col >= settings.size || 
+                grid[row][col].isRevealed || grid[row][col].isFlagged) {
+                return;
+            }
+            
+            const cellElement = gridElement.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+            grid[row][col].isRevealed = true;
+            cellElement.classList.add('revealed');
+            revealedCells++;
+            
+            if (grid[row][col].isMine) {
+                cellElement.classList.add('mine');
+                return;
+            }
+            
+            if (grid[row][col].neighborMines > 0) {
+                cellElement.textContent = grid[row][col].neighborMines;
+                cellElement.classList.add(`cell-${grid[row][col].neighborMines}`);
+                return;
+            }
+            
+            for (let di = -1; di <= 1; di++) {
+                for (let dj = -1; dj <= 1; dj++) {
+                    if (di === 0 && dj === 0) continue;
+                    revealCell(row + di, col + dj);
+                }
+            }
+        }
+        
+        function revealAllMines() {
+            const settings = DIFFICULTY_SETTINGS[currentDifficulty];
+            
+            for (let i = 0; i < settings.size; i++) {
+                for (let j = 0; j < settings.size; j++) {
+                    if (grid[i][j].isMine) {
+                        const cellElement = gridElement.querySelector(`[data-row="${i}"][data-col="${j}"]`);
+                        grid[i][j].isRevealed = true;
+                        cellElement.classList.add('revealed', 'mine');
+                    }
+                }
+            }
+        }
+        
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timer++;
+                timerElement.textContent = timer;
+            }, 1000);
+        }
+        
+        function toggleFlagMode() {
+            isFlagMode = !isFlagMode;
+            
+            if (isFlagMode) {
+                flagModeBtn.classList.add('active');
+                modeIndicator.textContent = '当前模式: 标记';
+            } else {
+                flagModeBtn.classList.remove('active');
+                modeIndicator.textContent = '当前模式: 揭示';
+            }
+        }
+        
+        resetBtn.addEventListener('click', initGame);
+        flagModeBtn.addEventListener('click', toggleFlagMode);
+        helpBtn.addEventListener('click', () => helpModal.style.display = 'flex');
+        difficultySelect.addEventListener('change', (e) => {
+            currentDifficulty = e.target.value;
+            initGame();
+        });
+        
+        helpClose.addEventListener('click', () => helpModal.style.display = 'none');
+        winClose.addEventListener('click', () => {
+            winModal.style.display = 'none';
+            initGame();
+        });
+        loseClose.addEventListener('click', () => {
+            loseModal.style.display = 'none';
+            initGame();
+        });
+        
+        initGame();
+    </script>
+</body>
+</html>

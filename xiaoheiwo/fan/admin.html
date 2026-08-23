@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员后台 - 同人创作</title>
+    <style>
+        :root {
+            --bg: #f0f2f5;
+            --card-bg: #fff;
+            --text: #1a1a2e;
+            --text-muted: #8e8e93;
+            --border: #e0e0e0;
+            --accent: #4CAF50;
+            --accent-hover: #43A047;
+            --danger: #f44336;
+            --danger-hover: #d32f2f;
+            --shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        [data-theme="dark"] {
+            --bg: #0d1117;
+            --card-bg: #161b22;
+            --text: #e6edf3;
+            --text-muted: #7d8590;
+            --border: #30363d;
+            --accent: #4CAF50;
+            --accent-hover: #66BB6A;
+            --danger: #f85149;
+            --danger-hover: #ff6b6b;
+            --shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; transition: background 0.3s, color 0.3s; }
+
+        /* 登录页 */
+        .login-wrap { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+        .login-card { background: var(--card-bg); border-radius: 16px; padding: 40px; width: 90%; max-width: 400px; box-shadow: var(--shadow); }
+        .login-card h1 { font-size: 24px; margin-bottom: 8px; }
+        .login-card p { color: var(--text-muted); font-size: 14px; margin-bottom: 24px; }
+        .login-card input { width: 100%; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; background: var(--bg); color: var(--text); margin-bottom: 12px; outline: none; transition: border-color 0.2s; }
+        .login-card input:focus { border-color: var(--accent); }
+        .login-card button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+        .login-card button:hover { background: var(--accent-hover); }
+        .login-card button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .login-error { color: var(--danger); font-size: 13px; margin-bottom: 12px; display: none; }
+
+        /* 后台布局 */
+        .admin-layout { display: none; }
+        .admin-header { background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+        .admin-header-left { display: flex; align-items: center; gap: 16px; }
+        .admin-header-left a { color: var(--text); text-decoration: none; font-size: 18px; font-weight: 700; }
+        .admin-header-right { display: flex; align-items: center; gap: 12px; }
+        .admin-user { font-size: 14px; color: var(--text-muted); }
+        .admin-user span { color: var(--accent); font-weight: 600; }
+        .btn-logout { padding: 6px 16px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 13px; }
+        .btn-logout:hover { border-color: var(--danger); color: var(--danger); }
+        .btn-theme { padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 13px; }
+
+        .admin-nav { background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; gap: 4px; }
+        .nav-tab { padding: 12px 20px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; transition: all 0.2s; }
+        .nav-tab:hover { color: var(--text); }
+        .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+        .admin-content { padding: 24px; max-width: 1200px; margin: 0 auto; }
+
+        /* 统计卡片 */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: var(--card-bg); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); }
+        .stat-card .label { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+        .stat-card .value { font-size: 32px; font-weight: 700; }
+        .stat-card .value.accent { color: var(--accent); }
+
+        /* 表格 */
+        .table-card { background: var(--card-bg); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+        .table-header { padding: 16px 20px; border-bottom: 1px solid var(--border); font-size: 16px; font-weight: 600; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 20px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
+        th { color: var(--text-muted); font-weight: 600; font-size: 13px; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: var(--bg); }
+        .work-thumb { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; }
+        .work-thumb-placeholder { width: 48px; height: 48px; border-radius: 6px; background: var(--bg); display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+        .badge-art { background: rgba(76,175,80,0.15); color: var(--accent); }
+        .badge-novel { background: rgba(33,150,243,0.15); color: #2196F3; }
+        .badge-admin { background: rgba(244,67,54,0.15); color: var(--danger); }
+        .badge-super { background: rgba(255,152,0,0.15); color: #FF9800; }
+        .btn-delete { padding: 4px 12px; border: 1px solid var(--danger); border-radius: 6px; background: transparent; color: var(--danger); cursor: pointer; font-size: 13px; }
+        .btn-delete:hover { background: var(--danger); color: #fff; }
+
+        .empty-state { text-align: center; padding: 48px 20px; color: var(--text-muted); }
+        .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.3; }
+
+        .toast { position: fixed; top: 20px; right: 20px; padding: 12px 24px; border-radius: 8px; font-size: 14px; z-index: 9999; opacity: 0; transform: translateY(-10px); transition: all 0.3s; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: var(--accent); color: #fff; }
+        .toast.error { background: var(--danger); color: #fff; }
+
+        @media (max-width: 768px) {
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .admin-content { padding: 16px; }
+            th, td { padding: 10px 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="loginPage" class="login-wrap">
+    <div class="login-card">
+        <h1>同人创作 · 管理员后台</h1>
+        <p>使用聊天室管理员账号登录（与聊天室管理员同步）</p>
+        <div id="loginError" class="login-error"></div>
+        <input type="text" id="loginUser" placeholder="管理员账号" autocomplete="off" />
+        <input type="password" id="loginPass" placeholder="密码" autocomplete="off" />
+        <button id="loginBtn" onclick="doLogin()">登录</button>
+    </div>
+</div>
+
+<div id="adminLayout" class="admin-layout">
+    <div class="admin-header">
+        <div class="admin-header-left">
+            <a href="index.html">同人创作</a>
+            <span style="color:var(--text-muted);font-size:14px;">/ 管理员后台</span>
+        </div>
+        <div class="admin-header-right">
+            <button class="btn-theme" onclick="toggleTheme()">切换主题</button>
+            <span class="admin-user">管理员: <span id="adminName">-</span></span>
+            <button class="btn-logout" onclick="doLogout()">退出</button>
+        </div>
+    </div>
+
+    <div class="admin-nav">
+        <button class="nav-tab active" onclick="switchTab('stats')">数据统计</button>
+        <button class="nav-tab" onclick="switchTab('works')">作品管理</button>
+        <button class="nav-tab" onclick="switchTab('users')">用户管理</button>
+    </div>
+
+    <div class="admin-content">
+        <div id="tab-stats" class="tab-panel">
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card"><div class="label">作品总数</div><div class="value" id="statWorks">-</div></div>
+                <div class="stat-card"><div class="label">同人画作</div><div class="value accent" id="statArt">-</div></div>
+                <div class="stat-card"><div class="label">同人小说</div><div class="value" id="statNovel">-</div></div>
+                <div class="stat-card"><div class="label">评论总数</div><div class="value" id="statComments">-</div></div>
+                <div class="stat-card"><div class="label">点赞总数</div><div class="value accent" id="statLikes">-</div></div>
+                <div class="stat-card"><div class="label">聊天室用户</div><div class="value" id="statChatUsers">-</div></div>
+                <div class="stat-card"><div class="label">同人用户</div><div class="value" id="statFanUsers">-</div></div>
+                <div class="stat-card"><div class="label">管理员数</div><div class="value accent" id="statAdmins">-</div></div>
+            </div>
+        </div>
+
+        <div id="tab-works" class="tab-panel" style="display:none;">
+            <div class="table-card">
+                <div class="table-header">作品列表</div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>封面</th>
+                                <th>标题</th>
+                                <th>类型</th>
+                                <th>作者</th>
+                                <th>创建时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="worksBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-users" class="tab-panel" style="display:none;">
+            <div class="table-card" style="margin-bottom:24px;">
+                <div class="table-header">聊天室用户（管理员同步）</div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>账号</th>
+                                <th>昵称</th>
+                                <th>角色</th>
+                                <th>状态</th>
+                                <th>注册时间</th>
+                            </tr>
+                        </thead>
+                        <tbody id="chatUsersBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="table-card">
+                <div class="table-header">同人创作用户</div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>用户名</th>
+                                <th>昵称</th>
+                                <th>注册时间</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fanUsersBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function() {
+    'use strict';
+
+    var LS_ADMIN = 'fan_admin_user';
+    var currentTab = 'stats';
+
+    var savedTheme = localStorage.getItem('fan_admin_theme') || 'light';
+    document.body.setAttribute('data-theme', savedTheme);
+
+    var adminData = null;
+    try { adminData = JSON.parse(localStorage.getItem(LS_ADMIN)); } catch(e) {}
+    if (adminData && adminData.isAdmin) {
+        showAdmin(adminData);
+    }
+
+    // 登录回车支持
+    document.getElementById('loginPass').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') doLogin();
+    });
+    document.getElementById('loginUser').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') document.getElementById('loginPass').focus();
+    });
+
+    window.doLogin = function() {
+        var username = document.getElementById('loginUser').value.trim();
+        var password = document.getElementById('loginPass').value.trim();
+        var errEl = document.getElementById('loginError');
+        var btn = document.getElementById('loginBtn');
+
+        if (!username || !password) {
+            errEl.textContent = '请输入账号和密码';
+            errEl.style.display = 'block';
+            return;
+        }
+
+        errEl.style.display = 'none';
+        btn.textContent = '登录中...';
+        btn.disabled = true;
+
+        fetch('/api/fan/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: username, password: password })
+        }).then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (res.success && res.user) {
+                localStorage.setItem(LS_ADMIN, JSON.stringify(res.user));
+                showAdmin(res.user);
+            } else {
+                errEl.textContent = res.error || '登录失败';
+                errEl.style.display = 'block';
+                btn.textContent = '登录';
+                btn.disabled = false;
+            }
+        }).catch(function(err) {
+            errEl.textContent = '网络错误，请检查后端服务是否运行';
+            errEl.style.display = 'block';
+            btn.textContent = '登录';
+            btn.disabled = false;
+        });
+    };
+
+    function showAdmin(user) {
+        document.getElementById('loginPage').style.display = 'none';
+        document.getElementById('adminLayout').style.display = 'block';
+        document.getElementById('adminName').textContent = user.nickname || user.username;
+        loadStats();
+    }
+
+    window.doLogout = function() {
+        localStorage.removeItem(LS_ADMIN);
+        location.reload();
+    };
+
+    window.toggleTheme = function() {
+        var current = document.body.getAttribute('data-theme');
+        var next = current === 'dark' ? 'light' : 'dark';
+        document.body.setAttribute('data-theme', next);
+        localStorage.setItem('fan_admin_theme', next);
+    };
+
+    window.switchTab = function(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.tab-panel').forEach(function(p) { p.style.display = 'none'; });
+        document.getElementById('tab-' + tab).style.display = '';
+        // 不依赖全局 event:按按钮文本匹配当前激活项
+        var activeEl = null;
+        var tabNames = { stats: '数据统计', works: '作品管理', users: '用户管理' };
+        document.querySelectorAll('.nav-tab').forEach(function(t) {
+            t.classList.remove('active');
+            if (t.textContent.trim() === (tabNames[tab] || tab)) activeEl = t;
+        });
+        if (activeEl) activeEl.classList.add('active');
+
+        if (tab === 'stats') loadStats();
+        else if (tab === 'works') loadWorks();
+        else if (tab === 'users') loadUsers();
+    };
+
+    function loadStats() {
+        fetch('/api/fan/admin/stats').then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (res.success && res.stats) {
+                var s = res.stats;
+                document.getElementById('statWorks').textContent = s.worksCount;
+                document.getElementById('statArt').textContent = s.artCount;
+                document.getElementById('statNovel').textContent = s.novelCount;
+                document.getElementById('statComments').textContent = s.commentsCount;
+                document.getElementById('statLikes').textContent = s.likesCount;
+                document.getElementById('statChatUsers').textContent = s.chatUsersCount;
+                document.getElementById('statFanUsers').textContent = s.fanUsersCount;
+                document.getElementById('statAdmins').textContent = s.adminCount;
+            }
+        }).catch(function() { showToast('加载统计失败', 'error'); });
+    }
+
+    function loadWorks() {
+        fetch('/api/fan/admin/works').then(function(r) { return r.json(); })
+        .then(function(res) {
+            var body = document.getElementById('worksBody');
+            if (!res.success || !res.works || res.works.length === 0) {
+                body.innerHTML = '<tr><td colspan="6"><div class="empty-state">暂无作品</div></td></tr>';
+                return;
+            }
+            body.innerHTML = res.works.map(function(w) {
+                var cover = '';
+                if (w.cover) {
+                    cover = '<img class="work-thumb" src="' + w.cover + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" /><div class="work-thumb-placeholder" style="display:none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>';
+                } else {
+                    cover = '<div class="work-thumb-placeholder"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></div>';
+                }
+                var typeBadge = w.type === 'art'
+                    ? '<span class="badge badge-art">画作</span>'
+                    : '<span class="badge badge-novel">小说</span>';
+                var date = w.createdAt ? new Date(w.createdAt).toLocaleString('zh-CN') : '-';
+                return '<tr>'
+                    + '<td>' + cover + '</td>'
+                    + '<td>' + escapeHtml(w.title || '未命名') + '</td>'
+                    + '<td>' + typeBadge + '</td>'
+                    + '<td>' + escapeHtml(w.authorNickname || w.authorId || '匿名') + '</td>'
+                    + '<td>' + date + '</td>'
+                    + '<td><button class="btn-delete" onclick="deleteWork(\'' + w.id + '\')">删除</button></td>'
+                    + '</tr>';
+            }).join('');
+        }).catch(function() { showToast('加载作品失败', 'error'); });
+    }
+
+    function loadUsers() {
+        fetch('/api/fan/admin/users').then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (!res.success) return;
+            // 聊天室用户
+            var chatBody = document.getElementById('chatUsersBody');
+            if (res.chatUsers.length === 0) {
+                chatBody.innerHTML = '<tr><td colspan="5"><div class="empty-state">暂无用户</div></td></tr>';
+            } else {
+                chatBody.innerHTML = res.chatUsers.map(function(u) {
+                    var role = '';
+                    if (u.isSuperAdmin) role = '<span class="badge badge-super">超级管理员</span>';
+                    else if (u.isAdmin) role = '<span class="badge badge-admin">管理员</span>';
+                    else role = '<span style="color:var(--text-muted)">普通用户</span>';
+                    var date = u.joinedAt ? new Date(u.joinedAt).toLocaleDateString('zh-CN') : '-';
+                    return '<tr>'
+                        + '<td>' + escapeHtml(u.username) + '</td>'
+                        + '<td>' + escapeHtml(u.nickname) + '</td>'
+                        + '<td>' + role + '</td>'
+                        + '<td>' + (u.status === 'online' ? '<span style="color:var(--accent)">在线</span>' : '<span style="color:var(--text-muted)">离线</span>') + '</td>'
+                        + '<td>' + date + '</td>'
+                        + '</tr>';
+                }).join('');
+            }
+            // 同人用户
+            var fanBody = document.getElementById('fanUsersBody');
+            if (res.fanUsers.length === 0) {
+                fanBody.innerHTML = '<tr><td colspan="4"><div class="empty-state">暂无用户</div></td></tr>';
+            } else {
+                fanBody.innerHTML = res.fanUsers.map(function(u) {
+                    var date = u.createdAt ? new Date(u.createdAt).toLocaleDateString('zh-CN') : '-';
+                    return '<tr>'
+                        + '<td style="font-size:12px;color:var(--text-muted)">' + escapeHtml(u.id) + '</td>'
+                        + '<td>' + escapeHtml(u.username) + '</td>'
+                        + '<td>' + escapeHtml(u.nickname) + '</td>'
+                        + '<td>' + date + '</td>'
+                        + '</tr>';
+                }).join('');
+            }
+        }).catch(function() { showToast('加载用户失败', 'error'); });
+    }
+
+    window.deleteWork = function(workId) {
+        if (!confirm('确定要删除这个作品吗？此操作不可恢复！')) return;
+        fetch('/api/fan/admin/works/' + encodeURIComponent(workId), { method: 'DELETE' })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (res.success) {
+                showToast('删除成功', 'success');
+                loadWorks();
+                loadStats();
+            } else {
+                showToast(res.error || '删除失败', 'error');
+            }
+        }).catch(function() { showToast('网络错误', 'error'); });
+    };
+
+    function escapeHtml(s) {
+        if (!s) return '';
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    function showToast(msg, type) {
+        var t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = 'toast ' + (type || '') + ' show';
+        setTimeout(function() { t.classList.remove('show'); }, 2500);
+    }
+})();
+</script>
+<footer style="text-align:center; padding:20px 12px; font-size:0.85rem; color:#888;">
+    <p style="margin:0;">© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a></p>
+    <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
+</footer>
+</body>
+</html>

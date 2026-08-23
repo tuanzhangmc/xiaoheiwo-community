@@ -1,0 +1,1311 @@
+/* 音乐播放器 - 网易云风格 + 水面倒影 */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --glass-bg: rgba(255, 255, 255, 0.08);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    --primary-color: #fff;
+    --lyric-active: #ffffff;
+    --lyric-inactive: rgba(255, 255, 255, 0.38);
+}
+
+body {
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    overflow: hidden;
+    color: var(--primary-color);
+}
+
+/* 背景层 */
+.bg-layer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -2;
+}
+
+.bg-image {
+    width: 100%;
+    height: 100%;
+    background-image: url('assets/bg.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: background 0.5s ease;
+}
+
+.bg-image.has-custom-bg {
+    background-size: cover;
+    background-position: center;
+}
+
+.bg-image::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background:
+        radial-gradient(ellipse at 30% 40%, rgba(255, 160, 80, 0.18) 0%, transparent 55%),
+        radial-gradient(ellipse at 70% 30%, rgba(120, 80, 180, 0.12) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 90%, rgba(180, 100, 80, 0.15) 0%, transparent 50%);
+}
+
+.bg-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.32);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+/* 主播放器容器 */
+.player-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 固定比例舞台：封面/CD、歌词、控制栏视为一个整体 */
+.scene {
+    position: relative;
+    width: 100vw;
+    max-width: 177.78vh; /* 16:9：高度占满时对应的宽度 */
+    aspect-ratio: 16 / 9;
+    --s: min(100vw, 177.78vh); /* 场景实际宽度（设计基准 1280px） */
+}
+
+/* 左侧：封面 + CD */
+.cover-stage {
+    position: absolute;
+    left: 8%;
+    top: 46%;
+    transform: translateY(-50%);
+    width: 30%;      /* 更大：384 / 1280 */
+    height: 50%;     /* 360 / 720 */
+    z-index: 2;
+}
+
+.cover-art {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 94%;
+    height: 94%;
+    border-radius: 7%; /* 约 22px / 320px */
+    overflow: hidden;
+    z-index: 2;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.cover-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sleeve-placeholder {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: rgba(255,255,255,0.6);
+    background: linear-gradient(135deg, #3a2a4a 0%, #4d3d6b 50%, #6a4a7a 100%);
+}
+
+.cover-art img[src] + .sleeve-placeholder,
+.cover-art img:not([style*="display: none"]) + .sleeve-placeholder {
+    display: none;
+}
+
+.sleeve-placeholder .placeholder-icon {
+    font-size: 48px;
+    margin-bottom: 8px;
+}
+
+.sleeve-placeholder p {
+    font-size: 13px;
+}
+
+/* CD / 唱片：从封面右缘背后探出，不横跨全屏 */
+.cd-disc {
+    position: absolute;
+    top: 50%;
+    left: 68%;
+    transform: translate(-50%, -50%);
+    width: 68%;
+    height: 68%;
+    z-index: 1;
+    filter: drop-shadow(0 12px 32px rgba(0,0,0,0.5));
+}
+
+.cd-vinyl {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background:
+        repeating-radial-gradient(
+            circle at center,
+            #222 0px,
+            #222 2px,
+            #2a2a2a 2px,
+            #2a2a2a 4px
+        );
+    position: relative;
+    overflow: hidden;
+}
+
+.cd-grooves {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background:
+        repeating-radial-gradient(
+            circle at center,
+            transparent 0px,
+            transparent 3px,
+            rgba(255,255,255,0.025) 3px,
+            rgba(255,255,255,0.025) 4px
+        );
+}
+
+.cd-shine {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        rgba(255,200,120,0.08) 30deg,
+        transparent 60deg,
+        rgba(180,220,255,0.06) 90deg,
+        transparent 120deg,
+        rgba(255,180,200,0.08) 150deg,
+        transparent 180deg,
+        rgba(255,255,180,0.06) 210deg,
+        transparent 240deg,
+        rgba(220,180,255,0.08) 270deg,
+        transparent 300deg,
+        rgba(180,255,220,0.06) 330deg,
+        transparent 360deg
+    );
+    pointer-events: none;
+}
+
+/* CD 中心标签 - 白色 */
+.cd-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 32%;
+    height: 32%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #ffffff, #f0f0f0 55%, #d0d0d0);
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.08);
+}
+
+.cd-label::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 13%;
+    height: 13%;
+    border-radius: 50%;
+    background: #333;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
+}
+
+/* 旋转动画 */
+.cd-disc.spinning .cd-vinyl {
+    animation: cdSpin 8s linear infinite;
+}
+
+.cd-disc.spinning .cd-shine {
+    animation: cdSpin 8s linear infinite;
+}
+
+@keyframes cdSpin {
+    from { transform: rotateZ(0deg); }
+    to { transform: rotateZ(360deg); }
+}
+
+/* 歌曲信息（移动端显示，桌面端隐藏） */
+.track-info {
+    display: none;
+}
+
+/* 右侧：歌词区域 */
+.lyrics-section {
+    position: absolute;
+    right: 18%;
+    top: 46%;
+    transform: translateY(-50%);
+    width: 35%;
+    height: 52%;      /* 约 374 / 720 */
+    z-index: 2;
+}
+
+/* 歌词容器 - 无任何背景/边框，纯文字浮在背景上 */
+.lyrics-container {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.lyrics-glass {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: none;
+    border-radius: 0;
+    overflow: visible;
+    position: relative;
+    /* 3D 透视：歌词板顶部向屏幕里倾倒，带一点向左的纵深（随场景等比缩放） */
+    transform: perspective(calc(var(--s) * 0.55)) rotateX(28deg) rotateY(-16deg);
+}
+
+.lyrics-list {
+    list-style: none;
+    padding: calc(var(--s) * 0.115) 0; /* 1280 时约 147px */
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.lyrics-list li {
+    text-align: right;
+    font-size: calc(var(--s) * 0.0165); /* 1280 时约 21px */
+    line-height: 2.6;
+    color: rgba(255, 255, 255, 0.28);
+    /* 悬挂缩进：首行顶右缘，换行的续行向内缩进 */
+    padding-right: 2em;
+    text-indent: 2em;
+    transition: all 0.45s ease;
+    cursor: default;
+    white-space: normal;
+    overflow: visible;
+}
+
+.lyrics-list li.active {
+    color: #ffffff;
+    font-size: calc(var(--s) * 0.0235); /* 1280 时约 30px */
+    font-weight: 700;
+    text-shadow:
+        0 0 20px rgba(255,255,255,0.45),
+        0 0 40px rgba(255,255,255,0.25),
+        0 0 60px rgba(255,255,255,0.12);
+    transform: scale(1.06);
+    transform-origin: right center;
+}
+
+.lyrics-list li.passed {
+    color: rgba(255,255,255,0.16);
+}
+
+/* 歌词倒影（贴歌词下方，带水纹） */
+.lyrics-reflection {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: calc(var(--s) * 0.19); /* 1280 时约 240px */
+    overflow: visible;
+    pointer-events: none;
+    user-select: none;
+    filter: url(#waterRipple);
+    opacity: 0.45;
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.4) 50%, transparent 82%);
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.4) 50%, transparent 82%);
+    z-index: 1;
+}
+
+.lyrics-reflection .lyrics-reflection-inner {
+    width: 100%;
+    transform: scaleY(-1);
+    transform-origin: center;
+}
+
+/* 镜像里的歌词继承源歌词外观（active/passed 由 JS 同步） */
+.lyrics-reflection .lyrics-list {
+    padding: calc(var(--s) * 0.11) 0;
+    transition: none;
+}
+
+/* 左下角控制栏（倒影源） */
+.reflect-source {
+    position: absolute;
+    /* 与 .cover-stage 同为 left:8% / width:30%，保证播放器与封面盒水平对齐 */
+    left: 8%;
+    bottom: 8%;
+    width: 30%;      /* 384 / 1280，加宽以容纳放大后的按钮 */
+    z-index: 10;
+}
+
+.controls-bar {
+    width: 100%;
+    /* em 基准：控制栏内部尺寸随场景等比缩放 */
+    font-size: calc(var(--s) * 0.024); /* 1280 时约 30.7px */
+    padding: 0.64em 0.79em;
+    background: rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 0.79em;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.32);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+}
+
+.controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* 按钮按 em 放大后行内容可能超过控制栏宽度，收紧间距防止 flex 把按钮压扁成椭圆
+       （移动端在媒体查询中覆盖为 0.9em） */
+    gap: 0.5em;
+}
+
+/* 控制按钮 */
+.btn-ctrl {
+    /* 修复 Chrome/Edge 中 button 的 UA 默认字号(font: -webkit-small-control)不随父级继承，
+       使 width/height 的 em 按控制栏 font-size 计算，而非固定的 13.33px */
+    font-size: inherit;
+    width: 1.36em;
+    height: 1.36em;
+    border: none;
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.65);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s ease;
+    border: 1px solid rgba(255,255,255,0.08);
+}
+
+.btn-ctrl:hover {
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    transform: scale(1.08);
+}
+
+.btn-ctrl.active {
+    color: #fff;
+    background: rgba(255,255,255,0.18);
+}
+
+.btn-play {
+    font-size: inherit;
+    width: 2em;
+    height: 2em;
+    border: none;
+    background: rgba(255,255,255,0.88);
+    color: #333;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 18px rgba(255,255,255,0.18);
+}
+
+.btn-play:hover {
+    transform: scale(1.08);
+    background: #fff;
+    box-shadow: 0 6px 24px rgba(255,255,255,0.28);
+}
+
+.btn-play:active {
+    transform: scale(0.96);
+}
+
+/* 按钮图标随控制栏 em 基准等比缩放 */
+.btn-ctrl svg {
+    width: 0.72em;
+    height: 0.72em;
+}
+
+.btn-play svg {
+    width: 1.15em;
+    height: 1.15em;
+}
+
+/* 进度条 */
+.progress-section {
+    display: flex;
+    align-items: center;
+    gap: 0.43em;
+    width: 100%;
+}
+
+.time-current, .time-total {
+    font-size: 0.39em;
+    color: rgba(255,255,255,0.55);
+    min-width: 1.2em;
+    font-variant-numeric: tabular-nums;
+}
+
+.time-total {
+    text-align: right;
+}
+
+.progress-bar {
+    flex: 1;
+    height: 0.14em;
+    background: rgba(255,255,255,0.12);
+    border-radius: 0.07em;
+    cursor: pointer;
+    position: relative;
+    overflow: visible;
+}
+
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, rgba(255,255,255,0.5), rgba(255,255,255,0.9));
+    border-radius: 0.07em;
+    transition: width 0.1s linear;
+    position: relative;
+}
+
+.progress-handle {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 0.43em;
+    height: 0.43em;
+    background: #fff;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.progress-bar:hover .progress-handle {
+    opacity: 1;
+}
+
+/* 水面倒影层（只倒映控制栏，水面贴住屏幕最底部） */
+.reflection-stage {
+    position: absolute;
+    left: 8%;
+    width: 30%; /* 与 .reflect-source 一致 */
+    /* 高度由 JS 根据控制栏底部与屏幕底部的距离自动计算 */
+    overflow: hidden;
+    filter: url(#waterRipple);
+    opacity: 0.55;
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 55%, transparent 88%);
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 55%, transparent 88%);
+    pointer-events: none;
+    user-select: none;
+    z-index: 5;
+}
+
+/* 倒影内容：置于舞台顶部，自身上下翻转形成镜像 */
+.reflection-stage .reflect-source {
+    position: static;
+    width: 100%;
+    left: auto;
+    bottom: auto;
+    transform: scaleY(-1);
+    transform-origin: center;
+}
+
+/* 透明水面（屏幕最底部，只留极淡反光） */
+.water-surface {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--s) * 0.031); /* 1280 时约 40px */
+    pointer-events: none;
+    z-index: 4;
+    background: linear-gradient(
+        to bottom,
+        rgba(255,255,255,0) 0%,
+        rgba(255,255,255,0.02) 60%,
+        rgba(255,255,255,0.04) 100%
+    );
+}
+
+/* 水面边缘的高光线，带水纹滤镜（调淡） */
+.water-surface::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(255,255,255,0.10) 25%,
+        rgba(255,255,255,0.18) 50%,
+        rgba(255,255,255,0.10) 75%,
+        transparent 100%);
+    filter: url(#waterRipple);
+}
+
+.reflection-stage .controls-bar {
+    box-shadow: none;
+    border-color: transparent;
+}
+
+/* 倒影内部禁用毛玻璃以节省性能 */
+.reflection-stage,
+.reflection-stage * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    pointer-events: none !important;
+    animation: none !important;
+}
+
+/* 歌单面板（由控制栏"歌单"按钮开关） */
+.playlist-panel {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 100;
+}
+
+.playlist-content {
+    position: absolute;
+    top: 54px;
+    right: 0;
+    width: 280px;
+    max-height: calc(100vh - 120px);
+    padding: 16px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    box-shadow: var(--glass-shadow);
+    animation: slideDown 0.3s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.playlist-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    flex-shrink: 0;
+}
+
+.playlist-cover {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    object-fit: cover;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.playlist-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.playlist-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.playlist-count {
+    font-size: 11px;
+    color: rgba(255,255,255,0.5);
+}
+
+.playlist-list {
+    list-style: none;
+    overflow-y: auto;
+    max-height: calc(100vh - 220px);
+    padding-right: 2px;
+    flex: 1 1 auto;
+}
+
+.playlist-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.playlist-list::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.2);
+    border-radius: 2px;
+}
+
+.playlist-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    position: relative;
+}
+
+.playlist-item:hover {
+    background: rgba(255,255,255,0.08);
+}
+
+.playlist-item .pl-index {
+    width: 18px;
+    text-align: center;
+    font-size: 12px;
+    color: rgba(255,255,255,0.4);
+    flex-shrink: 0;
+}
+
+.playlist-item .pl-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.playlist-item .pl-title {
+    font-size: 13px;
+    color: rgba(255,255,255,0.85);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.2s ease;
+}
+
+.playlist-item .pl-artist {
+    font-size: 11px;
+    color: rgba(255,255,255,0.4);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.playlist-item.active {
+    background: rgba(255,255,255,0.1);
+}
+
+.playlist-item.active .pl-title {
+    color: #fff;
+    font-weight: 600;
+}
+
+.playlist-item.active .pl-index {
+    display: none;
+}
+
+.playlist-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 18px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #7ec8ff, #4a9eff);
+    box-shadow: 0 0 8px rgba(74, 158, 255, 0.8);
+}
+
+.playlist-item .pl-playing {
+    display: none;
+    width: 18px;
+    height: 14px;
+    flex-shrink: 0;
+    color: #4a9eff;
+}
+
+.playlist-item.active .pl-playing {
+    display: block;
+}
+
+.playlist-item.active .pl-playing span {
+    display: inline-block;
+    width: 3px;
+    margin-right: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    animation: plBar 1s ease-in-out infinite;
+}
+
+.playlist-item.active .pl-playing span:nth-child(1) { height: 60%; animation-delay: 0s; }
+.playlist-item.active .pl-playing span:nth-child(2) { height: 100%; animation-delay: 0.2s; }
+.playlist-item.active .pl-playing span:nth-child(3) { height: 45%; animation-delay: 0.4s; }
+
+@keyframes plBar {
+    0%, 100% { transform: scaleY(0.5); }
+    50% { transform: scaleY(1); }
+}
+
+/* 上传面板 */
+.upload-panel {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 100;
+}
+
+.upload-toggle {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: rgba(255,255,255,0.8);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+
+.upload-toggle:hover {
+    background: rgba(255,255,255,0.2);
+    transform: scale(1.08);
+}
+
+.upload-content {
+    position: absolute;
+    bottom: 55px;
+    right: 0;
+    width: 260px;
+    padding: 18px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    box-shadow: var(--glass-shadow);
+    animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.upload-content h3 {
+    font-size: 14px;
+    margin-bottom: 12px;
+    color: #fff;
+}
+
+.upload-item {
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.upload-item label {
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.upload-item input[type="file"] {
+    font-size: 10px;
+    color: rgba(255,255,255,0.6);
+    max-width: 100%;
+}
+
+.upload-item input[type="range"] {
+    -webkit-appearance: none;
+    height: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 2px;
+    outline: none;
+}
+
+.upload-item input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+}
+
+#blurValue {
+    font-size: 11px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 2px;
+}
+
+/* 响应式 */
+@media (max-width: 1100px) {
+    .reflect-source,
+    .reflection-stage {
+        /* 与 .cover-stage 的 left 对齐 */
+        left: 8%;
+    }
+}
+
+@media (max-width: 900px) {
+    /* 移动端：允许页面滚动，避免内容被固定控制栏遮挡后无法查看 */
+    body {
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .player-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: calc(24px + env(safe-area-inset-top)) 16px 0;
+        overflow-y: auto;
+        height: auto;
+        min-height: 100vh;
+    }
+
+    /* 移动端：舞台变正常文档流，纵向排列，歌词区弹性填充剩余空间 */
+    .scene {
+        width: 100%;
+        max-width: none;
+        aspect-ratio: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        /* 固定为视口剩余高度（顶部安全区+padding 之后），歌词区才能弹性填充而不超出 */
+        height: calc(100vh - 24px - env(safe-area-inset-top));
+        height: calc(100dvh - 24px - env(safe-area-inset-top));
+        min-height: 0;
+        /* 底部为固定控制栏(约112px)+倒影(80px)让位 */
+        padding-bottom: 196px;
+    }
+
+    .cover-stage {
+        position: relative;
+        left: auto;
+        top: auto;
+        transform: none;
+        width: 220px;
+        height: 220px;
+        margin-bottom: 14px;
+        /* 固定尺寸，不被 flex 压缩变形 */
+        flex-shrink: 0;
+    }
+
+    .cover-art {
+        width: 94%;
+        height: 94%;
+    }
+
+    /* 歌曲信息：歌名 + 歌手，居中显示，宽度与歌词板对齐 */
+    .track-info {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        margin-bottom: 12px;
+        width: min(90%, 520px);
+        text-align: center;
+        flex-shrink: 0;
+    }
+
+    .track-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #fff;
+        letter-spacing: 0.5px;
+        text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+
+    .track-artist {
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.55);
+        letter-spacing: 1px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+
+    .lyrics-section {
+        position: relative;
+        right: auto;
+        top: auto;
+        transform: none;
+        width: 90%;
+        max-width: 520px;
+        /* 弹性高度：填满封面+歌曲信息之后的剩余空间，矮屏自动压缩不重叠 */
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 120px;
+        max-height: 300px;
+    }
+
+    .lyrics-list {
+        padding: 120px 0;
+    }
+
+    .lyrics-reflection .lyrics-list {
+        padding: 120px 0;
+    }
+
+    /* 移动端隐藏歌词水纹倒影，避免窗口缩小时出现大面积模糊水纹遮挡 */
+    .lyrics-reflection {
+        display: none;
+    }
+
+    /* 移动端：歌词玻璃板取消 3D 透视，避免竖屏下被拉伸成大片模糊区域 */
+    .lyrics-glass {
+        transform: none;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        background: linear-gradient(135deg,
+            rgba(255, 255, 255, 0.08) 0%,
+            rgba(255, 255, 255, 0.02) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    .reflect-source {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 80px;
+        width: 90%;
+        max-width: 360px;
+    }
+
+    /* 移动端：控制栏倒影从控制栏正下方延伸至水面，避免与控制栏重叠 */
+    .reflection-stage {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 0;
+        /* 高度与控制栏 bottom:80px 锚点一致，倒影恰好从控制栏底部开始 */
+        height: 80px;
+        width: 90%;
+        max-width: 360px;
+    }
+
+    /* 移动端：水面固定到视口底部，避免随内容高度悬在空中 */
+    .water-surface {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 24px;
+    }
+
+    /* 上传按钮抬高，避免压到水面反光线 */
+    .upload-panel {
+        bottom: auto;
+        top: calc(20px + env(safe-area-inset-top));
+        right: 16px;
+    }
+
+    /* 歌单面板独立于右上角（与控制栏"歌单"按钮联动） */
+    .playlist-panel {
+        top: calc(20px + env(safe-area-inset-top));
+        right: 16px;
+    }
+
+    /* 歌单面板适配小屏宽度 */
+    .playlist-content {
+        width: min(280px, calc(100vw - 48px));
+        max-height: calc(100dvh - 110px);
+    }
+
+    .playlist-list {
+        max-height: calc(100dvh - 210px);
+    }
+
+    /* 上传面板向下展开 */
+    .upload-content {
+        bottom: auto;
+        top: 54px;
+    }
+
+    .controls-bar {
+        /* 移动端放大控制栏：16px → 22px，按钮/图标/进度条全部按 em 等比放大 */
+        font-size: 22px;
+        padding: 0.7em 0.9em;
+        gap: 0.6em;
+    }
+
+    /* 移动端按钮加大，保证触控命中区域。
+       font-size: inherit 修复 Chrome/Edge 中 button 元素 UA 默认字号
+       (font: -webkit-small-control, 约13.33px) 不随控制栏继承的问题，
+       否则 width/height 的 em 会按 13.33px 而非 20px 计算，按钮明显偏小 */
+    .btn-ctrl {
+        font-size: inherit;
+        width: 1.5em;
+        height: 1.5em;
+    }
+
+    .btn-play {
+        font-size: inherit;
+        width: 2.2em;
+        height: 2.2em;
+    }
+
+    .btn-ctrl svg {
+        width: 0.82em;
+        height: 0.82em;
+    }
+
+    .btn-play svg {
+        width: 1.2em;
+        height: 1.2em;
+    }
+
+    .controls-row {
+        /* 字号放大后行内容变宽，间距从 0.9em 收紧到 0.7em，避免窄屏挤压按钮 */
+        gap: 0.7em;
+    }
+
+    /* 时间文字、进度条、拖动柄放大，手机上更易读、更好点 */
+    .time-current, .time-total {
+        font-size: 0.62em;
+    }
+
+    .progress-bar {
+        height: 0.18em;
+    }
+
+    .progress-handle {
+        width: 0.55em;
+        height: 0.55em;
+    }
+
+    .lyrics-list li {
+        text-align: center;
+        font-size: 18px;
+        /* 清除桌面端右对齐的悬挂缩进，避免居中文案整体右偏 */
+        text-indent: 0;
+        padding-right: 0;
+    }
+
+    .lyrics-list li.active {
+        font-size: 26px;
+        transform-origin: center center;
+        text-shadow:
+            0 0 16px rgba(255,255,255,0.45),
+            0 0 32px rgba(255,255,255,0.22);
+    }
+}
+
+@media (max-width: 480px) {
+    .cover-stage {
+        width: 200px;
+        height: 200px;
+    }
+
+    .cover-art {
+        width: 186px;
+        height: 186px;
+    }
+
+    .cd-disc {
+        width: 160px;
+        height: 160px;
+    }
+
+    /* 歌词区弹性高度由主断点控制，这里只微调 padding */
+    .lyrics-list,
+    .lyrics-reflection .lyrics-list {
+        padding: 110px 0;
+    }
+
+    .lyrics-list li {
+        font-size: 16px;
+    }
+
+    .lyrics-list li.active {
+        font-size: 20px;
+    }
+}
+
+/* 矮屏手机（高度 ≤600px）：进一步压缩尺寸，避免控制栏压住歌词 */
+@media (max-width: 900px) and (max-height: 600px) {
+    .cover-stage {
+        width: 150px;
+        height: 150px;
+    }
+
+    .cover-art {
+        width: 140px;
+        height: 140px;
+    }
+
+    .cd-disc {
+        width: 120px;
+        height: 120px;
+    }
+
+    /* 矮屏收紧歌曲信息与歌词，保证不压到固定控制栏 */
+    .track-info {
+        margin-bottom: 8px;
+    }
+
+    .track-title {
+        font-size: 17px;
+    }
+
+    .track-artist {
+        font-size: 12px;
+    }
+
+    .lyrics-section {
+        min-height: 100px;
+        max-height: 180px;
+    }
+
+    .lyrics-list,
+    .lyrics-reflection .lyrics-list {
+        padding: 90px 0;
+    }
+}
+
+/* 高屏手机/平板（高度 ≥800px）：放大封面与歌词，让版面更饱满。
+   尺寸需兼顾 360x800 这类窄高屏：封面+歌曲信息+歌词堆叠高度须小于 控制栏顶部(vh-80-controlsH) */
+@media (max-width: 900px) and (min-height: 800px) {
+    .cover-stage {
+        width: 250px;
+        height: 250px;
+    }
+
+    .cover-art {
+        width: 230px;
+        height: 230px;
+    }
+
+    .cd-disc {
+        width: 190px;
+        height: 190px;
+    }
+
+    .track-title {
+        font-size: 22px;
+    }
+
+    .track-artist {
+        font-size: 14px;
+    }
+
+    .lyrics-section {
+        min-height: 160px;
+        max-height: 340px;
+    }
+
+    .lyrics-list,
+    .lyrics-reflection .lyrics-list {
+        padding: 150px 0;
+    }
+}
+
+/* 版权声明（与站点其他页面文案一致） */
+.copyright {
+    position: fixed;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    font-size: 10px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.45);
+    letter-spacing: 0.5px;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none; /* 文字不拦截播放器操作，仅免责声明链接可点击 */
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.copyright a {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+/* 展开的免责声明说明（点击后弹出的小提示条） */
+.copyright-note {
+    position: fixed;
+    bottom: calc(36px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(520px, 88vw);
+    background: rgba(20, 25, 35, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 11px;
+    line-height: 1.8;
+    color: rgba(255, 255, 255, 0.75);
+    text-align: left;
+    white-space: normal;
+    pointer-events: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* 窄屏：版权文字自动换行，避免超出视口 */
+@media (max-width: 900px) {
+    .copyright {
+        white-space: normal;
+        width: min(88vw, 340px);
+        line-height: 1.5;
+    }
+}
+

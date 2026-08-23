@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>烟花模拟器3.0</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #000;
+            cursor: pointer;
+            height: 100vh;
+            width: 100vw;
+            font-family: 'Arial', sans-serif;
+        }
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        #stars {
+            z-index: 0;
+        }
+        #fireworks {
+            z-index: 1;
+        }
+        #launcher {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 180px;
+            z-index: 2;
+            display: none;
+            transform-origin: center bottom;
+        }
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0.5) 0%, rgba(15,5,30,0.9) 100%);
+            z-index: 10;
+            color: white;
+            text-align: center;
+            transition: all 1.5s ease;
+            overflow: hidden;
+        }
+        #title-container {
+            position: relative;
+            margin-bottom: 40px;
+            perspective: 1000px;
+        }
+        #title {
+            font-size: 5rem;
+            font-weight: bold;
+            margin: 0;
+            background: linear-gradient(to right, #9370DB, #40E0D0, #FF69B4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(147, 112, 219, 0.7);
+            transform-style: preserve-3d;
+            animation: float 6s ease-in-out infinite;
+        }
+        #subtitle {
+            font-size: 1.8rem;
+            font-weight: normal;
+            opacity: 0.9;
+            margin-bottom: 30px;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
+            animation: pulse 2s ease-in-out infinite alternate;
+        }
+        #copyright {
+            position: absolute;
+            bottom: 30px;
+            font-size: 1.2rem;
+            opacity: 0.7;
+            font-style: italic;
+        }
+        #start-button {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            background: linear-gradient(to right, #9370DB, #40E0D0);
+            border: none;
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(147, 112, 219, 0.7);
+            transition: all 0.3s ease;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        #start-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(147, 112, 219, 0.9);
+        }
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite alternate;
+        }
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0) rotateX(5deg);
+            }
+            50% {
+                transform: translateY(-20px) rotateX(5deg);
+            }
+        }
+        @keyframes pulse {
+            0% {
+                opacity: 0.7;
+                transform: scale(0.98);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1.02);
+            }
+        }
+        @keyframes glow {
+            0% {
+                box-shadow: 0 0 15px rgba(147, 112, 219, 0.7);
+            }
+            100% {
+                box-shadow: 0 0 25px rgba(64, 224, 208, 0.7);
+            }
+        }
+        @keyframes twinkle {
+            0% {
+                opacity: 0.3;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
+        @media (max-width: 768px) {
+            #title {
+                font-size: 3rem;
+            }
+            #subtitle {
+                font-size: 1.2rem;
+            }
+            #copyright {
+                font-size: 1rem;
+                bottom: 20px;
+            }
+            #start-button {
+                padding: 12px 30px;
+                font-size: 1.2rem;
+            }
+        }
+
+        /* 新增控制界面 */
+        #controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+            z-index: 5;
+            color: white;
+            display: none;
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .control-group input, .control-group select {
+            width: 100%;
+            padding: 5px;
+            border-radius: 5px;
+            border: none;
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        #stats {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+            z-index: 5;
+            color: white;
+            display: none;
+        }
+        
+        #toggle-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: rgba(147, 112, 219, 0.7);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 6;
+            display: none;
+        }
+        
+        #sound-indicator {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background-color: rgba(147, 112, 219, 0.7);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 6;
+            display: none;
+        }
+    </style>
+</head>
+<div id="splash-screen">
+    <img src="logo.png" alt="游戏LOGO" id="splash-logo">
+</div>
+
+<style>
+    #splash-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: var(--cyber-black);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        opacity: 1;
+        transition: opacity 1s ease-out;
+    }
+    
+    #splash-logo {
+        max-width: 80%;
+        max-height: 60%;
+        opacity: 0;
+        transform: scale(0.9);
+        animation: logoFadeIn 1.5s ease-out forwards, logoPulse 0.5s ease-in-out 1.5s;
+    }
+    
+    @keyframes logoFadeIn {
+        0% { opacity: 0; transform: scale(0.9); }
+        50% { opacity: 1; transform: scale(1.05); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+    
+    @keyframes logoPulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+    
+    .splash-fade {
+        opacity: 0 !important;
+    }
+</style>
+
+<script>
+    window.addEventListener('load', function() {
+        const splashScreen = document.getElementById('splash-screen');
+        const startScreen = document.getElementById('start-screen');
+        
+        startScreen.style.display = 'none';
+        
+        setTimeout(function() {
+            splashScreen.classList.add('splash-fade');
+            
+            setTimeout(function() {
+                splashScreen.style.display = 'none';
+                startScreen.style.display = 'flex';
+                
+                startScreen.style.opacity = '0';
+                startScreen.style.transform = 'translateY(20px)';
+                startScreen.style.transition = 'opacity 0.8s ease-out, transform 0.8s ease-out';
+                
+                setTimeout(function() {
+                    startScreen.style.opacity = '1';
+                    startScreen.style.transform = 'translateY(0)';
+                }, 50);
+            }, 1000);
+        }, 2500); // logo显示时间（2.5秒）
+    });
+</script>
+<body>
+    <canvas id="stars"></canvas>
+    <div id="launcher">
+        <svg viewBox="0 0 120 180" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="launcherGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#333" />
+                    <stop offset="50%" stop-color="#555" />
+                    <stop offset="100%" stop-color="#222" />
+                </linearGradient>
+                <linearGradient id="standGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#444" />
+                    <stop offset="100%" stop-color="#666" />
+                </linearGradient>
+            </defs>
+            <rect x="10" y="150" width="100" height="20" rx="5" fill="url(#standGradient)" />
+            <path d="M60,20 L70,150 L50,150 Z" fill="url(#launcherGradient)" />
+            <rect x="55" y="10" width="10" height="10" rx="2" fill="#777" />
+            <line x1="60" y1="30" x2="60" y2="140" stroke="#999" stroke-width="2" stroke-dasharray="5,3" />
+            <circle cx="60" cy="40" r="3" fill="#FFD700" />
+            <circle cx="60" cy="60" r="3" fill="#FF6347" />
+            <circle cx="60" cy="80" r="3" fill="#40E0D0" />
+        </svg>
+    </div>
+    <div id="start-screen">
+        <div id="title-container">
+            <h1 id="title">烟花模拟器3.0</h1>
+        </div>
+        <h2 id="subtitle">点击开始，疯狂发射</h2>
+        <button id="start-button">开始游戏</button>
+        <div id="copyright">©️2025 B站团长MC -- 版权所有，盗版必究</div>
+    </div>
+    <canvas id="fireworks"></canvas>
+    
+    <button id="toggle-controls">⚙️</button>
+    <button id="sound-indicator">🔊</button>
+    <div id="controls">
+        <div class="control-group">
+            <label for="firework-shape">烟花形状</label>
+            <select id="firework-shape">
+                <option value="random">随机</option>
+                <option value="circle">圆形</option>
+                <option value="heart">心形</option>
+                <option value="star">星形</option>
+                <option value="spiral">螺旋形</option>
+                <option value="ring">环形</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <label for="firework-size">烟花大小</label>
+            <input type="range" id="firework-size" min="0.5" max="3" step="0.1" value="1.5">
+        </div>
+        <div class="control-group">
+            <label for="firework-speed">发射速度</label>
+            <input type="range" id="firework-speed" min="50" max="200" step="10" value="100">
+        </div>
+        <div class="control-group">
+            <label for="explosion-chance">二次爆炸概率</label>
+            <input type="range" id="explosion-chance" min="0" max="30" step="5" value="10">
+        </div>
+        <div class="control-group">
+            <label for="bg-mode">背景模式</label>
+            <select id="bg-mode">
+                <option value="night">夜空</option>
+                <option value="dawn">黎明</option>
+                <option value="sunset">日落</option>
+            </select>
+        </div>
+    </div>
+    <div id="stats">
+        <div>已发射: <span id="firework-count">0</span></div>
+        <div>最大连击: <span id="max-combo">0</span></div>
+        <div>当前连击: <span id="current-combo">0</span></div>
+    </div>
+
+    <!-- 音效元素（音频文件缺失，静默处理） -->
+    <audio id="launch-sound" preload="auto"></audio>
+    <audio id="explode-sound" preload="auto"></audio>
+    <audio id="secondary-sound" preload="auto"></audio>
+    <audio id="bg-music" loop preload="auto"></audio>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            function createBackgroundStars() {
+                const count = 50;
+                for (let i = 0; i < count; i++) {
+                    const star = document.createElement('div');
+                    star.className = 'star';
+                    
+                    const size = Math.random() * 3 + 1;
+                    star.style.width = `${size}px`;
+                    star.style.height = `${size}px`;
+                    
+                    star.style.left = `${Math.random() * 100}%`;
+                    star.style.top = `${Math.random() * 100}%`;
+                    
+                    star.style.animationDelay = `${Math.random() * 5}s`;
+                    
+                    document.getElementById('start-screen').appendChild(star);
+                }
+            }
+            
+            createBackgroundStars();
+
+            const starsCanvas = document.getElementById('stars');
+            const starsCtx = starsCanvas.getContext('2d');
+            
+            const canvas = document.getElementById('fireworks');
+            const ctx = canvas.getContext('2d');
+            const startScreen = document.getElementById('start-screen');
+            const startButton = document.getElementById('start-button');
+            const launcher = document.getElementById('launcher');
+            
+            const launchSound = document.getElementById('launch-sound');
+            const explodeSound = document.getElementById('explode-sound');
+            const secondarySound = document.getElementById('secondary-sound');
+            const bgMusic = document.getElementById('bg-music');
+            const soundIndicator = document.getElementById('sound-indicator');
+            
+            const toggleControls = document.getElementById('toggle-controls');
+            const controlsPanel = document.getElementById('controls');
+            const fireworkShapeSelect = document.getElementById('firework-shape');
+            const fireworkSizeSlider = document.getElementById('firework-size');
+            const fireworkSpeedSlider = document.getElementById('firework-speed');
+            const explosionChanceSlider = document.getElementById('explosion-chance');
+            const bgModeSelect = document.getElementById('bg-mode');
+            
+            const statsPanel = document.getElementById('stats');
+            const fireworkCountElement = document.getElementById('firework-count');
+            const maxComboElement = document.getElementById('max-combo');
+            const currentComboElement = document.getElementById('current-combo');
+            
+            let fireworkCount = 0;
+            let currentCombo = 0;
+            let maxCombo = 0;
+            let lastFireworkTime = 0;
+            const COMBO_TIMEOUT = 2000; // 秒内连续发射
+            
+            let soundEnabled = true;
+            
+            starsCanvas.width = window.innerWidth;
+            starsCanvas.height = window.innerHeight;
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            window.addEventListener('resize', () => {
+                starsCanvas.width = window.innerWidth;
+                starsCanvas.height = window.innerHeight;
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                createStars();
+            });
+            
+            function createStars(mode = 'night') {
+                let bgColor;
+                switch(mode) {
+                    case 'dawn':
+                        bgColor = '#1a2a4a';
+                        break;
+                    case 'sunset':
+                        bgColor = '#3a1c71';
+                        break;
+                    default: // night
+                        bgColor = '#000';
+                }
+                
+                starsCtx.fillStyle = bgColor;
+                starsCtx.fillRect(0, 0, starsCanvas.width, starsCanvas.height);
+                
+                let galaxyColors;
+                switch(mode) {
+                    case 'dawn':
+                        galaxyColors = ['rgba(100, 150, 200, 0.3)', 'rgba(150, 200, 250, 0.6)', 'rgba(100, 150, 200, 0.3)'];
+                        break;
+                    case 'sunset':
+                        galaxyColors = ['rgba(150, 50, 100, 0.3)', 'rgba(200, 100, 150, 0.6)', 'rgba(150, 50, 100, 0.3)'];
+                        break;
+                    default: // night
+                        galaxyColors = ['rgba(70, 30, 120, 0.3)', 'rgba(100, 60, 180, 0.6)', 'rgba(70, 30, 120, 0.3)'];
+                }
+                
+                const galaxyWidth = starsCanvas.width * 0.9;
+                const galaxyHeight = starsCanvas.height * 0.2;
+                const galaxyX = (starsCanvas.width - galaxyWidth) / 2;
+                const galaxyY = starsCanvas.height * 0.4;
+                
+                const galaxyGradient = starsCtx.createLinearGradient(0, galaxyY, 0, galaxyY + galaxyHeight);
+                galaxyGradient.addColorStop(0, galaxyColors[0]);
+                galaxyGradient.addColorStop(0.5, galaxyColors[1]);
+                galaxyGradient.addColorStop(1, galaxyColors[2]);
+                
+                starsCtx.fillStyle = galaxyGradient;
+                starsCtx.globalCompositeOperation = 'lighter';
+                starsCtx.fillRect(galaxyX, galaxyY, galaxyWidth, galaxyHeight);
+                starsCtx.globalCompositeOperation = 'source-over';
+                
+                starsCtx.fillStyle = '#FFF';
+                
+                for (let i = 0; i < 1000; i++) {
+                    const x = Math.random() * starsCanvas.width;
+                    const y = Math.random() * starsCanvas.height;
+                    const radius = Math.random() * 0.8 + 0.2;
+                    
+                    if (y > galaxyY - 50 && y < galaxyY + galaxyHeight + 50 && Math.random() > 0.3) {
+                        continue;
+                    }
+                    
+                    starsCtx.beginPath();
+                    starsCtx.arc(x, y, radius, 0, Math.PI * 2);
+                    starsCtx.fill();
+                }
+                
+                for (let i = 0; i < 300; i++) {
+                    const x = Math.random() * starsCanvas.width;
+                    const y = Math.random() * starsCanvas.height;
+                    const radius = Math.random() * 1.2 + 0.5;
+                    
+                    starsCtx.beginPath();
+                    starsCtx.arc(x, y, radius, 0, Math.PI * 2);
+                    starsCtx.fill();
+                }
+                
+                for (let i = 0; i < 50; i++) {
+                    const x = Math.random() * starsCanvas.width;
+                    const y = Math.random() * starsCanvas.height;
+                    const radius = Math.random() * 1.8 + 1;
+                    
+                    starsCtx.beginPath();
+                    starsCtx.arc(x, y, radius, 0, Math.PI * 2);
+                    starsCtx.fill();
+                    
+                    const glow = starsCtx.createRadialGradient(x, y, radius, x, y, radius * 3);
+                    glow.addColorStop(0, 'rgba(255, 255, 255, 0.8)');
+                    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    
+                    starsCtx.fillStyle = glow;
+                    starsCtx.fillRect(x - radius * 3, y - radius * 3, radius * 6, radius * 6);
+                    starsCtx.fillStyle = '#FFF';
+                }
+                
+                for (let i = 0; i < 600; i++) {
+                    const x = galaxyX + Math.random() * galaxyWidth;
+                    const y = galaxyY + Math.random() * galaxyHeight;
+                    const radius = Math.random() * 1.2;
+                    
+                    starsCtx.beginPath();
+                    starsCtx.arc(x, y, radius, 0, Math.PI * 2);
+                    starsCtx.fill();
+                }
+                
+                starsCtx.font = 'italic 20px Arial';
+                starsCtx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                starsCtx.fillText('B站团长MC', starsCanvas.width - 80, starsCanvas.height - 30);
+            }
+            
+            createStars();
+            
+            startButton.addEventListener('click', () => {
+                startScreen.style.opacity = '0';
+                startScreen.style.transform = 'scale(1.5)';
+                
+                launcher.style.display = 'block';
+                toggleControls.style.display = 'block';
+                soundIndicator.style.display = 'block';
+                statsPanel.style.display = 'block';
+                
+                playSound(bgMusic);
+                
+                setTimeout(() => {
+                    startScreen.style.display = 'none';
+                    initFireworks();
+                }, 1500);
+            });
+            
+            toggleControls.addEventListener('click', () => {
+                controlsPanel.style.display = controlsPanel.style.display === 'block' ? 'none' : 'block';
+            });
+            
+            soundIndicator.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                soundIndicator.textContent = soundEnabled ? '🔊' : '🔇';
+                
+                if (!soundEnabled) {
+                    launchSound.pause();
+                    explodeSound.pause();
+                    secondarySound.pause();
+                    bgMusic.pause();
+                } else {
+                    playSound(bgMusic);
+                }
+            });
+            
+            bgModeSelect.addEventListener('change', () => {
+                createStars(bgModeSelect.value);
+            });
+            
+            function playSound(audioElement) {
+                if (!soundEnabled) return;
+                
+                audioElement.currentTime = 0;
+                try {
+                    audioElement.play().catch(e => console.log("Audio play prevented:", e));
+                } catch (e) {
+                    console.log("Error playing audio:", e);
+                }
+            }
+            
+            function updateStats() {
+                fireworkCountElement.textContent = fireworkCount;
+                maxComboElement.textContent = maxCombo;
+                currentComboElement.textContent = currentCombo;
+            }
+            
+            function initFireworks() {
+                class Particle {
+                    constructor(x, y, color, shape, sizeMultiplier = 1, isSecondary = false) {
+                        this.x = x;
+                        this.y = y;
+                        this.color = color;
+                        this.shape = shape;
+                        this.radius = (Math.random() * 2 + 1) * sizeMultiplier;
+                        this.velocity = {
+                            x: (Math.random() - 0.5) * (isSecondary ? 4 : 8),
+                            y: (Math.random() - 0.5) * (isSecondary ? 4 : 8)
+                        };
+                        this.alpha = 1;
+                        this.decay = Math.random() * 0.015 + 0.01;
+                        this.rotation = Math.random() * Math.PI * 2;
+                        this.rotationSpeed = (Math.random() - 0.5) * 0.1;
+                        this.isSecondary = isSecondary;
+                        this.canExplode = !isSecondary && Math.random() < (explosionChanceSlider.value / 100);
+                        this.lifetime = 0;
+                    }
+                    
+                    draw() {
+                        ctx.save();
+                        ctx.globalAlpha = this.alpha;
+                        ctx.fillStyle = this.color;
+                        ctx.translate(this.x, this.y);
+                        ctx.rotate(this.rotation);
+                        
+                        switch(this.shape) {
+                            case 'circle':
+                                ctx.beginPath();
+                                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                                ctx.closePath();
+                                ctx.fill();
+                                break;
+                                
+                            case 'heart':
+                                this.drawHeart();
+                                break;
+                                
+                            case 'star':
+                                this.drawStar();
+                                break;
+                                
+                            case 'spiral':
+                                this.drawSpiral();
+                                break;
+                                
+                            case 'ring':
+                                ctx.beginPath();
+                                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                                ctx.lineWidth = 2;
+                                ctx.strokeStyle = this.color;
+                                ctx.stroke();
+                                break;
+                        }
+                        
+                        ctx.restore();
+                    }
+                    
+                    drawHeart() {
+                        const curve = this.radius * 0.9;
+                        ctx.beginPath();
+                        ctx.moveTo(0, this.radius);
+                        ctx.bezierCurveTo(
+                            -this.radius, curve,
+                            -this.radius, -curve,
+                            0, -this.radius * 1.5
+                        );
+                        ctx.bezierCurveTo(
+                            this.radius, -curve,
+                            this.radius, curve,
+                            0, this.radius
+                        );
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    
+                    drawStar() {
+                        const spikes = 5;
+                        const outerRadius = this.radius;
+                        const innerRadius = outerRadius * 0.5;
+                        let rot = Math.PI / 2 * 3;
+                        let x = 0;
+                        let y = 0;
+                        const step = Math.PI / spikes;
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(0, -outerRadius);
+                        
+                        for (let i = 0; i < spikes; i++) {
+                            x = Math.cos(rot) * outerRadius;
+                            y = Math.sin(rot) * outerRadius;
+                            ctx.lineTo(x, y);
+                            rot += step;
+                            
+                            x = Math.cos(rot) * innerRadius;
+                            y = Math.sin(rot) * innerRadius;
+                            ctx.lineTo(x, y);
+                            rot += step;
+                        }
+                        
+                        ctx.lineTo(0, -outerRadius);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    
+                    drawSpiral() {
+                        ctx.beginPath();
+                        const turns = 3;
+                        const segments = 50;
+                        for (let i = 0; i <= segments; i++) {
+                            const progress = i / segments;
+                            const angle = progress * Math.PI * 2 * turns;
+                            const spiralRadius = progress * this.radius;
+                            const x = Math.cos(angle) * spiralRadius;
+                            const y = Math.sin(angle) * spiralRadius;
+                            
+                            if (i === 0) {
+                                ctx.moveTo(x, y);
+                            } else {
+                                ctx.lineTo(x, y);
+                            }
+                        }
+                        ctx.strokeStyle = this.color;
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+                    }
+                    
+                    update() {
+                        this.velocity.y += 0.05; // 重力
+                        this.x += this.velocity.x;
+                        this.y += this.velocity.y;
+                        this.alpha -= this.decay;
+                        this.rotation += this.rotationSpeed;
+                        this.lifetime++;
+                        
+                        this.draw();
+                        return this.alpha > 0;
+                    }
+                    
+                    shouldExplode() {
+                        return this.canExplode && this.lifetime > 20 && Math.random() < 0.005;
+                    }
+                    
+                    explode() {
+                        const particles = [];
+                        const secondaryCount = 5 + Math.floor(Math.random() * 10);
+                        
+                        for (let i = 0; i < secondaryCount; i++) {
+                            particles.push(new Particle(
+                                this.x, 
+                                this.y, 
+                                this.color, 
+                                this.shape,
+                                this.radius * 0.7,
+                                true
+                            ));
+                        }
+                        
+                        playSound(secondarySound);
+                        
+                        const flash = ctx.createRadialGradient(
+                            this.x, this.y, 0, 
+                            this.x, this.y, 15
+                        );
+                        flash.addColorStop(0, 'white');
+                        flash.addColorStop(1, 'rgba(255,255,255,0)');
+                        
+                        ctx.fillStyle = flash;
+                        ctx.beginPath();
+                        ctx.arc(this.x, this.y, 15, 0, Math.PI * 2);
+                        ctx.closePath();
+                        ctx.fill();
+                        
+                        return particles;
+                    }
+                }
+                
+                class Firework {
+                    constructor(x, y, targetX, targetY, color, shape) {
+                        this.x = x;
+                        this.y = y;
+                        this.targetX = targetX;
+                        this.targetY = targetY;
+                        this.color = color;
+                        this.shape = shape;
+                        const speedFactor = 200 - fireworkSpeedSlider.value;
+                        this.velocity = {
+                            x: (targetX - x) / speedFactor,
+                            y: (targetY - y) / speedFactor
+                        };
+                        this.particles = [];
+                        this.trail = [];
+                        this.size = 3;
+                        this.exploded = false;
+                        this.sizeMultiplier = parseFloat(fireworkSizeSlider.value);
+                        this.launchTime = Date.now();
+                    }
+                    
+                    draw() {
+                        if (!this.exploded) {
+                            this.trail.push({x: this.x, y: this.y});
+                            if (this.trail.length > 10) {
+                                this.trail.shift();
+                            }
+                            
+                            ctx.fillStyle = this.color;
+                            ctx.beginPath();
+                            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                            ctx.closePath();
+                            ctx.fill();
+                            
+                            for (let i = 0; i < this.trail.length; i++) {
+                                const pos = this.trail[i];
+                                const alpha = i / this.trail.length;
+                                ctx.save();
+                                ctx.globalAlpha = alpha;
+                                ctx.fillStyle = this.color;
+                                ctx.beginPath();
+                                ctx.arc(pos.x, pos.y, this.size * alpha, 0, Math.PI * 2);
+                                ctx.closePath();
+                                ctx.fill();
+                                ctx.restore();
+                            }
+                            
+                            if (Date.now() - this.launchTime < 300) {
+                                const flash = ctx.createRadialGradient(
+                                    this.x, this.y, 0, 
+                                    this.x, this.y, 15
+                                );
+                                flash.addColorStop(0, this.color);
+                                flash.addColorStop(1, 'rgba(255,255,255,0)');
+                                
+                                ctx.fillStyle = flash;
+                                ctx.beginPath();
+                                ctx.arc(this.x, this.y, 15, 0, Math.PI * 2);
+                                ctx.closePath();
+                                ctx.fill();
+                            }
+                        }
+                    }
+                    
+                    update() {
+                        if (!this.exploded) {
+                            this.x += this.velocity.x;
+                            this.y += this.velocity.y;
+                            
+                            const distance = Math.hypot(this.targetX - this.x, this.targetY - this.y);
+                            if (distance < 5) {
+                                this.explode();
+                            }
+                            
+                            this.draw();
+                        }
+                        
+                        for (let i = this.particles.length - 1; i >= 0; i--) {
+                            const particle = this.particles[i];
+                            
+                            if (!particle.update()) {
+                                this.particles.splice(i, 1);
+                            } else if (particle.shouldExplode()) {
+                                const newParticles = particle.explode();
+                                this.particles.splice(i, 1);
+                                this.particles.push(...newParticles);
+                            }
+                        }
+                        
+                        return this.particles.length > 0 || !this.exploded;
+                    }
+                    
+                    explode() {
+                        this.exploded = true;
+                        const particleCount = this.shape === 'spiral' ? 50 : 100;
+                        
+                        for (let i = 0; i < particleCount; i++) {
+                            this.particles.push(new Particle(
+                                this.x, 
+                                this.y, 
+                                this.color, 
+                                this.shape,
+                                this.sizeMultiplier
+                            ));
+                        }
+                        
+                        if (this.shape === 'ring') {
+                            for (let i = 0; i < 20; i++) {
+                                this.particles.push(new Particle(
+                                    this.x, 
+                                    this.y, 
+                                    this.color, 
+                                    'circle',
+                                    this.sizeMultiplier * 0.5
+                                ));
+                            }
+                        }
+                        
+                        const flash = ctx.createRadialGradient(
+                            this.x, this.y, 0, 
+                            this.x, this.y, 30
+                        );
+                        flash.addColorStop(0, 'white');
+                        flash.addColorStop(1, 'rgba(255,255,255,0)');
+                        
+                        ctx.fillStyle = flash;
+                        ctx.beginPath();
+                        ctx.arc(this.x, this.y, 30, 0, Math.PI * 2);
+                        ctx.closePath();
+                        ctx.fill();
+                        
+                        playSound(explodeSound);
+                    }
+                }
+                
+                // 烟花颜色数组（14种颜色）
+                const colors = [
+                    '#FFB6C1', // 浅粉色
+                    '#FFD700', // 金色
+                    '#C0C0C0', // 银色
+                    '#B0E0E6', // 粉蓝色
+                    '#FF69B4', // 热粉色
+                    '#FFA500', // 橙色
+                    '#7FFFD4', // 碧绿色
+                    '#9370DB', // 中紫色
+                    '#FF6347', // 番茄色
+                    '#40E0D0', // 绿松石色
+                    '#DA70D6', // 兰花紫
+                    '#FF8C00', // 深橙色
+                    '#00FA9A', // 中春绿色
+                    '#BA55D3'  // 中兰花紫
+                ];
+                
+                // 烟花形状数组
+                const shapes = ['circle', 'heart', 'star', 'spiral', 'ring'];
+                
+                let fireworks = [];
+                
+                function calculateAngle(targetX, targetY) {
+                    const centerX = window.innerWidth / 2;
+                    const centerY = window.innerHeight;
+                    const dx = targetX - centerX;
+                    const dy = targetY - centerY;
+                    return Math.atan2(dx, -dy) * (180 / Math.PI);
+                }
+                
+                let lastMouseX = window.innerWidth / 2;
+                let lastMouseY = window.innerHeight / 2;
+                
+                document.addEventListener('mousemove', (e) => {
+                    lastMouseX = e.clientX;
+                    lastMouseY = e.clientY;
+                    
+                    const angle = calculateAngle(e.clientX, e.clientY);
+                    launcher.style.transform = `translateX(-50%) rotate(${angle}deg)`;
+                });
+                
+                canvas.addEventListener('click', (e) => {
+                    const now = Date.now();
+                    if (now - lastFireworkTime < COMBO_TIMEOUT) {
+                        currentCombo++;
+                        maxCombo = Math.max(maxCombo, currentCombo);
+                    } else {
+                        currentCombo = 1;
+                    }
+                    lastFireworkTime = now;
+                    fireworkCount++;
+                    updateStats();
+                    
+                    let shape;
+                    if (fireworkShapeSelect.value === 'random') {
+                        shape = shapes[Math.floor(Math.random() * shapes.length)];
+                    } else {
+                        shape = fireworkShapeSelect.value;
+                    }
+                    
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    
+                    const startX = window.innerWidth / 2;
+                    const startY = window.innerHeight - 30;
+                    const targetX = e.clientX;
+                    const targetY = e.clientY;
+                    
+                    const angle = calculateAngle(targetX, targetY);
+                    launcher.style.transform = `translateX(-50%) rotate(${angle}deg) translateY(10px)`;
+                    
+                    const firework = new Firework(startX, startY, targetX, targetY, color, shape);
+                    fireworks.push(firework);
+                    
+                    playSound(launchSound);
+                    
+                    setTimeout(() => {
+                        launcher.style.transform = `translateX(-50%) rotate(${angle}deg)`;
+                    }, 200);
+                });
+                
+                function animate() {
+                    requestAnimationFrame(animate);
+                    
+                    // 半透明黑色背景，形成拖尾效果
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    for (let i = fireworks.length - 1; i >= 0; i--) {
+                        if (!fireworks[i].update()) {
+                            fireworks.splice(i, 1);
+                        }
+                    }
+                    
+                    if (Date.now() - lastFireworkTime > COMBO_TIMEOUT && currentCombo > 0) {
+                        currentCombo = 0;
+                        updateStats();
+                    }
+                }
+                
+                animate();
+                
+                function autoFire() {
+                    if (Math.random() < 0.05) {
+                        const color = colors[Math.floor(Math.random() * colors.length)];
+                        
+                        let shape;
+                        if (fireworkShapeSelect.value === 'random') {
+                            shape = shapes[Math.floor(Math.random() * shapes.length)];
+                        } else {
+                            shape = fireworkShapeSelect.value;
+                        }
+                        
+                        const x = Math.random() * canvas.width;
+                        const y = Math.random() * canvas.height / 2;
+                        const startX = canvas.width / 2;
+                        const startY = canvas.height - 30;
+                        
+                        const angle = calculateAngle(x, y);
+                        launcher.style.transform = `translateX(-50%) rotate(${angle}deg) translateY(10px)`;
+                        
+                        fireworks.push(new Firework(startX, startY, x, y, color, shape));
+                        
+                        playSound(launchSound);
+                        
+                        setTimeout(() => {
+                            launcher.style.transform = `translateX(-50%) rotate(${angle}deg)`;
+                        }, 200);
+                    }
+                    setTimeout(autoFire, 800);
+                }
+                
+                autoFire();
+            }
+        });
+    </script>
+</body>
+</html>

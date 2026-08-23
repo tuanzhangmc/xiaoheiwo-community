@@ -1,0 +1,93 @@
+{
+  "001.ctpark": {
+    "category": "fun",
+    "author": "墨核立方",
+    "note": "点击屏幕放烟花！粒子物理模拟，支持重力与色彩随机",
+    "uploadTime": 1784575169982,
+    "size": 5509,
+    "downloads": 0,
+    "originalName": "001.ctpark"
+  },
+  "002.ctpark": {
+    "category": "fun",
+    "author": "墨核立方",
+    "note": "小烟花 Pro：更多粒子效果与色彩模式",
+    "uploadTime": 1784575169983,
+    "size": 6746,
+    "downloads": 0,
+    "originalName": "002.ctpark"
+  },
+  "chat-screenshot.ctpark": {
+    "category": "tools",
+    "author": "墨核立方",
+    "note": "一键截取当前聊天记录为图片，方便分享",
+    "uploadTime": 1784575169986,
+    "size": 10424,
+    "downloads": 0,
+    "originalName": "chat-screenshot.ctpark"
+  },
+  "floating-clock.ctpark": {
+    "category": "tools",
+    "author": "墨核立方",
+    "note": "悬浮小闹钟，随时查看时间，支持拖动与透明度调节",
+    "uploadTime": 1784575169988,
+    "size": 20623,
+    "downloads": 0,
+    "originalName": "floating-clock.ctpark"
+  },
+  "rock-paper-scissors.ctpark": {
+    "category": "fun",
+    "author": "墨核立方",
+    "note": "与好友在线玩石头剪刀布！",
+    "uploadTime": 1784912572984,
+    "size": 3278,
+    "downloads": 0,
+    "originalName": "rock-paper-scissors.ctpark"
+  },
+  "xiaohe-toolkit.ctpark": {
+    "category": "tools",
+    "author": "墨核立方",
+    "note": "小黑工具箱：汇聚常用快捷小工具",
+    "uploadTime": 1785062999984,
+    "size": 18403,
+    "downloads": 0,
+    "originalName": "xiaohe-toolkit.ctpark"
+  },
+  "pixel-art-board.mlpack": {
+    "category": "fun",
+    "author": "墨核立方",
+    "note": "像素画板：和朋友一起创作像素画",
+    "uploadTime": 1784575190434,
+    "size": 4235,
+    "downloads": 0,
+    "originalName": "pixel-art-board.mlpack"
+  },
+  "mc-world.mlpack": {
+    "category": "fun",
+    "author": "墨核立方",
+    "note": "我的世界：迷你方块世界小游戏",
+    "uploadTime": 1785674029480,
+    "size": 151441,
+    "downloads": 0,
+    "originalName": "mc-world.mlpack"
+  },
+  "bilibili-client.mlpack": {
+    "category": "media",
+    "author": "墨核立方",
+    "note": "B站客户端：在聊天室内观看 B 站视频",
+    "uploadTime": 1785916142300,
+    "size": 101121,
+    "downloads": 1,
+    "originalName": "bilibili-client.mlpack"
+  },
+  "cyberpunk-neon.ctpark": {
+    "type": "plugin",
+    "category": "theme",
+    "author": "墨核立方",
+    "note": "赛博朋克霓虹主题：霓虹紫青配色，网格都市质感，锁定深色模式，贯穿所有界面。安装后需在插件中心手动开启",
+    "uploadTime": 1786958400000,
+    "size": 11042,
+    "downloads": 1,
+    "originalName": "cyberpunk-neon.ctpark"
+  }
+}

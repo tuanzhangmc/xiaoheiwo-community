@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ImageGrid Demo</title>
+<link rel="stylesheet" href="css/image-grid.css">
+<style>
+  body { max-width: 480px; margin: 0 auto; padding: 16px; font-family: system-ui, sans-serif; background: #f5f5f5; }
+  h2 { font-size: 15px; margin: 24px 0 8px; color: #333; }
+  .card { background: #fff; border-radius: 8px; padding: 12px; }
+</style>
+</head>
+<body>
+<h2>1 张（大图模式）</h2>
+<div class="card" id="g1"></div>
+<h2>2 张（2 列）</h2>
+<div class="card" id="g2"></div>
+<h2>4 张（2 列）</h2>
+<div class="card" id="g4"></div>
+<h2>5 张（3 列）</h2>
+<div class="card" id="g5"></div>
+<h2>9 张（3 列）</h2>
+<div class="card" id="g9"></div>
+<script src="js/image-grid.js"></script>
+<script>
+  var base = 'assets/images/';
+  var urls = [base+'avatar1.jpg', base+'avatar2.jpg', base+'avatar3.png', base+'avatar4.png', base+'ku.gif', base+'system.png', base+'system2.png', base+'2ca30422666e3a238423967837d29d54.jpg', base+'6a18ae605c9124d380a2fa1c4960e42c.jpg'];
+  ['g1','g2','g4','g5','g9'].forEach(function (id) {
+    var n = parseInt(id.slice(1), 10);
+    document.getElementById(id).innerHTML = ImageGrid.render(urls.slice(0, n));
+  });
+  ImageGrid.bind(document);
+</script>
+</body>
+</html>

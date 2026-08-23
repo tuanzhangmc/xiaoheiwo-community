@@ -1,0 +1,22 @@
+# 罗小黑聊天室 .htaccess 配置文件
+# 用于 Apache 服务器的目录级配置
+
+# 超简化版配置，仅包含最基本的指令
+
+# 设置目录索引文件
+DirectoryIndex index.html
+
+# 禁用目录浏览
+Options -Indexes
+
+# 设置字符集
+AddDefaultCharset UTF-8
+
+# HTML 文件不缓存（确保 JS/CSS 版本号更新后浏览器加载最新 HTML）
+<IfModule mod_headers.c>
+    <FilesMatch "\.html$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Pragma "no-cache"
+        Header set Expires "0"
+    </FilesMatch>
+</IfModule>

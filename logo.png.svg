@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- 朱红印章渐变 -->
+    <linearGradient id="sealGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c23a2b"/>
+      <stop offset="60%" stop-color="#9c1e18"/>
+      <stop offset="100%" stop-color="#7d1110"/>
+    </linearGradient>
+    <!-- 墨黑文字 -->
+    <radialGradient id="inkGrad" cx="0.5" cy="0.3" r="0.8">
+      <stop offset="0%" stop-color="#2a1f17"/>
+      <stop offset="100%" stop-color="#0a0706"/>
+    </radialGradient>
+    <!-- 金边渐变 -->
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f0d79a"/>
+      <stop offset="40%" stop-color="#c99b4f"/>
+      <stop offset="70%" stop-color="#e6c072"/>
+      <stop offset="100%" stop-color="#a67a3a"/>
+    </linearGradient>
+    <!-- 宣纸底 -->
+    <radialGradient id="paperGrad" cx="0.5" cy="0.5" r="0.8">
+      <stop offset="0%" stop-color="#faf5e8"/>
+      <stop offset="100%" stop-color="#e8dcc0"/>
+    </radialGradient>
+    <!-- 残缺噪点滤镜 -->
+    <filter id="sealRough">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.5"/>
+    </filter>
+    <filter id="sealStamp">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" result="t"/>
+      <feColorMatrix in="t" type="matrix"
+        values="1 0 0 0 0.5
+                0 1 0 0 0.1
+                0 0 1 0 0.05
+                0 0 0 0.4 0" result="a"/>
+      <feComposite in="SourceGraphic" in2="a" operator="in" result="stamped"/>
+      <feBlend in="SourceGraphic" in2="stamped" mode="normal"/>
+    </filter>
+  </defs>
+
+  <!-- 宣纸背景 -->
+  <rect width="1024" height="1024" fill="#0a0706"/>
+
+  <!-- 外层金色大框（装饰性外廓，双八边卷云纹感） -->
+  <g transform="translate(512 512)">
+    <!-- 最外金边（八角形） -->
+    <polygon points="0,-420 297,-297 420,0 297,297 0,420 -297,297 -420,0 -297,-297"
+      fill="none" stroke="url(#goldGrad)" stroke-width="3" opacity="0.85"/>
+    <polygon points="0,-400 283,-283 400,0 283,283 0,400 -283,283 -400,0 -283,-283"
+      fill="none" stroke="url(#goldGrad)" stroke-width="1" opacity="0.45"/>
+
+    <!-- 四角卷云纹 -->
+    <g stroke="url(#goldGrad)" stroke-width="3" fill="none" opacity="0.9">
+      <!-- 左上卷云 -->
+      <path d="M -380,-380 q 40,-20 40,20 q -20,20 -40,20 q 20,-20 40,-20 q 0,-40 -40,-20z"/>
+      <path d="M -360,-360 q 20,-10 20,10 q -10,10 -20,10"/>
+      <!-- 右上卷云 -->
+      <path d="M 380,-380 q -40,-20 -40,20 q 20,20 40,20 q -20,-20 -40,-20 q 0,-40 40,-20z"/>
+      <path d="M 360,-360 q -20,-10 -20,10 q 10,10 20,10"/>
+      <!-- 左下卷云 -->
+      <path d="M -380,380 q 40,20 40,-20 q -20,-20 -40,-20 q 20,20 40,20 q 0,40 -40,20z"/>
+      <path d="M -360,360 q 20,10 20,-10 q -10,-10 -20,-10"/>
+      <!-- 右下卷云 -->
+      <path d="M 380,380 q -40,20 -40,-20 q 20,-20 40,-20 q -20,20 -40,20 q 0,40 40,20z"/>
+      <path d="M 360,360 q -20,10 -20,-10 q 10,-10 20,-10"/>
+    </g>
+
+    <!-- 印章主体：方形带内凹圆角 -->
+    <g transform="translate(0 -60)">
+      <!-- 印章外阴影 -->
+      <rect x="-300" y="-300" width="600" height="600" rx="10" ry="10"
+        fill="#000" opacity="0.5" transform="translate(12 16)"/>
+      <!-- 印章主体 -->
+      <rect x="-300" y="-300" width="600" height="600" rx="10" ry="10"
+        fill="url(#sealGrad)" stroke="url(#goldGrad)" stroke-width="4"/>
+      <!-- 内凹双框线 -->
+      <rect x="-278" y="-278" width="556" height="556" rx="5" ry="5"
+        fill="none" stroke="url(#goldGrad)" stroke-width="2" opacity="0.6"/>
+      <rect x="-266" y="-266" width="532" height="532" rx="4" ry="4"
+        fill="none" stroke="#faf5e8" stroke-width="1.5" opacity="0.25"/>
+
+      <!-- 四角残缺印泥斑（仿真实印章盖印不均匀） -->
+      <g fill="url(#sealGrad)" opacity="0.9">
+        <!-- 左上缺角 -->
+        <circle cx="-288" cy="-288" r="24"/>
+        <circle cx="-270" cy="-290" r="14"/>
+        <circle cx="-292" cy="-268" r="10"/>
+        <!-- 右上缺角 -->
+        <circle cx="288" cy="-288" r="22"/>
+        <circle cx="272" cy="-292" r="12"/>
+        <circle cx="294" cy="-272" r="11"/>
+        <!-- 左下缺角 -->
+        <circle cx="-288" cy="288" r="20"/>
+        <circle cx="-274" cy="292" r="13"/>
+        <circle cx="-292" cy="274" r="9"/>
+        <!-- 右下缺角 -->
+        <circle cx="288" cy="288" r="26"/>
+        <circle cx="270" cy="292" r="15"/>
+        <circle cx="292" cy="270" r="12"/>
+      </g>
+
+      <!-- 印面内部仿篆刻白文（阴刻）留白 -->
+      <g fill="none" stroke="#faf5e8" stroke-width="1" opacity="0.18" filter="url(#sealStamp)">
+        <!-- 田字格分界 -->
+        <line x1="0" y1="-260" x2="0" y2="260"/>
+        <line x1="-260" y1="0" x2="260" y2="0"/>
+      </g>
+
+      <!-- 主字：妖（篆体风格手写） -->
+      <!-- 妖 分三部分：女字旁+夭 -->
+      <g fill="#faf5e8" opacity="0.96" filter="url(#sealRough)"
+         font-family="'STKaiti', 'KaiTi', 'FangSong', serif" font-weight="700">
+        <!-- 女字旁 左半 -->
+        <text x="-110" y="50" font-size="260" text-anchor="middle">妖</text>
+      </g>
+
+      <!-- 右下小印章字："印" -->
+      <g transform="translate(190 200)">
+        <rect x="-36" y="-36" width="72" height="72" rx="3"
+          fill="#faf5e8" opacity="0.12" stroke="#faf5e8" stroke-width="1" opacity="0.3"/>
+        <text x="0" y="16" font-family="'STKaiti', 'KaiTi', serif" font-size="42" font-weight="700"
+          text-anchor="middle" fill="#faf5e8" opacity="0.9">印</text>
+      </g>
+    </g>
+
+    <!-- 妖灵社区 中文标题（篆隶体感） -->
+    <g transform="translate(0 380)">
+      <text x="0" y="0" text-anchor="middle"
+        font-family="'STXingkai', 'STKaiti', 'STFangsong', serif" font-weight="600"
+        font-size="120" letter-spacing="48" fill="url(#goldGrad)">
+        妖灵社区
+      </text>
+      <!-- 中文下方细装饰线 -->
+      <g stroke="url(#goldGrad)" stroke-width="1" fill="none" opacity="0.7">
+        <line x1="-360" y1="40" x2="360" y2="40"/>
+      </g>
+      <!-- 英文副标 -->
+      <text x="0" y="88" text-anchor="middle"
+        font-family="'STKaiti', 'FangSong', serif" font-weight="400"
+        font-size="34" letter-spacing="20" fill="#c99b4f" opacity="0.85">
+        YAO LING COMMUNITY
+      </text>
+    </g>
+  </g>
+</svg>

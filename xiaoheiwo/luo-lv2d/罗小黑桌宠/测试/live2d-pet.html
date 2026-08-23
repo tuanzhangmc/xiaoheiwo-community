@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>罗小黑桌宠</title>
+<style>
+    html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: transparent;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    #stage {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: grab;
+    }
+    #stage.dragging { cursor: grabbing; }
+    #bubble {
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        transform: translateX(-50%) scale(.85);
+        background: rgba(255, 255, 255, .95);
+        color: #333;
+        padding: 4px 13px;
+        border-radius: 13px;
+        font-size: 13px;
+        font-family: "Microsoft YaHei", system-ui, sans-serif;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .22s, transform .22s;
+        white-space: nowrap;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, .28);
+        z-index: 5;
+    }
+    #bubble.show { opacity: 1; transform: translateX(-50%) scale(1); }
+    #hint {
+        position: absolute;
+        bottom: 4px;
+        left: 10px;
+        right: 10px;
+        text-align: center;
+        font-size: 10px;
+        letter-spacing: .5px;
+        color: rgba(255, 255, 255, .5);
+        font-family: "Microsoft YaHei", system-ui, sans-serif;
+        pointer-events: none;
+        opacity: .8;
+        transition: opacity .3s;
+        z-index: 4;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+    }
+    #hint.hidden { opacity: 0; }
+</style>
+</head>
+<body>
+    <div id="stage"></div>
+    <div id="bubble"></div>
+    <div id="hint">按住拖动我 · 双击跳跃 · 单击互动 · 右键菜单</div>
+
+    <script>
+        // 环境判断：桌宠宿主（WebView2 内置服务器）用 /model /lib，浏览器网页预览用相对路径
+        var PET_HOST = !!(window.chrome && window.chrome.webview);
+        var LIB = PET_HOST ? '/lib/' : '../lib/';
+        // JS 错误上报（诊断用）
+        function rawPost(o) { try { if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(JSON.stringify(o)); } catch (e) {} }
+        window.addEventListener('error', function (ev) { rawPost({ type: 'jserr', msg: String(ev.message || ev.error || 'err') }); });
+        window.addEventListener('unhandledrejection', function (ev) { rawPost({ type: 'jserr', msg: 'REJ ' + String(ev.reason) }); });
+        document.addEventListener('error', function (ev) {
+            var t = ev.target;
+            if (t && t.tagName === 'SCRIPT') rawPost({ type: 'jserr', msg: 'SCRIPT FAIL ' + (t.src || '') });
+        }, true);
+        document.write('<script src="' + LIB + 'live2dcubismcore.min.js"><\/script>');
+        document.write('<script src="' + LIB + 'pixi.min.js"><\/script>');
+        document.write('<script src="' + LIB + 'pixi-live2d-display.min.js"><\/script>');
+    </script>
+    <script>
+        // 罗小黑桌宠核
+        var model = null;
+        var interactEnabled = true;      // 点击互动
+        var expressionsEnabled = true;   // 表情动画
+        var blinkTimer = null, expressionTimer = null;
+        var lastTapTime = 0, tapActionTimer = null;
+        var HEAD_LINES = ['喵~', '别摸头啦', '痒痒的~', '我的耳朵很敏感！'];
+        var BODY_LINES = ['嘿咻！', '干嘛戳我', '好痒呀', '再来一次？'];
+        var JUMP_LINES = ['起飞！', '蹦蹦跳跳！', '嘿咻咻！'];
+
+        // 异步渲染：动态帧率
+        // 降低后台资源
+        var __app = null;
+        var __lastActive = performance.now();
+        var __fpsTimer = null;
+        function __wakeUp() {
+            __lastActive = performance.now();
+            if (__app) {
+                if (__app.ticker.maxFPS !== 60) __app.ticker.maxFPS = 60;
+                try { if (PIXI.Ticker.shared.maxFPS !== 60) PIXI.Ticker.shared.maxFPS = 60; } catch (e) {}
+            }
+        }
+        function __fpsIdleCheck() {
+            if (__app && performance.now() - __lastActive > 3500) {
+                __app.ticker.maxFPS = 15;
+                try { PIXI.Ticker.shared.maxFPS = 15; } catch (e) {}
+            }
+        }
+
+        // 与宿程序通信
+        function post(obj) {
+            try {
+                if (window.chrome && window.chrome.webview) {
+                    window.chrome.webview.postMessage(JSON.stringify(obj));
+                }
+            } catch (e) {}
+        }
+
+        function randomOf(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+        function setParam(id, v) { try { model.internalModel.coreModel.setParameterValueById(id, v); } catch (e) {} }
+
+        function showBubble(t) {
+            __wakeUp();
+            var b = document.getElementById('bubble');
+            if (!b) return;
+            b.textContent = t;
+            b.classList.remove('show');
+            void b.offsetWidth;
+            b.classList.add('show');
+            clearTimeout(b._t);
+            b._t = setTimeout(function () { b.classList.remove('show'); }, 2200);
+        }
+
+        function doBlink() {
+            if (!expressionsEnabled || !model) return;
+            setParam('ParamEyeLOpen', 0);
+            setParam('ParamEyeROpen', 0);
+            setTimeout(function () { setParam('ParamEyeLOpen', 1); setParam('ParamEyeROpen', 1); }, 160);
+        }
+
+        function doSquint() {
+            __wakeUp();
+            setParam('ParamEyeLOpen', 0);
+            setParam('ParamEyeROpen', 0);
+            setParam('ParamEyeLSmile', 1);
+            setParam('ParamEyeRSmile', 1);
+            setTimeout(function () {
+                setParam('ParamEyeLOpen', 1);
+                setParam('ParamEyeROpen', 1);
+                setParam('ParamEyeLSmile', 0);
+                setParam('ParamEyeRSmile', 0);
+            }, 700);
+        }
+
+        function doJump() {
+            __wakeUp();
+            var c = 0;
+            var j = setInterval(function () {
+                c++;
+                if (c > 3) { clearInterval(j); setParam('Paramby3', 0); setParam('Paramby11', 0); return; }
+                setParam('Paramby3', -30);
+                setParam('Paramby11', c % 2 === 0 ? 30 : -30);
+                setTimeout(function () { setParam('Paramby3', 0); setParam('Paramby11', 0); }, 180);
+            }, 260);
+            showBubble(randomOf(JUMP_LINES));
+        }
+
+        function randomExpression() {
+            __wakeUp();
+            if (!expressionsEnabled || !model) return;
+            var r = Math.random();
+            if (r < 0.3) {
+                setParam('Paramkqbs', 1);
+                setTimeout(function () { setParam('Paramkqbs', 0); }, 800);
+                showBubble('嘿嘿~');
+            } else if (r < 0.6) {
+                // 白发形态：值 30 与模型 hair.exp3.json 定义一致（原代码用 1 太弱几乎看不见）
+                setParam('Paramkqbs2', 30);
+                setTimeout(function () { setParam('Paramkqbs2', 0); }, 2000);
+                showBubble('风息。。。');
+            } else {
+                setParam('ParamMouthOpenY', 1);
+                setParam('ParamEyeLOpen', 1);
+                setParam('ParamEyeROpen', 1);
+                setTimeout(function () { setParam('ParamMouthOpenY', 0); }, 600);
+            }
+        }
+
+        // 窗口拖动协议：按住模型拖动整个桌宠窗口
+        var downX = 0, downY = 0, pressMoved = false, isPressing = false;
+        var DRAG_THRESHOLD = 6;
+
+        async function start() {
+            try {
+                var el = document.getElementById('stage');
+                // 画布尺寸跟随
+                var app = new PIXI.Application({
+                    width: Math.max(1, el.clientWidth || 240),
+                    height: Math.max(1, el.clientHeight || 480),
+                    backgroundAlpha: 0,
+                    antialias: true,
+                    resolution: window.devicePixelRatio || 1,
+                    autoDensity: true
+                });
+                el.appendChild(app.view);
+
+                // 动态帧率
+                __app = app;
+                __fpsTimer = setInterval(__fpsIdleCheck, 1000);
+
+                model = await PIXI.live2d.Live2DModel.from((PET_HOST ? '/model/' : '../罗小黑/') + '罗小黑免费模型.model3.json');
+                app.stage.addChild(model);
+                model.anchor.set(0.5, 0.5);
+                // 自适布局
+                var ow = model.width, oh = model.height;
+
+                // 自适应布局：窗口多大画布就多大，模型等比缩放完整显示（留 6% 安全边距），
+                // 代原固定240x480+1.2
+                function layout() {
+                    var w = Math.max(1, el.clientWidth);
+                    var h = Math.max(1, el.clientHeight);
+                    app.renderer.resize(w, h);
+                    if (!model) return;
+                    var s = Math.min(w / ow, h / oh) * 0.94;
+                    model.scale.set(s);
+                    model.x = w * 0.5;   // 水平居中
+                    model.y = h * 0.52;  // 略偏下，头顶留白、脚部完整
+                }
+                if (window.ResizeObserver) new ResizeObserver(layout).observe(el);
+                window.addEventListener('resize', layout);
+                layout();
+
+                app.stage.interactive = true;
+                app.stage.hitArea = app.screen;
+
+                // 视线跟随：限制头部转向幅度，避免大角度转头时头部被身体/头发遮挡
+                // model.focus鼠标位置
+                // 面时极易遮挡
+                // 转向自然且不
+                function petFocus(cx, cy) {
+                    if (!model || !model.internalModel || !model.internalModel.focusController) return;
+                    var dx = (cx - model.x) / model.width;
+                    var dy = (cy - model.y) / model.height;
+                    var k = 1.15; // 小幅移动
+                    // 最大 ±0.45：头部约 ±13.5°、身体约 ±4.5°、歪头 ≤6°，转向幅度健康
+                    model.internalModel.focusController.targetX = Math.max(-0.45, Math.min(0.45, dx * k));
+                    model.internalModel.focusController.targetY = Math.max(-0.45, Math.min(0.45, dy * k));
+                }
+                function petFocusHome() { petFocus(model.x, model.y); }
+                app.stage.on('pointermove', function (ev) {
+                    __wakeUp();
+                    if (isPressing) return;
+                    petFocus(ev.data.global.x, ev.data.global.y);
+                });
+
+                // 按住模型拖动
+                app.stage.on('pointerdown', function (ev) {
+                    __wakeUp();
+                    var p = ev.data.global;
+                    var dx = p.x - model.x;
+                    var dy = p.y - model.y;
+                    if (Math.abs(dx) < model.width * 0.40 && Math.abs(dy) < model.height * 0.25) {
+                        isPressing = true;
+                        pressMoved = false;
+                        petFocusHome();
+                        var oe = ev.data.originalEvent || {};
+                        downX = oe.screenX || 0;
+                        downY = oe.screenY || 0;
+                        document.getElementById('stage').classList.add('dragging');
+                        post({ type: 'dragStart' });
+                    }
+                });
+
+                app.stage.on('pointermove', function (ev) {
+                    if (!isPressing) return;
+                    __wakeUp();
+                    var oe = ev.data.originalEvent || {};
+                    var ddx = (oe.screenX || 0) - downX;
+                    var ddy = (oe.screenY || 0) - downY;
+                    if (!pressMoved && Math.abs(ddx) + Math.abs(ddy) > DRAG_THRESHOLD) pressMoved = true;
+                    if (pressMoved) {
+                        post({ type: 'dragMove', dx: ddx, dy: ddy, scale: window.devicePixelRatio || 1 });
+                    }
+                });
+
+                function endPress() {
+                    if (!isPressing) return;
+                    __wakeUp();
+                    isPressing = false;
+                    document.getElementById('stage').classList.remove('dragging');
+                    petFocusHome();
+                    post({ type: 'dragEnd' });
+                }
+                app.stage.on('pointerup', endPress);
+                app.stage.on('pointerupoutside', endPress);
+
+                // 单击互动 / 双击跳跃
+                app.stage.on('pointertap', function (ev) {
+                    __wakeUp();
+                    if (pressMoved || !interactEnabled) return;
+                    var p = ev.data.global;
+                    var dx = p.x - model.x;
+                    var dy = p.y - model.y;
+                    if (Math.abs(dx) >= model.width * 0.40 || Math.abs(dy) >= model.height * 0.25) return;
+
+                    var now = Date.now();
+                    if (now - lastTapTime < 350) {
+                        lastTapTime = 0;
+                        if (tapActionTimer) { clearTimeout(tapActionTimer); tapActionTimer = null; }
+                        doJump();
+                        return;
+                    }
+                    lastTapTime = now;
+                    if (tapActionTimer) clearTimeout(tapActionTimer);
+                    tapActionTimer = setTimeout(function () {
+                        tapActionTimer = null;
+                        if (dy < -20) {
+                            doSquint();
+                            showBubble(randomOf(HEAD_LINES));
+                        } else {
+                            try { model.motion('TapBody'); } catch (e) {}
+                            showBubble(randomOf(BODY_LINES));
+                        }
+                    }, 320);
+                });
+
+                blinkTimer = setInterval(function () { if (Math.random() < 0.5) doBlink(); }, 2800);
+                expressionTimer = setInterval(randomExpression, 6000);
+
+                // 加载成功通知
+                post({ type: 'ready' });
+                console.log('Pet Live2D loaded');
+
+                // 鼠标移入
+                var hint = document.getElementById('hint');
+                setTimeout(function () { hint.classList.add('hidden'); }, 6000);
+                document.addEventListener('mousemove', function () {
+                    hint.classList.remove('hidden');
+                    clearTimeout(hint._t);
+                    hint._t = setTimeout(function () { hint.classList.add('hidden'); }, 4000);
+                });
+            } catch (err) {
+                console.error(err);
+                document.getElementById('stage').innerHTML = '<div style="color:#fff;font-size:13px;text-align:center;padding:20px;font-family:sans-serif;">模型加载失败：' + err.message + '</div>';
+                post({ type: 'error', msg: String(err && err.message || err) });
+            }
+        }
+
+        // 键盘快捷键
+        document.addEventListener('keydown', function (e) {
+            __wakeUp();
+            if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); if (model) doJump(); }
+            else if (e.key === '1') { if (model) { doSquint(); showBubble(randomOf(HEAD_LINES)); } }
+            else if (e.key === '2') { if (model) { try { model.motion('TapBody'); } catch (e2) {} showBubble(randomOf(BODY_LINES)); } }
+            else if (e.key === '3') { if (model) randomExpression(); }
+            else if (e.key === '4') { showBubble(randomOf(HEAD_LINES.concat(BODY_LINES, JUMP_LINES))); }
+            else if (e.key === 't' || e.key === 'T') { interactEnabled = !interactEnabled; showBubble(interactEnabled ? '点击互动已开启' : '点击互动已关闭'); }
+            else if (e.key === 'c' || e.key === 'C') { interactEnabled = !interactEnabled; showBubble(interactEnabled ? '点击互动已开启' : '点击互动已关闭'); }
+            else if (e.key === 'e' || e.key === 'E') { expressionsEnabled = !expressionsEnabled; showBubble(expressionsEnabled ? '表情动画已开启' : '表情动画已关闭'); }
+            else if (e.ctrlKey && (e.key === 'q' || e.key === 'Q')) { post({ type: 'exit' }); }
+            else if (e.key === 'Escape') { var _b = document.getElementById('bubble'); if (_b) _b.classList.remove('show'); }
+        });
+
+        // 右键菜单
+        document.addEventListener('contextmenu', function (e) {
+            e.preventDefault();
+            post({ type: 'menu' });
+        });
+
+        start();
+    </script>
+</body>
+</html>

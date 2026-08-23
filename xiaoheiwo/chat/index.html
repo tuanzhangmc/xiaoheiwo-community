@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="小黑窝聊天室">
+    <meta name="keywords" content="小黑窝,聊天室,实时聊天,WebSocket">
+    <meta name="author" content="小黑窝">
+    <meta name="theme-color" content="#4CAF50">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; connect-src 'self' wss: https:; frame-src 'self' https://player.bilibili.com; media-src 'self' data: https:;">
+    <link rel="icon" href="assets/icons/favicon.ico" type="image/x-icon">
+    <link rel="shortcut icon" href="assets/icons/favicon.ico" type="image/x-icon">
+    
+    <link rel="stylesheet" href="/assets/font-awesome/css/all.min.css">
+    
+    
+    <link rel="stylesheet" href="css/style.css?v=20260817i">
+    <link rel="stylesheet" href="css/responsive.css?v=20260817i">
+    <link rel="stylesheet" href="css/forum.css?v=20260809a">
+    <title>小黑窝聊天室</title>
+    
+</head>
+<body>
+<script>
+(function(){
+    // 图片地址统一转 https，http 直链图也能正常加载
+    function fixUrl(url) {
+        if (!url) return url;
+        url = url.replace(/^http:\/\//, 'https://');
+        if (url.startsWith('//')) url = 'https:' + url;
+        return url;
+    }
+    function fixImg(img) {
+        if (img._urlFixed) return;
+        img._urlFixed = true;
+        var src = img.getAttribute('src');
+        if (src && src.indexOf('http://') === 0) {
+            img.setAttribute('src', fixUrl(src));
+        }
+        if (!img.getAttribute('referrerpolicy')) {
+            img.setAttribute('referrerpolicy', 'no-referrer');
+        }
+    }
+    // 拦截 img.src 赋值，http 地址自动转 https
+    try {
+        var _srcSetter = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+        if (_srcSetter && _srcSetter.set) {
+            Object.defineProperty(HTMLImageElement.prototype, 'src', {
+                set: function(v) {
+                    if (typeof v === 'string' && v.indexOf('http://') === 0) {
+                        arguments[0] = fixUrl(v);
+                    }
+                    _srcSetter.set.apply(this, arguments);
+                },
+                get: _srcSetter.get,
+                configurable: true
+            });
+        }
+    } catch(e) {}
+    // 监听动态插入的图片并修复
+    var mo = new MutationObserver(function(mutations) {
+        mutations.forEach(function(m) {
+            var nodes = m.addedNodes;
+            for (var i = 0; i < nodes.length; i++) {
+                var n = nodes[i];
+                if (n.nodeType !== 1) continue;
+                if (n.tagName === 'IMG') fixImg(n);
+                if (n.querySelectorAll) {
+                    var imgs = n.querySelectorAll('img');
+                    for (var j = 0; j < imgs.length; j++) fixImg(imgs[j]);
+                }
+            }
+        });
+    });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    // 保存观察器引用，页面卸载时断开
+    window._chatHttpFixObserver = mo;
+    window.addEventListener('pagehide', function() {
+        if (window._chatHttpFixObserver) {
+            window._chatHttpFixObserver.disconnect();
+            window._chatHttpFixObserver = null;
+        }
+    });
+    // 页面加载后立即修复已有图片
+    document.addEventListener('DOMContentLoaded', function() {
+        var imgs = document.querySelectorAll('img');
+        for (var i = 0; i < imgs.length; i++) fixImg(imgs[i]);
+    });
+    // 拦截 innerHTML 赋值中的 http 图片地址
+    try {
+        var _innerHTMLSetter = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+        if (_innerHTMLSetter && _innerHTMLSetter.set) {
+            Object.defineProperty(Element.prototype, 'innerHTML', {
+                set: function(v) {
+                    if (typeof v === 'string' && v.indexOf('http://') !== -1) {
+                        v = v.replace(/(src=["'])http:\/\//g, '$1https://');
+                        v = v.replace(/(src=["'])\/\//g, '$1https://');
+                    }
+                    _innerHTMLSetter.set.apply(this, arguments);
+                },
+                get: _innerHTMLSetter.get,
+                configurable: true
+            });
+        }
+    } catch(e) {}
+    // 拦截 insertAdjacentHTML 中的 http 图片地址
+    try {
+        var _insertAdjacentHTML = Element.prototype.insertAdjacentHTML;
+        Element.prototype.insertAdjacentHTML = function(position, text) {
+            if (typeof text === 'string' && text.indexOf('http://') !== -1) {
+                text = text.replace(/(src=["'])http:\/\//g, '$1https://');
+                text = text.replace(/(src=["'])\/\//g, '$1https://');
+            }
+            return _insertAdjacentHTML.apply(this, [position, text]);
+        };
+    } catch(e) {}
+})();
+</script>
+    
+    <div id="loading" class="loading">
+        <div class="loading-gif">
+            <img src="assets/images/ku.gif" alt="小黑窝加载中" class="loading-image">
+            <div class="loading-text">小黑窝正在加载...</div>
+        </div>
+    </div>
+    
+    <div id="loginModal" class="modal login-modal">
+        <div class="modal-content login-modal-content">
+            <div class="modal-header login-modal-header">
+                <button class="close login-modal-close" title="关闭">×</button>
+                <span class="login-title">登录</span>
+            </div>
+            <div class="modal-body login-modal-body">
+                <div class="auth-tabs">
+                    <button class="auth-tab active" data-tab="login">登录</button>
+                    <button class="auth-tab" data-tab="register">注册</button>
+                    <button class="auth-tab" data-tab="forgot">找回密码</button>
+                </div>
+                
+                <div id="loginMethods" class="login-methods">
+                    <button class="login-method-btn active" data-method="password">账号密码登录</button>
+                    <button class="login-method-btn" data-method="email">邮箱验证码登录</button>
+                </div>
+                
+                <form id="loginForm" class="auth-form active" novalidate>
+                    <div class="form-group login-username-group">
+                        <label for="loginUsername">用户名</label>
+                        <input type="text" id="loginUsername" name="username" placeholder="请输入您的用户名">
+                    </div>
+                    <div class="form-group login-password-group">
+                        <label for="loginPassword">密码</label>
+                        <input type="password" id="loginPassword" name="password" placeholder="请输入您的密码">
+                    </div>
+                    <div class="form-group login-email-group" style="display:none;">
+                        <label for="loginEmail">邮箱</label>
+                        <input type="email" id="loginEmail" name="email" placeholder="请输入您的邮箱">
+                    </div>
+                    <div class="form-group login-code-group" style="display:none;">
+                        <label for="loginCode">验证码</label>
+                        <div class="code-input-row">
+                            <input type="text" id="loginCode" name="code" placeholder="请输入验证码" maxlength="6">
+                            <button type="button" id="sendLoginCodeBtn" class="btn btn-secondary code-btn">发送验证码</button>
+                        </div>
+                    </div>
+                    <div class="form-group human-verify-group">
+                        <div id="humanVerify" class="human-verify">
+                            <canvas id="verifyCanvas" width="200" height="50"></canvas>
+                            <div class="verify-hint">请点击验证区域完成人机验证</div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">登录</button>
+                </form>
+                
+                <form id="registerForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="registerUsername">用户名</label>
+                        <input type="text" id="registerUsername" name="username" placeholder="请输入用户名" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPassword">密码</label>
+                        <input type="password" id="registerPassword" name="password" placeholder="请输入密码（至少6位）" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerConfirmPassword">确认密码</label>
+                        <input type="password" id="registerConfirmPassword" name="confirmPassword" placeholder="请确认密码" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerEmail">邮箱</label>
+                        <input type="email" id="registerEmail" name="email" placeholder="请输入邮箱地址" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerCode">验证码</label>
+                        <div class="code-input-row">
+                            <input type="text" id="registerCode" name="code" placeholder="请输入验证码" maxlength="6">
+                            <button type="button" id="sendRegisterCodeBtn" class="btn btn-secondary code-btn">发送验证码</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>选择头像</label>
+                        <div class="avatar-selector">
+                            <div class="avatar-option active" data-avatar="avatar1"><img src="assets/images/avatar1.jpg" alt="头像1" onerror="this.src='assets/images/lxh.png'"></div>
+                            <div class="avatar-option" data-avatar="avatar2"><img src="assets/images/avatar2.jpg" alt="头像2" onerror="this.src='assets/images/lxh.png'"></div>
+                            <div class="avatar-option" data-avatar="avatar3"><img src="assets/images/avatar3.png" alt="头像3" onerror="this.src='assets/images/lxh.png'"></div>
+                            <div class="avatar-option" data-avatar="avatar4"><img src="assets/images/avatar4.png" alt="头像4" onerror="this.src='assets/images/lxh.png'"></div>
+                        </div>
+                    </div>
+                    <div class="form-group human-verify-group">
+                        <div id="registerHumanVerify" class="human-verify">
+                            <canvas id="registerVerifyCanvas" width="200" height="50"></canvas>
+                            <div class="verify-hint">请点击验证区域完成人机验证</div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">注册</button>
+                </form>
+                
+                <form id="forgotForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="forgotEmail">邮箱</label>
+                        <input type="email" id="forgotEmail" name="email" placeholder="请输入注册时使用的邮箱" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotCode">验证码</label>
+                        <div class="code-input-row">
+                            <input type="text" id="forgotCode" name="code" placeholder="请输入验证码" maxlength="6">
+                            <button type="button" id="sendForgotCodeBtn" class="btn btn-secondary code-btn">发送验证码</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotNewPassword">新密码</label>
+                        <input type="password" id="forgotNewPassword" name="newPassword" placeholder="请输入新密码（至少6位）" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotConfirmPassword">确认新密码</label>
+                        <input type="password" id="forgotConfirmPassword" name="confirmPassword" placeholder="请确认新密码" required>
+                    </div>
+                    <div class="form-group human-verify-group">
+                        <div id="forgotHumanVerify" class="human-verify">
+                            <canvas id="forgotVerifyCanvas" width="200" height="50"></canvas>
+                            <div class="verify-hint">请点击验证区域完成人机验证</div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">重置密码</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div id="app" class="app" style="display: none;">
+        
+        <header class="navbar">
+            <div class="navbar-left">
+                <button id="sidebarToggleLeft" class="sidebar-toggle" title="房间列表">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="logo">
+                    <img src="assets/images/lxh.png" alt="小黑窝" class="logo-icon">
+                    <span>小黑窝聊天室</span>
+                </div>
+            </div>
+            <div class="navbar-center">
+                <div class="room-info">
+                    <span id="currentRoomName">默认房间</span>
+                </div>
+            </div>
+            <div class="navbar-right">
+                <button id="sidebarToggleRight" class="sidebar-toggle" title="在线用户">
+                    <i class="fas fa-users"></i>
+                </button>
+                <div class="user-info">
+                    <img id="userAvatar" src="assets/images/avatar1.jpg" alt="用户头像" class="avatar" onerror="this.src='assets/images/lxh.png'">
+                    <span id="userNickname">访客</span>
+                    <span id="userStatus" class="status online"></span>
+                </div>
+                <button id="forumBtn" class="btn btn-icon" title="论坛">
+                    <i class="fas fa-comments"></i>
+                </button>
+                <button id="settingsBtn" class="btn btn-icon" title="设置">
+                    <i class="fas fa-cog"></i>
+                </button>
+                <button id="logoutBtn" class="btn btn-icon" title="退出">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </header>
+        
+        <main class="main-content">
+            
+            <aside class="sidebar left-sidebar">
+                <div class="sidebar-tabs">
+                    <button class="sidebar-tab active" data-tab="online">
+                        <i class="fas fa-users"></i>
+                        <span>在线用户</span>
+                    </button>
+                    <button class="sidebar-tab" data-tab="friends">
+                        <i class="fas fa-user-friends"></i>
+                        <span>好友</span>
+                    </button>
+                </div>
+                <div class="sidebar-content tab-content" data-tab="online">
+                    <div class="sidebar-header">
+                        <h3>在线用户 <span id="onlineCount">0</span></h3>
+                    </div>
+                    <ul id="onlineUsers" class="user-list">
+                        
+                    </ul>
+                </div>
+                <div class="sidebar-content tab-content hidden" data-tab="friends">
+                    <div class="sidebar-header friends-header">
+                        <h3>我的好友 <span id="friendCount">0</span></h3>
+                        <button id="addFriendBtn" class="btn btn-icon btn-add-friend" title="添加好友">
+                            <i class="fas fa-user-plus"></i>
+                        </button>
+                    </div>
+                    <ul id="friendsList" class="user-list friend-list">
+                        
+                    </ul>
+                </div>
+                
+                <div class="sidebar-footer">
+                    <button id="miniprogramBtn" class="plugin-center-btn" title="小程序">
+                        <i class="fas fa-mobile-alt"></i>
+                        <span>小程序</span>
+                    </button>
+                    <button id="pluginCenterBtn" class="plugin-center-btn" title="插件中心">
+                        <i class="fas fa-puzzle-piece"></i>
+                        <span>插件中心</span>
+                    </button>
+                </div>
+            </aside>
+            
+            <section class="chat-area">
+                
+                <div id="privateChatHeader" class="private-chat-header hidden">
+                    <button id="backToRoomBtn" class="btn btn-icon back-btn">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <div class="private-chat-info">
+                        <img id="privateAvatar" src="" alt="" class="avatar" onerror="this.src='assets/images/lxh.png'">
+                        <div>
+                            <span id="privateNickname" class="private-nickname"></span>
+                            <span id="privateStatus" class="private-status"></span>
+                        </div>
+                    </div>
+                </div>
+                <div id="messages" class="messages">
+                    
+                </div>
+                
+                
+                <div class="input-area">
+                    <div id="quoteBar" class="quote-bar" style="display: none;">
+                        <div class="quote-bar-info">
+                            <span class="quote-bar-label"><i class="fas fa-quote-left"></i> 引用</span>
+                            <span id="quoteBarText" class="quote-bar-text"></span>
+                        </div>
+                        <button id="quoteBarClose" class="quote-bar-close" title="取消引用"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="input-tools">
+                        <button id="emojiBtn" class="btn btn-icon" title="表情">
+                            <i class="far fa-smile"></i>
+                        </button>
+                        <button id="imageBtn" class="btn btn-icon" title="图片">
+                            <i class="far fa-image"></i>
+                            <input type="file" id="imageInput" accept="image/*" style="display: none;">
+                        </button>
+                        <button id="videoBtn" class="btn btn-icon" title="视频">
+                            <i class="fas fa-video"></i>
+                            <input type="file" id="videoInput" accept="video/*" style="display: none;">
+                        </button>
+                        <button id="fileBtn" class="btn btn-icon" title="文件">
+                            <i class="fas fa-paperclip"></i>
+                            <input type="file" id="fileInput" style="display: none;">
+                        </button>
+                        
+                        <div id="pluginInputToolbar" class="plugin-input-toolbar"></div>
+                    </div>
+                    <div class="input-container">
+                        <input type="text" id="messageInput" placeholder="输入消息..." autocomplete="off">
+                        <button id="sendBtn" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+            
+            <aside class="sidebar right-sidebar">
+                <div class="sidebar-header">
+                    <h3>聊天房间</h3>
+                    <button id="createRoomBtn" class="btn btn-icon" title="创建房间">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                <div class="sidebar-content">
+                    <div class="room-search-box" style="padding: 8px 12px;">
+                        <input type="text" id="roomSearchInput" class="form-input" placeholder="搜索房间号或名称..." style="width:100%;height:36px;font-size:13px;padding:0 10px;">
+                    </div>
+                    <ul id="rooms" class="room-list">
+                        <li class="room-item active" data-room="general">
+                            <i class="fas fa-home"></i>
+                            <span>默认房间</span>
+                            <span class="room-count">0</span>
+                        </li>
+                        
+                    </ul>
+                </div>
+                
+                <div class="sidebar-header">
+                    <h3>系统信息</h3>
+                </div>
+                <div class="sidebar-content">
+                    <div class="system-info">
+                        <p><i class="fas fa-server"></i> 服务器状态: <span id="serverStatus" class="status online">在线</span></p>
+                        <p><i class="fas fa-clock"></i> 连接时间: <span id="connectionTime">--</span></p>
+                        <p><i class="fas fa-message"></i> 消息总数: <span id="totalMessages">0</span></p>
+                    </div>
+                </div>
+            </aside>
+        </main>
+        
+        <div id="settingsPanel" class="settings-panel">
+            <div class="settings-header">
+                <h3 id="settingsPanelTitle">设置</h3>
+                <button id="closeSettings" class="btn btn-icon">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="settings-tabs">
+                <button class="settings-tab active" data-tab="profile">
+                    <i class="fas fa-user"></i>
+                    <span>个人资料</span>
+                </button>
+                <button class="settings-tab" data-tab="settings">
+                    <i class="fas fa-cog"></i>
+                    <span>设置</span>
+                </button>
+            </div>
+            <div class="settings-content">
+                
+                <div class="settings-tab-content" data-tab="profile">
+                    <div class="profile-section">
+                        <div class="profile-avatar-section">
+                            <div class="profile-avatar-wrapper">
+                                <img id="profileAvatar" src="" alt="头像" class="profile-avatar" onerror="this.src='assets/images/lxh.png'">
+                                <button id="changeAvatarBtn" class="change-avatar-btn" title="更换头像">
+                                    <i class="fas fa-camera"></i>
+                                </button>
+                            </div>
+                            <div class="profile-id-info">
+                                <span class="profile-id-label">用户ID:</span>
+                                <span id="profileUserId" class="profile-id-value">-</span>
+                                <button id="copyIdBtn" class="btn btn-icon btn-copy-id" title="复制ID">
+                                    <i class="far fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="profile-form">
+                            <div class="profile-form-group">
+                                <label>用户名</label>
+                                <div class="profile-input profile-username-display" id="profileUsername">-</div>
+                            </div>
+                            <div class="profile-form-group">
+                                <label>昵称</label>
+                                <input type="text" id="profileNickname" class="profile-input" maxlength="20" placeholder="请输入昵称">
+                            </div>
+                            <div class="profile-form-group" id="emailSection">
+                                <label id="emailLabel">邮箱</label>
+                                <div id="emailContent">
+                                    <span id="currentEmail" style="color: var(--text-light);">未绑定邮箱</span>
+                                    <button id="changeEmailBtn" class="btn btn-secondary" style="margin-left: 8px;">
+                                        <i class="fas fa-envelope"></i>
+                                        <span>绑定邮箱</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="profile-form-group" id="emailChangeForm" style="display:none;">
+                                <label>新邮箱地址</label>
+                                <input type="email" id="profileEmail" class="profile-input" placeholder="请输入新邮箱地址">
+                            </div>
+                            <div class="profile-form-group" id="emailCodeForm" style="display:none;">
+                                <label>验证码</label>
+                                <div class="code-input-row">
+                                    <input type="text" id="profileEmailCode" class="profile-input" placeholder="请输入验证码" maxlength="6">
+                                    <button type="button" id="sendProfileEmailCodeBtn" class="btn btn-secondary code-btn">发送验证码</button>
+                                </div>
+                                <button type="button" id="confirmEmailBtn" class="btn btn-primary" style="margin-top: 8px; width: 100%;">
+                                    <i class="fas fa-check"></i>
+                                    <span>确认绑定</span>
+                                </button>
+                            </div>
+                            <div class="profile-form-group">
+                                <label>个性签名</label>
+                                <textarea id="profileSignature" class="profile-input profile-textarea" maxlength="100" placeholder="写点什么介绍自己吧..." rows="3"></textarea>
+                            </div>
+                            <button id="saveProfileBtn" class="btn btn-primary btn-save-profile">
+                                <i class="fas fa-save"></i>
+                                保存修改
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="avatarSelectorModal" class="avatar-selector-modal hidden">
+                        <div class="avatar-selector-content">
+                            <h4>选择头像</h4>
+                            <div id="profileAvatarOptions" class="profile-avatar-options">
+                                <div class="avatar-option" data-avatar="avatar1">
+                                    <img src="assets/images/avatar1.jpg" alt="头像1" onerror="this.src='assets/images/lxh.png'">
+                                </div>
+                                <div class="avatar-option" data-avatar="avatar2">
+                                    <img src="assets/images/avatar2.jpg" alt="头像2" onerror="this.src='assets/images/lxh.png'">
+                                </div>
+                                <div class="avatar-option" data-avatar="avatar3">
+                                    <img src="assets/images/avatar3.png" alt="头像3" onerror="this.src='assets/images/lxh.png'">
+                                </div>
+                                <div class="avatar-option" data-avatar="avatar4">
+                                    <img src="assets/images/avatar4.png" alt="头像4" onerror="this.src='assets/images/lxh.png'">
+                                </div>
+                                <div class="avatar-option avatar-upload-option" id="customAvatarUpload">
+                                    <div class="upload-icon">上传</div>
+                                    <span>上传自定义头像</span>
+                                </div>
+                            </div>
+                            <input type="file" id="avatarFileInput" accept="image/*" class="hidden">
+                            <button id="closeAvatarSelector" class="btn btn-secondary btn-block">取消</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="settings-tab-content hidden" data-tab="settings">
+                <div class="setting-group">
+                    <h4>主题设置</h4>
+                    <div class="theme-options">
+                        <label class="theme-option">
+                            <input type="radio" name="theme" value="light" checked>
+                            <span>浅色主题</span>
+                        </label>
+                        <label class="theme-option">
+                            <input type="radio" name="theme" value="dark">
+                            <span>深色主题</span>
+                        </label>
+                        <label class="theme-option">
+                            <input type="radio" name="theme" value="auto">
+                            <span>自动主题</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="setting-group theme-color-section" data-section="light">
+                    <h4>主题色</h4>
+                    <div class="color-scheme-list">
+                        <button class="color-scheme-item" data-theme="light" data-scheme="green" style="--scheme-color: #4CAF50;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">绿色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="light" data-scheme="blue" style="--scheme-color: #2196F3;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">蓝色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="light" data-scheme="purple" style="--scheme-color: #9C27B0;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">紫色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="light" data-scheme="orange" style="--scheme-color: #FF9800;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">橙色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="light" data-scheme="pink" style="--scheme-color: #E91E63;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">粉色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="light" data-scheme="cyan" style="--scheme-color: #00BCD4;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">青色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="light" data-scheme="red" style="--scheme-color: #F44336;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">红色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="light" data-scheme="teal" style="--scheme-color: #009688;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">青色绿</span>
+                        </button>
+                    </div>
+                    <div class="custom-color-wrapper">
+                        <label class="custom-color-label">
+                            <input type="color" id="customColorLight" class="custom-color-input">
+                            <span>自定义颜色</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="setting-group theme-color-section" data-section="dark">
+                    <h4>主题色</h4>
+                    <div class="color-scheme-list">
+                        <button class="color-scheme-item" data-theme="dark" data-scheme="green" style="--scheme-color: #66BB6A;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">绿色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="dark" data-scheme="purple" style="--scheme-color: #9C27B0;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">紫色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="dark" data-scheme="blue" style="--scheme-color: #42A5F5;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">蓝色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="dark" data-scheme="orange" style="--scheme-color: #FFA726;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">橙色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="dark" data-scheme="pink" style="--scheme-color: #EC407A;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">粉色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="dark" data-scheme="cyan" style="--scheme-color: #26C6DA;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">青色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="dark" data-scheme="red" style="--scheme-color: #EF5350;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">红色</span>
+                        </button>
+                        <button class="color-scheme-item" data-theme="dark" data-scheme="indigo" style="--scheme-color: #5C6BC0;">
+                            <span class="color-preview"></span>
+                            <span class="color-name">靛蓝</span>
+                        </button>
+                    </div>
+                    <div class="custom-color-wrapper">
+                        <label class="custom-color-label">
+                            <input type="color" id="customColorDark" class="custom-color-input">
+                            <span>自定义颜色</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="setting-group">
+                    <h4>通知设置</h4>
+                    <label class="setting-option">
+                        <input type="checkbox" id="notificationSound" checked>
+                        <span>声音提醒</span>
+                    </label>
+                    <label class="setting-option">
+                        <input type="checkbox" id="desktopNotification" checked>
+                        <span>桌面通知</span>
+                    </label>
+                </div>
+                
+                <div class="setting-group">
+                    <h4>背景音乐</h4>
+                    <button id="bgMusicToggleBtn" class="btn btn-secondary bg-music-toggle-btn">
+                        <i class="fas fa-play"></i>
+                        <span>播放</span>
+                    </button>
+                    <div class="bgm-list">
+                        <button class="bgm-item active" data-bgm="1">
+                            <i class="fas fa-music"></i>
+                            <span>音乐 1</span>
+                        </button>
+                        <button class="bgm-item" data-bgm="2">
+                            <i class="fas fa-music"></i>
+                            <span>音乐 2</span>
+                        </button>
+                        <button class="bgm-item" data-bgm="3">
+                            <i class="fas fa-music"></i>
+                            <span>音乐 3</span>
+                        </button>
+                        <button class="bgm-item" data-bgm="4">
+                            <i class="fas fa-music"></i>
+                            <span>音乐 4</span>
+                        </button>
+                        <button class="bgm-item" data-bgm="5">
+                            <i class="fas fa-music"></i>
+                            <span>音乐 5</span>
+                        </button>
+                        <button class="bgm-item" data-bgm="6">
+                            <i class="fas fa-music"></i>
+                            <span>音乐 6</span>
+                        </button>
+                        <button class="bgm-item" data-bgm="7">
+                            <i class="fas fa-music"></i>
+                            <span>音乐 7</span>
+                        </button>
+                        <button class="bgm-item" data-bgm="8">
+                            <i class="fas fa-music"></i>
+                            <span>音乐 8</span>
+                        </button>
+                        <button class="bgm-item" data-bgm="9">
+                            <i class="fas fa-music"></i>
+                            <span>音乐 9</span>
+                        </button>
+                    </div>
+                    <div class="custom-music-wrapper">
+                        <input type="file" id="chatCustomMusicInput" accept="audio/*" style="display: none;">
+                        <button class="btn btn-secondary" id="chatCustomMusicBtn">
+                            <i class="fas fa-upload"></i>
+                            <span>上传自定义音乐</span>
+                        </button>
+                        <div id="chatCustomMusicName" class="custom-music-name">未上传</div>
+                    </div>
+                </div>
+                
+                <div class="setting-group">
+                    <h4>聊天设置</h4>
+                    <label class="setting-option">
+                        <input type="checkbox" id="saveHistory" checked>
+                        <span>保存聊天记录</span>
+                    </label>
+                    <label class="setting-option">
+                        <input type="checkbox" id="showTimestamps" checked>
+                        <span>显示时间戳</span>
+                    </label>
+                </div>
+                
+                <div class="setting-group">
+                    <h4>背景图片</h4>
+                    <div class="bg-image-preview" id="bgImagePreview">
+                        <div class="bg-image-placeholder" id="bgImagePlaceholder">
+                            <i class="fas fa-image"></i>
+                            <span>点击上传背景图片</span>
+                        </div>
+                        <img id="bgImagePreviewImg" src="" alt="背景预览" class="bg-image-preview-img" style="display:none;">
+                    </div>
+                    <input type="file" id="bgImageInput" accept="image/*" style="display:none;">
+                    <div class="bg-image-actions">
+                        <button class="btn btn-secondary" id="uploadBgImageBtn">
+                            <i class="fas fa-upload"></i>
+                            <span>上传背景图片</span>
+                        </button>
+                        <button class="btn btn-secondary" id="resetBgImageBtn">
+                            <i class="fas fa-undo"></i>
+                            <span>恢复默认</span>
+                        </button>
+                    </div>
+                    <div class="bg-image-name" id="bgImageName">未设置</div>
+                </div>
+                
+                <div class="setting-group">
+                    <h4>关于</h4>
+                    <div class="about-info">
+                        <p>小黑窝聊天室 v1.0</p>
+                        <p>基于 JavaScript 开发</p>
+                        <p>© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a></p>
+                        <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
+                    </div>
+                </div>
+                <div class="setting-group" id="pluginSettingsGroup" style="display: none;">
+                    <h4>插件管理</h4>
+                    <div class="plugin-upload-area">
+                        <label class="plugin-upload-btn">
+                            <input type="file" id="pluginUploadInput" accept=".ctpark,.mlpack" style="display: none;">
+                            <i class="fas fa-upload"></i>
+                            <span>上传插件</span>
+                        </label>
+                        <p class="plugin-upload-hint">选择本地 .ctpark 或 .mlpack 插件文件进行安装</p>
+                    </div>
+                </div>
+                
+                <div class="setting-group" id="adminSettingsGroup" style="display: none;">
+                    <h4>管理后台</h4>
+                    <button id="openAdminPanel" class="btn btn-primary btn-block">
+                        <i class="fas fa-shield-alt"></i>
+                        进入后台管理
+                    </button>
+                </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="pluginCenterPanel" class="plugin-center-panel">
+            <div class="plugin-center-header">
+                <h3><i class="fas fa-puzzle-piece"></i> 插件中心</h3>
+                <button id="closePluginCenter" class="btn btn-icon" title="关闭">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="plugin-center-tabs">
+                <button class="plugin-center-tab active" data-tab="installed">已安装</button>
+                <button class="plugin-center-tab" data-tab="online">在线插件</button>
+                <button class="plugin-center-tab" data-tab="miniprogram">小程序</button>
+            </div>
+            <div class="plugin-center-search-wrap">
+                <i class="fas fa-search plugin-center-search-icon"></i>
+                <input type="text" id="pluginCenterSearch" class="plugin-center-search" placeholder="搜索插件或功能...">
+                <button id="pluginCenterRefresh" class="plugin-center-refresh-btn" title="刷新">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+            <div id="pluginCenterList" class="plugin-center-list">
+                
+            </div>
+            <div class="plugin-center-footer">
+                <button id="openPluginMarketBtn" class="plugin-center-market-btn" title="插件市场">
+                    <i class="fas fa-store"></i>
+                    <span>插件市场</span>
+                </button>
+                <label class="plugin-center-upload-btn">
+                    <input type="file" id="pluginCenterUploadInput" accept=".ctpark,.mlpack" style="display: none;">
+                    <i class="fas fa-upload"></i>
+                    <span>上传插件</span>
+                </label>
+                <button id="openCommandPaletteBtn" class="plugin-center-cmd-btn" title="命令面板 (Ctrl+K)">
+                    <i class="fas fa-terminal"></i>
+                    <span>命令面板</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="pluginMarketPanel" class="plugin-market-panel">
+            <div class="plugin-market-overlay" id="pluginMarketOverlay"></div>
+            <div class="plugin-market-content">
+                <div class="plugin-market-header">
+                    <h3><i class="fas fa-store"></i> 插件市场</h3>
+                    <div class="plugin-market-header-actions">
+                        <button id="pluginMarketUploadBtn" class="plugin-market-upload-btn" title="上传插件到市场">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <span>上传插件</span>
+                        </button>
+                        <a id="pluginMarketDocBtn" class="plugin-market-doc-btn" href="docs/plugin-developer-guide.md" download="插件开发手册.md" title="下载开发手册">
+                            <i class="fas fa-book"></i>
+                            <span>开发手册</span>
+                        </a>
+                        <button id="pluginMarketAiDocBtn" class="plugin-market-doc-btn" title="AI 插件开发使用教程">
+                            <i class="fas fa-robot"></i>
+                            <span>AI 开发手册</span>
+                        </button>
+                        <button id="closePluginMarket" class="btn btn-icon" title="关闭">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="plugin-market-cats" id="pluginMarketCats"></div>
+                <div class="plugin-market-search-wrap">
+                    <i class="fas fa-search plugin-market-search-icon"></i>
+                    <input type="text" id="pluginMarketSearch" class="plugin-market-search" placeholder="搜索市场插件...">
+                    <button id="pluginMarketRefresh" class="plugin-market-refresh-btn" title="刷新">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+                <div id="pluginMarketList" class="plugin-market-list">
+                    <div class="plugin-online-loading">
+                        <div class="plugin-online-spinner"></div>
+                        <span>加载插件市场中...</span>
+                    </div>
+                </div>
+                <div class="plugin-market-footer">
+                    <span class="plugin-market-hint"><i class="fas fa-info-circle"></i> 上传的插件无需审核，上传后所有用户均可下载使用</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="pluginMarketUploadModal" class="plugin-market-upload-modal">
+            <div class="plugin-market-upload-overlay" id="pluginMarketUploadOverlay"></div>
+            <div class="plugin-market-upload-dialog">
+                <div class="plugin-market-upload-header">
+                    <h4><i class="fas fa-cloud-upload-alt"></i> 上传插件到市场</h4>
+                    <button id="closePluginMarketUpload" class="btn btn-icon" title="关闭">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="plugin-market-upload-body">
+                    <div class="plugin-market-form-row">
+                        <label class="plugin-market-form-label">上传类型</label>
+                        <div class="plugin-market-type-select" id="pluginMarketTypeSelect">
+                            <button class="plugin-market-type-option active" data-type="plugin">
+                                <i class="fas fa-puzzle-piece"></i>
+                                <span>插件</span>
+                            </button>
+                            <button class="plugin-market-type-option" data-type="miniprogram">
+                                <i class="fas fa-mobile-alt"></i>
+                                <span>小程序</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="plugin-market-form-row">
+                        <label class="plugin-market-form-label">插件文件</label>
+                        <label class="plugin-market-file-pick">
+                            <input type="file" id="pluginMarketFileInput" accept=".ctpark,.mlpack">
+                            <i class="fas fa-file-upload"></i>
+                            <span id="pluginMarketFileName">选择 .ctpark / .mlpack 文件</span>
+                        </label>
+                    </div>
+                    <div class="plugin-market-form-row">
+                        <label class="plugin-market-form-label">插件分类</label>
+                        <div class="plugin-market-cat-select" id="pluginMarketCatSelect"></div>
+                    </div>
+                    <div class="plugin-market-form-row">
+                        <label class="plugin-market-form-label">上传者昵称</label>
+                        <input type="text" id="pluginMarketAuthorInput" class="plugin-market-input" maxlength="30" placeholder="你的昵称">
+                    </div>
+                    <div class="plugin-market-form-row">
+                        <label class="plugin-market-form-label">插件简介</label>
+                        <textarea id="pluginMarketNoteInput" class="plugin-market-input plugin-market-note" maxlength="200" rows="3" placeholder="简要介绍插件功能（可选）"></textarea>
+                    </div>
+                </div>
+                <div class="plugin-market-upload-footer">
+                    <button id="pluginMarketUploadSubmit" class="plugin-market-upload-submit">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <span>上传</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="pluginMarketAiDocModal" class="plugin-market-upload-modal plugin-market-ai-doc-modal">
+            <div class="plugin-market-upload-overlay" id="pluginMarketAiDocOverlay"></div>
+            <div class="plugin-market-upload-dialog plugin-market-ai-doc-dialog">
+                <div class="plugin-market-upload-header">
+                    <h4><i class="fas fa-robot"></i> AI 插件开发教程</h4>
+                    <button id="closePluginMarketAiDoc" class="btn btn-icon" title="关闭">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="plugin-market-upload-body">
+                    <div class="plugin-market-ai-doc-steps">
+                        <p>1. 先下载 <a id="pluginMarketAiSpecLink" class="plugin-market-ai-doc-link" href="docs/AI-plugin-developer-guide.md" download="AI插件开发手册.md">AI 插件规范文档</a>，连同下面这段提示词一起发给 AI（适用于 0 基础小白）。</p>
+                        <p>2. 按提示词里的提示填写你的需求，把括号 <code>[   ]</code> 里的说明删掉。</p>
+                        <p>3. 等 AI 生成插件文件（<code>*.mlpack</code> / <code>*.ctpark</code>），在插件市场里上传即可。</p>
+                    </div>
+                    <pre class="plugin-market-ai-doc-prompt" id="pluginMarketAiDocPrompt">以下文档是专门给 AI 看的，请严格按照我所给的提示词喂给 AI，本文档适用于 0 基础小白，首先开发文档发给 AI
+
+对 AI 说一下内容：
+
+你是一个小黑窝聊天室插件开发助手。请先仔细阅读以下插件系统规范（AI Spec），然后严格按照规范为我生成一个 [插件类型] 插件。
+
+[这里填写具体需求]
+
+一、身份声明
+
+插件ID:    [只能以 字母 和 - 来填写]
+插件名称：[随意]
+插件版本：[按情况]
+描述：[插件功能描述]
+作者：[填你自己]
+分类：[随意，可空]
+主题模式：[深色/浅色/通用]（如果是非主题类插件空着就行）
+
+所需权限：[不懂可不填]
+
+二、功能逻辑：
+
+[按需求分清楚 需用序号标注一、二、三]
+
+三、生成规则：
+
+[按需求填写 不懂可不写]
+
+四、输出格式
+
+[*.mlpack/*.ctpart 二选一]
+
+五、
+
+按照规则开始生成  [无需动，照搬即可]
+
+这个括号 [   ] 是给你提示，发给 AI 请删除括号 [   ]</pre>
+                    <button id="pluginMarketAiDocCopyBtn" class="plugin-market-upload-submit">
+                        <i class="fas fa-copy"></i>
+                        <span>复制提示词</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="miniprogramDrawer" class="miniprogram-drawer">
+            <div class="miniprogram-drawer-header">
+                <h3><i class="fas fa-mobile-alt"></i> 小程序</h3>
+                <button id="closeMiniprogramDrawer" class="btn btn-icon" title="关闭">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="miniprogram-search-wrap">
+                <i class="fas fa-search miniprogram-search-icon"></i>
+                <input type="text" id="miniprogramSearch" class="miniprogram-search" placeholder="搜索小程序...">
+                <button id="miniprogramRefreshBtn" class="miniprogram-refresh-btn" title="刷新">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+            <div id="miniprogramList" class="miniprogram-list">
+                <div class="forum-empty">加载中...</div>
+            </div>
+            <div class="miniprogram-drawer-footer">
+                <span class="miniprogram-hint">在手机端体验更佳</span>
+            </div>
+        </div>
+        <div id="miniprogramDrawerMask" class="miniprogram-drawer-mask"></div>
+        
+        <div id="miniprogramContainer" class="miniprogram-container">
+            <div class="miniprogram-navbar">
+                <button class="miniprogram-nav-back" id="miniprogramNavBack">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <div class="miniprogram-nav-title" id="miniprogramNavTitle">小程序</div>
+                <div class="miniprogram-nav-capsule">
+                    <button class="miniprogram-capsule-btn" id="miniprogramMoreBtn" title="更多">
+                        <i class="fas fa-ellipsis-h"></i>
+                    </button>
+                    <span class="miniprogram-capsule-divider"></span>
+                    <button class="miniprogram-capsule-btn" id="miniprogramCloseBtn" title="关闭">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="miniprogram-page-container" id="miniprogramPageContainer"></div>
+            <div class="miniprogram-tabbar" id="miniprogramTabbar" style="display:none;">
+                <div class="miniprogram-tabbar-list" id="miniprogramTabbarList"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="forumApp" class="forum-app" style="display:none;">
+        
+        <header class="forum-navbar">
+            <div class="forum-navbar-left">
+                <button id="forumMenuBtn" class="forum-menu-btn" title="菜单">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="forum-logo">
+                    <i class="fas fa-comments"></i>
+                    <span>小黑窝论坛</span>
+                </div>
+            </div>
+            <div class="forum-navbar-center">
+                <div class="forum-search-box">
+                    <i class="fas fa-search forum-search-icon"></i>
+                    <input type="text" id="forumSearchInput" class="forum-search-input" placeholder="搜索帖子标题/内容/作者..." autocomplete="off">
+                    <button id="forumSearchBtn" class="forum-search-btn" title="搜索">
+                        <span>搜索</span>
+                    </button>
+                </div>
+            </div>
+            <div class="forum-navbar-right">
+                <div class="forum-user-info">
+                    <img id="forumUserAvatar" src="assets/images/avatar1.jpg" alt="头像" class="forum-avatar" onerror="this.src='assets/images/lxh.png'">
+                    <span id="forumUserNickname">访客</span>
+                </div>
+                <button id="forumAdminBtn" class="forum-btn forum-btn-ghost" title="论坛管理" style="display:none;">
+                    <i class="fas fa-cog"></i>
+                    <span>管理</span>
+                </button>
+                <button id="forumNewThreadBtn" class="forum-btn forum-btn-primary" title="发新帖">
+                    <i class="fas fa-edit"></i>
+                    <span>发新帖</span>
+                </button>
+                <button id="forumHomeBtn" class="forum-btn forum-btn-ghost" title="论坛首页">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                </button>
+                <button id="forumBackToChatBtn" class="forum-btn forum-btn-ghost" title="返回聊天室">
+                    <i class="fas fa-comments"></i>
+                    <span>聊天室</span>
+                </button>
+            </div>
+        </header>
+        
+        <div id="forumOverlay" class="forum-overlay"></div>
+        
+        <div class="forum-mobile-menu">
+            <div class="forum-mobile-menu-header">
+                <div class="forum-mobile-user">
+                    <img id="forumMobileAvatar" src="assets/images/avatar1.jpg" alt="头像" class="forum-avatar" onerror="this.src='assets/images/lxh.png'">
+                    <span id="forumMobileNickname">访客</span>
+                </div>
+                <button id="forumCloseMenuBtn" class="forum-close-menu-btn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="forum-mobile-menu-items">
+                <button class="forum-mobile-menu-item" data-action="home">
+                    <i class="fas fa-home"></i>
+                    <span>论坛首页</span>
+                </button>
+                <button class="forum-mobile-menu-item" data-action="newThread">
+                    <i class="fas fa-edit"></i>
+                    <span>发新帖</span>
+                </button>
+                <button class="forum-mobile-menu-item" data-action="profile">
+                    <i class="fas fa-user"></i>
+                    <span>个人主页</span>
+                </button>
+                <button class="forum-mobile-menu-item" data-action="admin" style="display:none;" id="forumMobileAdminBtn">
+                    <i class="fas fa-cog"></i>
+                    <span>论坛管理</span>
+                </button>
+                <button class="forum-mobile-menu-item" data-action="backToChat">
+                    <i class="fas fa-comments"></i>
+                    <span>返回聊天室</span>
+                </button>
+            </div>
+        </div>
+        
+        <div id="forumBreadcrumb" class="forum-breadcrumb">
+            <span class="forum-crumb" data-nav="home">论坛首页</span>
+        </div>
+
+        <div id="forumCategoryTabs" class="forum-category-tabs">
+            <button class="forum-category-tab active" data-board-id="all">全部</button>
+            <button class="forum-category-tab" data-timeline="local">动态</button>
+            <button class="forum-category-tab" data-timeline="following">关注</button>
+            <button class="forum-category-tab" data-board-id="general_discuss">综合</button>
+            <button class="forum-category-tab" data-board-id="tech_share">创作</button>
+            <button class="forum-category-tab" data-board-id="water">闲聊</button>
+            <button class="forum-category-tab" data-board-id="announce">公告</button>
+        </div>
+
+        <main class="forum-main">
+
+            <section id="forumViewTimeline" class="forum-view">
+                <div class="timeline-header">
+                    <h2 class="timeline-title">动态广场</h2>
+                    <p class="timeline-subtitle">分享你的想法，发现更多精彩</p>
+                </div>
+                <div class="timeline-composer">
+                    <img id="timelineComposerAvatar" src="assets/images/avatar1.jpg" alt="头像" class="forum-avatar" onerror="this.src='assets/images/lxh.png'">
+                    <div class="timeline-composer-body">
+                        <textarea id="timelineComposerInput" class="forum-textarea" rows="3" placeholder="有什么想说的？支持 #标签 和简单HTML..." maxlength="10000" enterkeyhint="done"></textarea>
+                        <div class="timeline-composer-tools">
+                            <span class="forum-reply-hint">字符 <span id="timelineComposerCount">0</span> / 10000</span>
+                            <button id="timelinePublishBtn" class="forum-btn forum-btn-primary">
+                                <i class="fas fa-paper-plane"></i> 发布
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div id="timelineList" class="timeline-list">
+                    <div class="forum-empty">正在加载动态...</div>
+                </div>
+                <div id="timelinePager" class="forum-pager"></div>
+            </section>
+
+            <section id="forumViewHome" class="forum-view active">
+                <div class="forum-home-header">
+                    <h1 class="forum-home-title">小黑窝论坛</h1>
+                    <p class="forum-home-subtitle">分享你的想法与故事</p>
+                </div>
+                <div id="forumHomeThreads" class="forum-home-thread-list">
+                    <div class="forum-empty">正在加载帖子...</div>
+                </div>
+                <div id="forumHomePager" class="forum-pager"></div>
+            </section>
+            
+            <section id="forumViewBoard" class="forum-view">
+                <div class="forum-board-header">
+                    <h3 id="forumBoardTitle" class="forum-board-title">板块</h3>
+                    <p id="forumBoardDesc" class="forum-board-desc"></p>
+                    <button class="forum-btn forum-btn-primary forum-btn-sm" id="forumBoardNewThreadBtn">
+                        <i class="fas fa-plus"></i> 在此板块发帖
+                    </button>
+                </div>
+                <div id="forumBoardThreads" class="forum-thread-list">
+                    <div class="forum-empty">加载中...</div>
+                </div>
+                <div id="forumBoardPager" class="forum-pager"></div>
+            </section>
+            
+            <section id="forumViewThread" class="forum-view">
+                <article id="forumThreadArticle" class="forum-thread-article">
+                    <div class="forum-empty">加载中...</div>
+                </article>
+                <div class="forum-posts-section">
+                    <h4 class="forum-section-title"><i class="fas fa-comments"></i> 回复</h4>
+                    <div id="forumPostsList" class="forum-posts-list"></div>
+                    <div id="forumPostsPager" class="forum-pager"></div>
+                </div>
+                <div class="forum-reply-box">
+                    <h4><i class="fas fa-reply"></i> 发表回复</h4>
+                    <textarea id="forumReplyContent" class="forum-textarea" rows="4" placeholder="写下你的回复...（支持简单 HTML，Ctrl+Enter 快捷提交）" maxlength="100000" enterkeyhint="done"></textarea>
+                    <div class="forum-reply-tools">
+                        <span class="forum-reply-hint">内容长度 <span id="forumReplyCount">0</span> / 100000</span>
+                        <button id="forumReplySubmitBtn" class="forum-btn forum-btn-primary">
+                            <i class="fas fa-paper-plane"></i> 发表回复
+                        </button>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="forumViewEditor" class="forum-view">
+                <h3 class="forum-section-title"><i class="fas fa-edit"></i> 发表新帖</h3>
+                <div class="forum-editor-form">
+                    <div class="forum-form-group">
+                        <label>选择板块</label>
+                        <select id="forumEditorBoard" class="forum-input"></select>
+                    </div>
+                    <div class="forum-form-group">
+                        <label>帖子标题（1-100字符） <span class="forum-reply-hint" id="forumEditorTitleCount">0 / 100</span></label>
+                        <input type="text" id="forumEditorTitle" class="forum-input" maxlength="100" placeholder="请输入标题" enterkeyhint="next">
+                    </div>
+                    <div class="forum-form-group">
+                        <label>标签（最多5个，逗号分隔，可选） <span class="forum-reply-hint" id="forumEditorTagsCount">0 / 5</span></label>
+                        <input type="text" id="forumEditorTags" class="forum-input" placeholder="如：教程,分享,提问">
+                    </div>
+                    <div class="forum-form-group">
+                        <label>帖子内容（支持简单 HTML）</label>
+                        <textarea id="forumEditorContent" class="forum-textarea" rows="14" placeholder="写下你想说的内容...（Ctrl+Enter 快捷发布）" maxlength="100000" enterkeyhint="done"></textarea>
+                        <div class="forum-editor-tools">
+                            <button class="forum-btn forum-btn-ghost forum-btn-sm" data-insert="b"><b>B</b></button>
+                            <button class="forum-btn forum-btn-ghost forum-btn-sm" data-insert="i"><i>I</i></button>
+                            <button class="forum-btn forum-btn-ghost forum-btn-sm" data-insert="code">&lt;/&gt;</button>
+                            <button class="forum-btn forum-btn-ghost forum-btn-sm" data-insert="quote"><i class="fas fa-quote-right"></i></button>
+                            <button class="forum-btn forum-btn-ghost forum-btn-sm" data-insert="img"><i class="far fa-image"></i> 图片</button>
+                            <button class="forum-btn forum-btn-ghost forum-btn-sm" id="forumEmojiBtn" type="button"><i class="far fa-smile"></i> 表情</button>
+                            <span class="forum-reply-hint">字符 <span id="forumEditorCount">0</span> / 100000</span>
+                        </div>
+                        <div id="forumEmojiPanel" class="forum-emoji-panel" style="display:none">
+                            <div class="yl-sticker-grid" id="forumStickerGrid"></div>
+                        </div>
+                    </div>
+                    <div class="forum-form-actions">
+                        <button id="forumEditorCancelBtn" class="forum-btn forum-btn-ghost">取消</button>
+                        <button id="forumEditorSubmitBtn" class="forum-btn forum-btn-primary">
+                            <i class="fas fa-paper-plane"></i> 发布帖子
+                        </button>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="forumViewSearch" class="forum-view">
+                <h3 class="forum-section-title"><i class="fas fa-search"></i> 搜索结果：<span id="forumSearchKeyword"></span></h3>
+                <div id="forumSearchResults" class="forum-thread-list">
+                    <div class="forum-empty">请输入关键词搜索</div>
+                </div>
+                <div id="forumSearchPager" class="forum-pager"></div>
+            </section>
+
+            <section id="forumViewProfile" class="forum-view">
+                <div class="forum-profile-page">
+                    <div class="forum-profile-banner">
+                        <div class="forum-profile-banner-overlay"></div>
+                        <div class="forum-profile-banner-menu" style="display:none;">
+                            <button class="forum-profile-banner-change" id="profileBannerChangeBtn" title="横幅设置">
+                                <i class="fas fa-camera"></i>
+                            </button>
+                            <div class="forum-profile-banner-dropdown" id="profileBannerDropdown">
+                                <div class="forum-banner-menu-item" data-action="upload">
+                                    <i class="fas fa-upload"></i><span>上传横幅</span>
+                                </div>
+                                <div class="forum-banner-menu-item" data-action="reset">
+                                    <i class="fas fa-undo"></i><span>恢复默认</span>
+                                </div>
+                            </div>
+                        </div>
+                        <input type="file" id="profileBannerFileInput" accept="image/*" style="display:none;">
+                        <button class="forum-profile-menu-btn" id="profileMoreMenuBtn" title="更多">
+                            <i class="fas fa-ellipsis-h"></i>
+                        </button>
+                        <div class="forum-profile-menu" id="profileMoreMenu">
+                            <div class="forum-profile-menu-item" data-menu-action="share">
+                                <i class="fas fa-share-alt"></i><span>分享用户</span>
+                            </div>
+                            <div class="forum-profile-menu-item" data-menu-action="copy-link">
+                                <i class="fas fa-link"></i><span>复制链接</span>
+                            </div>
+                            <div class="forum-profile-menu-item" data-menu-action="copy-id">
+                                <i class="far fa-id-card"></i><span>复制用户ID</span>
+                            </div>
+                            <div class="forum-menu-divider"></div>
+                            <div class="forum-profile-menu-item" data-menu-action="add-friend">
+                                <i class="fas fa-user-plus"></i><span>添加好友</span>
+                            </div>
+                            <div class="forum-profile-menu-item forum-menu-danger" data-menu-action="block">
+                                <i class="fas fa-ban"></i><span>屏蔽用户</span>
+                            </div>
+                            <div class="forum-profile-menu-item forum-menu-danger" data-menu-action="report">
+                                <i class="fas fa-flag"></i><span>举报用户</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="forum-profile-header">
+                        <div class="forum-profile-avatar-wrap">
+                            <img id="profilePageAvatar" src="assets/images/lxh.png" alt="头像" class="forum-profile-avatar" onerror="this.src='assets/images/lxh.png'">
+                            <div class="forum-profile-avatar-status"></div>
+                            <div class="forum-profile-avatar-menu">
+                                <button class="forum-profile-avatar-change" id="profileAvatarChangeBtn" title="头像设置">
+                                    <i class="fas fa-camera"></i>
+                                </button>
+                                <div class="forum-profile-avatar-dropdown" id="profileAvatarDropdown">
+                                    <div class="forum-avatar-menu-item" data-action="upload">
+                                        <i class="fas fa-upload"></i><span>上传头像</span>
+                                    </div>
+                                    <div class="forum-avatar-menu-item" data-action="reset">
+                                        <i class="fas fa-undo"></i><span>恢复默认</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="file" id="profileAvatarFileInput" accept="image/*" style="display:none;">
+                        </div>
+                        <div class="forum-profile-info">
+                                <div class="forum-profile-name-row">
+                                    <div id="profilePageName" class="forum-profile-name" data-editable="nickname">加载中...</div>
+                                    <button class="forum-profile-msg-btn">
+                                        <i class="fas fa-envelope"></i> 私信
+                                    </button>
+                                    <button class="forum-profile-follow-btn">
+                                        <i class="fas fa-plus"></i> 关注
+                                    </button>
+                                </div>
+                                <div class="forum-profile-username-row">
+                                    <span id="profilePageUsername" class="forum-profile-username" data-editable="username">@user</span>
+                                    <button class="forum-profile-remark-btn">
+                                        <i class="fas fa-edit"></i> 添加备注
+                                    </button>
+                                </div>
+                                <p id="profilePageBio" class="forum-profile-bio" data-editable="signature">此用户尚无自我介绍</p>
+                                <div class="forum-profile-meta">
+                                <div class="forum-profile-meta-item">
+                                    <i class="far fa-calendar-alt"></i>
+                                    <span class="forum-profile-meta-label">注册于</span>
+                                    <span id="profilePageJoined" class="forum-profile-meta-value">2026/7/19</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="forum-profile-stats">
+                        <div class="forum-profile-stat">
+                            <div class="forum-profile-stat-num" id="profilePagePosts">0</div>
+                            <div class="forum-profile-stat-label">帖子</div>
+                        </div>
+                        <div class="forum-profile-stat">
+                            <div class="forum-profile-stat-num" id="profilePageFollowing">0</div>
+                            <div class="forum-profile-stat-label">关注中</div>
+                        </div>
+                        <div class="forum-profile-stat">
+                            <div class="forum-profile-stat-num" id="profilePageFollowers">0</div>
+                            <div class="forum-profile-stat-label">关注者</div>
+                        </div>
+                    </div>
+                    <div class="forum-profile-notice">
+                        <i class="fas fa-info-circle"></i>
+                        在帖子的菜单中选择"置顶"，即可显示该条帖子。
+                    </div>
+                    <div class="forum-profile-tabs">
+                        <button class="forum-profile-tab" data-profile-tab="hot">热门</button>
+                        <button class="forum-profile-tab" data-profile-tab="posts">帖子</button>
+                        <button class="forum-profile-tab active" data-profile-tab="all">全部</button>
+                        <button class="forum-profile-tab" data-profile-tab="attachments">附件</button>
+                        <button class="forum-profile-tab" data-profile-tab="settings">设置</button>
+                    </div>
+                    <div class="forum-profile-toolbar">
+                        <div class="forum-profile-sort">
+                            <i class="fas fa-sort-amount-down"></i>
+                            <select class="forum-profile-sort-select">
+                                <option value="new">从新到旧</option>
+                                <option value="old">从旧到新</option>
+                                <option value="hot">热度</option>
+                            </select>
+                        </div>
+                        <div class="forum-profile-toolbar-right">
+                            <button class="forum-profile-tool-btn" title="用户信息" id="profileInfoBtn">
+                                <i class="fas fa-info-circle"></i>
+                            </button>
+                            <button class="forum-profile-tool-btn" title="刷新">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                            <button class="forum-profile-tool-btn" title="设置">
+                                <i class="fas fa-sliders-h"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="profilePagePostsList" class="forum-home-thread-list">
+                        <div class="forum-empty">暂无帖子</div>
+                    </div>
+                    <div id="profilePageSettings" class="forum-profile-settings hidden">
+                        <div class="forum-profile-settings-section">
+                            <h4>个人资料</h4>
+                            <div class="profile-avatar-section">
+                                <div class="profile-avatar-wrapper">
+                                    <img id="forumProfileAvatar" src="" alt="头像" class="profile-avatar" onerror="this.src='assets/images/lxh.png'">
+                                    <button id="forumChangeAvatarBtn" class="change-avatar-btn" title="更换头像">
+                                        <i class="fas fa-camera"></i>
+                                    </button>
+                                </div>
+                                <div class="profile-id-info">
+                                    <span class="profile-id-label">用户ID:</span>
+                                    <span id="forumProfileUserId" class="profile-id-value">-</span>
+                                    <button id="forumCopyIdBtn" class="btn btn-icon btn-copy-id" title="复制ID">
+                                        <i class="far fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="profile-form">
+                                <div class="profile-form-group">
+                                    <label>昵称</label>
+                                    <input type="text" id="forumProfileNickname" class="profile-input" maxlength="20" placeholder="请输入昵称">
+                                </div>
+                                <div class="profile-form-group" id="forumEmailSection">
+                                    <label id="forumEmailLabel">邮箱</label>
+                                    <div id="forumEmailContent">
+                                        <span id="forumCurrentEmail" style="color: var(--text-light);">未绑定邮箱</span>
+                                        <button id="forumChangeEmailBtn" class="btn btn-secondary" style="margin-left: 8px;">
+                                            <i class="fas fa-envelope"></i>
+                                            <span>绑定邮箱</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="profile-form-group" id="forumEmailChangeForm" style="display:none;">
+                                    <label>新邮箱地址</label>
+                                    <input type="email" id="forumProfileEmail" class="profile-input" placeholder="请输入新邮箱地址">
+                                </div>
+                                <div class="profile-form-group" id="forumEmailCodeForm" style="display:none;">
+                                    <label>验证码</label>
+                                    <div class="code-input-row">
+                                        <input type="text" id="forumProfileEmailCode" class="profile-input" placeholder="请输入验证码" maxlength="6">
+                                        <button type="button" id="forumSendProfileEmailCodeBtn" class="btn btn-secondary code-btn">发送验证码</button>
+                                    </div>
+                                    <button type="button" id="forumConfirmEmailBtn" class="btn btn-primary" style="margin-top: 8px; width: 100%;">
+                                        <i class="fas fa-check"></i>
+                                        <span>确认绑定</span>
+                                    </button>
+                                </div>
+                                <div class="profile-form-group">
+                                    <label>个性签名</label>
+                                    <textarea id="forumProfileSignature" class="profile-input profile-textarea" maxlength="100" placeholder="写点什么介绍自己吧..." rows="3"></textarea>
+                                </div>
+                                <button id="forumSaveProfileBtn" class="btn btn-primary btn-save-profile">
+                                    <i class="fas fa-save"></i>
+                                    <span>保存修改</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="forumAvatarSelectorModal" class="avatar-selector-modal hidden">
+                            <div class="avatar-selector-content">
+                                <h4>选择头像</h4>
+                                <div id="forumProfileAvatarOptions" class="profile-avatar-options">
+                                    <div class="avatar-option" data-avatar="avatar1">
+                                        <img src="assets/images/avatar1.jpg" alt="头像1" onerror="this.src='assets/images/lxh.png'">
+                                    </div>
+                                    <div class="avatar-option" data-avatar="avatar2">
+                                        <img src="assets/images/avatar2.jpg" alt="头像2" onerror="this.src='assets/images/lxh.png'">
+                                    </div>
+                                    <div class="avatar-option" data-avatar="avatar3">
+                                        <img src="assets/images/avatar3.png" alt="头像3" onerror="this.src='assets/images/lxh.png'">
+                                    </div>
+                                    <div class="avatar-option" data-avatar="avatar4">
+                                        <img src="assets/images/avatar4.png" alt="头像4" onerror="this.src='assets/images/lxh.png'">
+                                    </div>
+                                    <div class="avatar-option avatar-upload-option" id="forumCustomAvatarUpload">
+                                        <div class="upload-icon">上传</div>
+                                        <span>上传自定义头像</span>
+                                    </div>
+                                </div>
+                                <input type="file" id="forumAvatarFileInput" accept="image/*" class="hidden">
+                                <button id="forumCloseAvatarSelector" class="btn btn-secondary btn-block">取消</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="forumViewAdmin" class="forum-view">
+                <h3 class="forum-section-title"><i class="fas fa-cog"></i> 论坛管理面板</h3>
+                <div class="forum-admin-tabs">
+                    <button class="forum-admin-tab active" data-admin-tab="threads">
+                        <i class="fas fa-list"></i> 帖子管理
+                    </button>
+                    <button class="forum-admin-tab" data-admin-tab="posts">
+                        <i class="fas fa-comments"></i> 回复管理
+                    </button>
+                    <button class="forum-admin-tab" data-admin-tab="boards">
+                        <i class="fas fa-columns"></i> 板块管理
+                    </button>
+                </div>
+
+                <div id="forumAdminThreads" class="forum-admin-panel">
+                    <div class="forum-admin-filter">
+                        <select id="forumAdminBoardFilter" class="forum-input" style="width:auto;min-width:120px;">
+                            <option value="all">全部板块</option>
+                        </select>
+                        <input type="text" id="forumAdminThreadSearch" class="forum-input" placeholder="搜索帖子标题/作者..." style="flex:1;max-width:300px;">
+                        <button id="forumAdminRefreshBtn" class="forum-btn forum-btn-ghost forum-btn-sm">
+                            <i class="fas fa-sync-alt"></i> 刷新
+                        </button>
+                    </div>
+                    <div id="forumAdminThreadList" class="forum-admin-list">
+                        <div class="forum-empty">加载中...</div>
+                    </div>
+                    <div id="forumAdminThreadPager" class="forum-pager"></div>
+                </div>
+
+                <div id="forumAdminPosts" class="forum-admin-panel" style="display:none;">
+                    <div class="forum-admin-filter">
+                        <input type="text" id="forumAdminPostSearch" class="forum-input" placeholder="搜索回复内容/作者..." style="flex:1;max-width:300px;">
+                        <button id="forumAdminPostRefreshBtn" class="forum-btn forum-btn-ghost forum-btn-sm">
+                            <i class="fas fa-sync-alt"></i> 刷新
+                        </button>
+                    </div>
+                    <div id="forumAdminPostList" class="forum-admin-list">
+                        <div class="forum-empty">请选择帖子查看回复</div>
+                    </div>
+                    <div id="forumAdminPostPager" class="forum-pager"></div>
+                </div>
+
+                <div id="forumAdminBoards" class="forum-admin-panel" style="display:none;">
+                    <div class="forum-admin-filter">
+                        <span style="color:var(--forum-text-muted,#999);">共 <strong id="forumAdminBoardCount">0</strong> 个板块</span>
+                    </div>
+                    <div id="forumAdminBoardList" class="forum-admin-board-list">
+                        <div class="forum-empty">加载中...</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <button id="forumBackToChatBtn" class="forum-back-to-chat" title="返回聊天室">
+            <i class="fas fa-arrow-left"></i>
+            <span>返回聊天室</span>
+        </button>
+    </div>
+    
+    <div id="pluginFloatingContainer" class="plugin-floating-container"></div>
+    
+    <div id="commandPalette" class="command-palette">
+        <div class="command-palette-overlay"></div>
+        <div class="command-palette-content">
+            <div class="command-palette-input-wrap">
+                <i class="fas fa-search command-palette-search-icon"></i>
+                <input type="text" id="commandPaletteInput" class="command-palette-input" placeholder="搜索并执行插件功能..." autocomplete="off">
+                <kbd class="command-palette-esc">Esc</kbd>
+            </div>
+            <ul id="commandPaletteResults" class="command-palette-results">
+                
+            </ul>
+            <div class="command-palette-empty" id="commandPaletteEmpty">无匹配结果</div>
+            <div class="command-palette-footer">
+                <span class="command-palette-count" id="commandPaletteCount">共 0 个结果</span>
+                <span class="command-palette-hints">
+                    <kbd>↑↓</kbd> 选择
+                    <kbd>Enter</kbd> 执行
+                    <kbd>Esc</kbd> 关闭
+                </span>
+            </div>
+        </div>
+    </div>
+    
+    <div id="emojiPanel" class="emoji-panel">
+        <div class="yl-emoji-tabs">
+            <button class="yl-emoji-tab active" data-emoji-tab="unicode">表情</button>
+            <button class="yl-emoji-tab" data-emoji-tab="sticker">番剧</button>
+        </div>
+        <div class="emoji-content" id="emojiUnicodeContent">
+            <div class="yl-sticker-grid" id="emojiHlGrid"></div>
+        </div>
+        <div class="emoji-content" id="emojiStickerContent" style="display:none">
+            <div class="yl-sticker-grid" id="stickerGridFd"></div>
+        </div>
+    </div>
+    
+    <div id="createRoomModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>创建新房间</h2>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="createRoomForm">
+                    <div class="form-group">
+                        <label for="roomName">房间名称</label>
+                        <input type="text" id="roomName" name="roomName" placeholder="请输入房间名称" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="roomDescription">房间描述</label>
+                        <textarea id="roomDescription" name="roomDescription" placeholder="请输入房间描述" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="roomPassword">房间密码（可选）</label>
+                        <input type="password" id="roomPassword" name="roomPassword" placeholder="设置密码则为私密房间">
+                    </div>
+                    <div class="form-group">
+                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                            <input type="checkbox" id="roomPermanent" name="roomPermanent" style="width:auto;">
+                            <span>永久房间（退出后不消失，需手动解散）</span>
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">创建房间</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div id="addFriendModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>添加好友</h2>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="addFriendForm">
+                    <div class="form-group">
+                        <label for="friendIdentifier">用户名或用户ID</label>
+                        <input type="text" id="friendIdentifier" name="identifier" placeholder="请输入用户名或用户ID" required>
+                    </div>
+                    <div id="userSearchResult" class="user-search-result" style="display: none;">
+                        
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-user-plus"></i>
+                        添加好友
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div id="roomPluginModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>房间插件设置</h2>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="roomPluginInfo" style="margin-bottom:12px;padding:10px 14px;background:rgba(0,123,255,.08);border-radius:8px;font-size:13px;line-height:1.5;">
+                    <i class="fas fa-info-circle" style="color:#007bff;"></i>
+                    设置房间默认插件，新加入房间的用户将自动安装这些插件（默认房间需要用户授权）。
+                </div>
+                <div style="display:flex;gap:8px;margin-bottom:12px;">
+                    <select id="roomPluginSelect" class="form-input" style="flex:1;height:40px;">
+                        <option value="">选择已安装的插件...</option>
+                    </select>
+                    <button id="addRoomPluginBtn" class="btn btn-primary" style="height:40px;flex-shrink:0;">
+                        <i class="fas fa-plus"></i> 添加
+                    </button>
+                    <button id="roomPluginUploadBtn" class="btn btn-secondary" style="height:40px;flex-shrink:0;" title="上传本地插件文件">
+                        <i class="fas fa-upload"></i> 上传
+                    </button>
+                    <input type="file" id="roomPluginUploadInput" accept=".ctpark,.mlpack" style="display:none;">
+                </div>
+                <div style="font-size:13px;color:var(--text-muted,#888);margin-bottom:8px;">
+                    已添加插件：<span id="roomPluginCount">0</span> / 20
+                </div>
+                <div id="roomPluginList" style="max-height:320px;overflow-y:auto;border:1px solid rgba(0,0,0,.1);border-radius:8px;padding:6px;">
+                    <div style="text-align:center;padding:30px;color:var(--text-muted,#aaa);font-size:13px;">
+                        还没有添加任何插件
+                    </div>
+                </div>
+                <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+                    <button id="cancelRoomPluginBtn" class="btn btn-secondary">取消</button>
+                    <button id="saveRoomPluginBtn" class="btn btn-primary">保存设置</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="messageContextMenu" class="context-menu" style="display: none;">
+        <ul>
+            <li id="quoteMessage"><i class="fas fa-quote-left"></i> 引用</li>
+            <li id="copyMessage"><i class="fas fa-copy"></i> 复制消息</li>
+            <li id="deleteMessage"><i class="fas fa-trash"></i> 删除消息</li>
+            <li id="recallMessage"><i class="fas fa-undo"></i> 撤回消息</li>
+        </ul>
+        
+        <div id="pluginContextMenuItems" class="plugin-context-menu-items"></div>
+    </div>
+    
+    <div id="roomContextMenu" class="context-menu" style="display: none;">
+        <ul>
+            <li id="roomPluginSettings"><i class="fas fa-puzzle-piece"></i> 设置房间插件</li>
+            <li id="deleteRoom"><i class="fas fa-trash"></i> 删除房间</li>
+        </ul>
+    </div>
+    
+    <div id="imageViewer" class="image-viewer">
+        <img id="imageViewerImg" class="image-viewer-img" src="" alt="图片查看">
+    </div>
+    
+    <div id="privateChatPage" class="private-chat-page hidden">
+        <header class="private-chat-navbar">
+            <button id="privateChatBackBtn" class="btn btn-icon back-btn">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="private-chat-title">
+                <span id="privateChatNickname"></span>
+                <span id="privateChatOnlineStatus"></span>
+            </div>
+            <button id="privateChatMoreBtn" class="btn btn-icon">
+                <i class="fas fa-ellipsis-v"></i>
+            </button>
+        </header>
+        <div id="privateChatMessages" class="private-chat-messages">
+            
+        </div>
+        <div class="private-chat-input-area">
+                <div id="privateQuoteBar" class="quote-bar" style="display: none;">
+                    <div class="quote-bar-info">
+                        <span class="quote-bar-label"><i class="fas fa-quote-left"></i> 引用</span>
+                        <span id="privateQuoteBarText" class="quote-bar-text"></span>
+                    </div>
+                    <button id="privateQuoteBarClose" class="quote-bar-close" title="取消引用"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="private-chat-tools">
+                <button id="privateChatEmojiBtn" class="btn btn-icon" title="表情">
+                    <i class="far fa-smile"></i>
+                </button>
+                <button id="privateChatImageBtn" class="btn btn-icon" title="图片">
+                    <i class="far fa-image"></i>
+                    <input type="file" id="privateChatImageInput" accept="image/*" style="display: none;">
+                </button>
+                <button id="privateChatVideoBtn" class="btn btn-icon" title="视频">
+                    <i class="fas fa-video"></i>
+                    <input type="file" id="privateChatVideoInput" accept="video/*" style="display: none;">
+                </button>
+                <button id="privateChatFileBtn" class="btn btn-icon" title="文件">
+                    <i class="fas fa-paperclip"></i>
+                    <input type="file" id="privateChatFileInput" style="display: none;">
+                </button>
+            </div>
+            <div class="private-chat-input-container">
+                <input type="text" id="privateChatInput" placeholder="输入消息..." autocomplete="off">
+                <button id="privateChatSendBtn" class="btn btn-primary">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="adminPanel" class="admin-panel hidden">
+        <div class="admin-sidebar">
+            <div class="admin-sidebar-header">
+                <i class="fas fa-shield-alt"></i>
+                <h3>后台管理</h3>
+            </div>
+            <div class="admin-menu">
+                <button class="admin-menu-item active" data-admin-tab="dashboard">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>仪表盘</span>
+                </button>
+                <button class="admin-menu-item" data-admin-tab="users">
+                    <i class="fas fa-users"></i>
+                    <span>用户管理</span>
+                </button>
+                <button class="admin-menu-item" data-admin-tab="rooms">
+                    <i class="fas fa-door-open"></i>
+                    <span>房间管理</span>
+                </button>
+                <button class="admin-menu-item" data-admin-tab="messages">
+                    <i class="fas fa-comments"></i>
+                    <span>消息监控</span>
+                </button>
+                <button class="admin-menu-item" data-admin-tab="announcements">
+                    <i class="fas fa-bullhorn"></i>
+                    <span>系统公告</span>
+                </button>
+            </div>
+        </div>
+        <div class="admin-main">
+            <div class="admin-main-header">
+                <h3 id="adminPageTitle">仪表盘</h3>
+                <button id="closeAdminPanel" class="btn btn-icon">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="admin-content">
+                
+                <div class="admin-tab-content" data-admin-tab="dashboard">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon stat-icon-users">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div class="stat-info">
+                                <div class="stat-value" id="statRegisteredUsers">0</div>
+                                <div class="stat-label">注册用户</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon stat-icon-online">
+                                <i class="fas fa-circle"></i>
+                            </div>
+                            <div class="stat-info">
+                                <div class="stat-value" id="statOnlineUsers">0</div>
+                                <div class="stat-label">在线用户</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon stat-icon-rooms">
+                                <i class="fas fa-door-open"></i>
+                            </div>
+                            <div class="stat-info">
+                                <div class="stat-value" id="statRooms">0</div>
+                                <div class="stat-label">房间数量</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon stat-icon-messages">
+                                <i class="fas fa-comment-dots"></i>
+                            </div>
+                            <div class="stat-info">
+                                <div class="stat-value" id="statMessages">0</div>
+                                <div class="stat-label">消息总数</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon stat-icon-banned">
+                                <i class="fas fa-ban"></i>
+                            </div>
+                            <div class="stat-info">
+                                <div class="stat-value" id="statBanned">0</div>
+                                <div class="stat-label">封禁用户</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon stat-icon-announcements">
+                                <i class="fas fa-bullhorn"></i>
+                            </div>
+                            <div class="stat-info">
+                                <div class="stat-value" id="statAnnouncements">0</div>
+                                <div class="stat-label">公告数量</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="admin-section">
+                        <div class="admin-section-header">
+                            <h4>快速操作</h4>
+                        </div>
+                        <div class="quick-actions">
+                            <button class="btn btn-primary" id="quickRefreshStats">
+                                <i class="fas fa-sync-alt"></i>
+                                刷新数据
+                            </button>
+                            <button class="btn btn-secondary" id="quickSendAnnouncement">
+                                <i class="fas fa-bullhorn"></i>
+                                发送公告
+                            </button>
+                            <button class="btn btn-secondary" id="quickManageUsers">
+                                <i class="fas fa-users"></i>
+                                用户管理
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="admin-tab-content hidden" data-admin-tab="users">
+                    <div class="admin-section">
+                        <div class="admin-section-header">
+                            <h4>用户列表</h4>
+                            <div class="admin-section-actions">
+                                <input type="text" id="adminUserSearch" class="admin-search-input" placeholder="搜索用户名/昵称...">
+                                <button class="btn btn-primary" id="refreshUserList">
+                                    <i class="fas fa-sync-alt"></i>
+                                    刷新
+                                </button>
+                            </div>
+                        </div>
+                        <div class="admin-table-wrapper">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>头像</th>
+                                        <th>用户名</th>
+                                        <th>昵称</th>
+                                        <th>状态</th>
+                                        <th>注册时间</th>
+                                        <th>角色</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminUserTableBody">
+                                    <tr>
+                                        <td colspan="7" class="table-empty">加载中...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="admin-tab-content hidden" data-admin-tab="rooms">
+                    <div class="admin-section">
+                        <div class="admin-section-header">
+                            <h4>房间列表</h4>
+                            <div class="admin-section-actions">
+                                <button class="btn btn-primary" id="adminCreateRoomBtn">
+                                    <i class="fas fa-plus"></i>
+                                    创建房间
+                                </button>
+                                <button class="btn btn-secondary" id="refreshRoomList">
+                                    <i class="fas fa-sync-alt"></i>
+                                    刷新
+                                </button>
+                            </div>
+                        </div>
+                        <div class="admin-table-wrapper">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>房间名</th>
+                                        <th>描述</th>
+                                        <th>密码</th>
+                                        <th>人数</th>
+                                        <th>创建者</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminRoomTableBody">
+                                    <tr>
+                                        <td colspan="7" class="table-empty">加载中...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="admin-tab-content hidden" data-admin-tab="messages">
+                    <div class="admin-section">
+                        <div class="admin-section-header">
+                            <h4>消息监控</h4>
+                            <div class="admin-section-actions">
+                                <select id="adminMessageRoomSelect" class="admin-select">
+                                    <option value="general">默认房间</option>
+                                </select>
+                                <button class="btn btn-secondary" id="refreshMessageList">
+                                    <i class="fas fa-sync-alt"></i>
+                                    刷新
+                                </button>
+                            </div>
+                        </div>
+                        <div class="admin-messages-list" id="adminMessagesList">
+                            <div class="table-empty">加载中...</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="admin-tab-content hidden" data-admin-tab="announcements">
+                    <div class="admin-section">
+                        <div class="admin-section-header">
+                            <h4>发送系统公告</h4>
+                        </div>
+                        <div class="announcement-form">
+                            <div class="form-group">
+                                <label>公告目标</label>
+                                <div class="announcement-target-options">
+                                    <label class="radio-option">
+                                        <input type="radio" name="annTarget" value="all" checked>
+                                        <span>全体用户</span>
+                                    </label>
+                                    <label class="radio-option">
+                                        <input type="radio" name="annTarget" value="room">
+                                        <span>指定房间</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="form-group" id="annRoomGroup" style="display: none;">
+                                <label>选择房间</label>
+                                <select id="annRoomSelect" class="admin-select">
+                                    <option value="general">默认房间</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>公告内容</label>
+                                <textarea id="annContent" class="admin-textarea" rows="4" placeholder="请输入公告内容..."></textarea>
+                            </div>
+                            <button class="btn btn-primary btn-block" id="sendAnnouncementBtn">
+                                <i class="fas fa-paper-plane"></i>
+                                发送公告
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="adminCreateRoomModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>创建房间</h3>
+                <button class="btn btn-icon modal-close" data-modal="adminCreateRoomModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>房间名称</label>
+                    <input type="text" id="adminNewRoomName" class="form-input" placeholder="请输入房间名称" maxlength="20">
+                </div>
+                <div class="form-group">
+                    <label>房间描述</label>
+                    <textarea id="adminNewRoomDesc" class="form-input" rows="3" placeholder="请输入房间描述（可选）" maxlength="100"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>房间密码（可选）</label>
+                    <input type="text" id="adminNewRoomPassword" class="form-input" placeholder="不设置密码请留空" maxlength="20">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary modal-close" data-modal="adminCreateRoomModal">取消</button>
+                <button class="btn btn-primary" id="adminConfirmCreateRoom">创建</button>
+            </div>
+        </div>
+    </div>
+    
+    <audio id="bgMusic" loop></audio>
+    
+    
+    <div class="music-player" id="musicPlayer">
+        <div class="clock-time" id="clockTime">00:00:00</div>
+        <div class="player-controls">
+            <button class="control-btn prev" onclick="settings.switchBGM(settings.currentBGM > 1 ? settings.currentBGM - 1 : settings.bgmList.length)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                    <polygon points="14 5 6 12 14 19"></polygon>
+                    <polygon points="20 5 12 12 20 19"></polygon>
+                </svg>
+            </button>
+            <button class="control-btn play-btn" onclick="settings.toggleMusic()" id="playBtn">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                    <polygon points="6 4 18 12 6 20"></polygon>
+                </svg>
+            </button>
+            <button class="control-btn next" onclick="settings.switchBGM(settings.currentBGM < settings.bgmList.length ? settings.currentBGM + 1 : 1)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                    <polygon points="4 5 12 12 4 19"></polygon>
+                    <polygon points="10 5 18 12 10 19"></polygon>
+                </svg>
+            </button>
+        </div>
+        <div class="music-time">
+            <span id="musicCurrentTime">00:00</span>
+            <span class="time-separator">/</span>
+            <span id="musicTotalTime">00:00</span>
+        </div>
+    </div>
+    
+    
+    <script src="js/jszip.min.js"></script>
+    <script src="/xiaoheiwo/emoji-system.js?v=20260816d"></script>
+    <script src="js/utils.js?v=20260802a"></script>
+    <script src="js/storage.js?v=20260802a"></script>
+    <script src="js/user.js?v=20260808f"></script>
+    <script src="js/websocket.js?v=20260812a"></script>
+    <script src="/xiaoheiwo/sso-auto-login.js?v=20260809a"></script>
+    <script src="js/chat.js?v=20260812b"></script>
+    <script src="js/ui.js?v=20260818a"></script>
+    <script src="js/plugin-loader.js?v=20260817f"></script>
+    <script src="js/settings.js?v=20260807a"></script>
+    <script src="js/forum.js?v=20260816d"></script>
+    <script src="js/app.js?v=20260809a"></script>
+
+<div id="globalUploadProgress" class="upload-progress-overlay" style="display:none;">
+    <div class="upload-progress-dialog">
+        <div class="upload-progress-header">
+            <span class="upload-progress-title">上传中...</span>
+        </div>
+        <div class="upload-progress-bar-wrap">
+            <div class="upload-progress-bar" id="uploadProgressBar" style="width:0%"></div>
+        </div>
+        <div class="upload-progress-text" id="uploadProgressText">0%</div>
+    </div>
+</div>
+
+<div id="imagePreviewModal" class="image-preview-modal" style="display:none;">
+    <div class="image-preview-close" id="imagePreviewClose">
+        <i class="fas fa-times"></i>
+    </div>
+    <img id="imagePreviewImg" class="image-preview-img" src="" alt="预览">
+</div>
+</body>
+</html>

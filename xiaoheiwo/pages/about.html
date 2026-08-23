@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小黑窝 - 关于我们</title>
+    <link rel="stylesheet" href="../styles.css?v=20260730b">
+    <link rel="icon" href="../../favicon.ico" type="image/x-icon">
+    <link rel="shortcut icon" href="../../favicon.ico" type="image/x-icon">
+    <style>
+        .about-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        .about-section {
+            background: rgba(255, 255, 255, 0.75);
+            border-radius: 16px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
+            padding: 40px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .about-section h2 {
+            font-size: 1.8rem;
+            color: var(--primary-dark);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--primary-color);
+        }
+        
+        .about-section p {
+            font-size: 1.05rem;
+            line-height: 1.8;
+            color: var(--text-dark);
+            margin-bottom: 15px;
+        }
+        
+        .author-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .info-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            padding: 20px;
+            border-left: 4px solid var(--primary-color);
+            transition: all 0.3s ease;
+        }
+        
+        .info-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .info-card h3 {
+            font-size: 1.1rem;
+            color: var(--primary-dark);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .info-card h3 svg {
+            width: 20px;
+            height: 20px;
+        }
+        
+        .info-card p {
+            font-size: 0.95rem;
+            color: var(--text-light);
+            margin-bottom: 0;
+        }
+        
+        .info-card a {
+            color: var(--primary-color);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        
+        .info-card a:hover {
+            color: var(--primary-dark);
+            text-decoration: underline;
+        }
+        
+        .interests {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .interest-tag {
+            background: rgba(90, 143, 90, 0.1);
+            color: var(--primary-dark);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+        
+        .interest-tag:hover {
+            background: rgba(90, 143, 90, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .sponsor-btn {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+            box-shadow: 0 5px 20px rgba(90, 143, 90, 0.3);
+        }
+        
+        .sponsor-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(90, 143, 90, 0.4);
+        }
+        
+        .sponsor-btn svg {
+            width: 24px;
+            height: 24px;
+        }
+        
+        .sponsor-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        
+        .sponsor-modal.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        
+        .sponsor-content {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 90%;
+            max-height: 80vh;
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+            text-align: center;
+        }
+        
+        .sponsor-modal.show .sponsor-content {
+            transform: scale(1);
+        }
+        
+        .sponsor-image {
+            width: 100%;
+            max-width: 400px;
+            height: auto;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .sponsor-info {
+            text-align: center;
+            margin-top: 15px;
+        }
+        
+        .cute-text {
+            font-size: 1rem;
+            color: var(--text-dark);
+            margin-bottom: 10px;
+        }
+        
+        .email-text {
+            font-size: 1.1rem;
+            color: var(--primary-color);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .sponsor-disclaimer {
+            font-size: 0.78rem;
+            color: #999;
+            line-height: 1.7;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px dashed rgba(0, 0, 0, 0.12);
+        }
+        
+        .close-sponsor {
+            background: rgba(90, 143, 90, 0.1);
+            color: var(--primary-dark);
+            border: none;
+            padding: 10px 25px;
+            border-radius: 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+        }
+        
+        .close-sponsor:hover {
+            background: rgba(90, 143, 90, 0.2);
+        }
+        
+        /* 深色模式支持 */
+        body.dark-theme .about-section {
+            background: rgba(30, 30, 30, 0.85);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        body.dark-theme .about-section h2 {
+            color: var(--primary-light);
+            border-bottom-color: var(--primary-light);
+        }
+        
+        body.dark-theme .about-section p {
+            color: var(--text-dark);
+        }
+        
+        body.dark-theme .info-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-left-color: var(--primary-light);
+        }
+        
+        body.dark-theme .info-card h3 {
+            color: var(--primary-light);
+        }
+        
+        body.dark-theme .info-card p {
+            color: var(--text-light);
+        }
+        
+        body.dark-theme .info-card a {
+            color: var(--primary-light);
+        }
+        
+        body.dark-theme .info-card a:hover {
+            color: var(--primary-color);
+        }
+        
+        body.dark-theme .interest-tag {
+            background: rgba(122, 184, 122, 0.15);
+            color: var(--primary-light);
+        }
+        
+        body.dark-theme .interest-tag:hover {
+            background: rgba(122, 184, 122, 0.25);
+        }
+        
+        body.dark-theme .sponsor-content {
+            background: #2a2a2a;
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        body.dark-theme .cute-text {
+            color: var(--text-dark);
+        }
+        
+        body.dark-theme .email-text {
+            color: var(--primary-light);
+        }
+        
+        body.dark-theme .close-sponsor {
+            background: rgba(122, 184, 122, 0.15);
+            color: var(--primary-light);
+        }
+        
+        body.dark-theme .close-sponsor:hover {
+            background: rgba(122, 184, 122, 0.25);
+        }
+
+        /* 开发人员列表 */
+        .dev-list-card {
+            cursor: pointer;
+        }
+
+        .dev-list-card:hover {
+            transform: none;
+        }
+
+        .dev-list-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .dev-list-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin-bottom: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dev-list-title svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .dev-list-arrow {
+            color: var(--text-light);
+            transition: transform 0.3s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .dev-list-arrow svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .dev-list-card:hover .dev-list-arrow {
+            transform: translateX(4px);
+            color: var(--primary-color);
+        }
+
+        /* 开发人员列表 */
+        .dev-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .dev-modal.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .dev-modal-content {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 90%;
+            max-width: 560px;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+            overflow: hidden;
+        }
+
+        .dev-modal.show .dev-modal-content {
+            transform: scale(1);
+        }
+
+        .dev-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 24px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        .dev-modal-header h3 {
+            font-size: 1.4rem;
+            color: var(--primary-dark);
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .dev-modal-close {
+            background: rgba(90, 143, 90, 0.1);
+            color: var(--primary-dark);
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .dev-modal-close svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .dev-modal-close:hover {
+            background: rgba(90, 143, 90, 0.25);
+            transform: rotate(90deg);
+        }
+
+        .dev-modal-body {
+            padding: 16px 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .dev-list-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            background: rgba(90, 143, 90, 0.06);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .dev-list-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .dev-list-item:hover {
+            background: rgba(90, 143, 90, 0.12);
+            transform: translateX(4px);
+        }
+
+        .dev-list-avatar {
+            width: 46px;
+            height: 46px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            border-radius: 50%;
+            color: white;
+        }
+
+        .dev-list-avatar svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .dev-list-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .dev-list-name-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .dev-name {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--primary-dark);
+        }
+
+        .dev-role {
+            font-size: 0.82rem;
+            color: var(--text-light);
+            padding: 2px 10px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 12px;
+        }
+
+        .dev-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            align-self: flex-start;
+            color: var(--primary-color);
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 500;
+            padding: 5px 14px;
+            border: 1px solid var(--primary-color);
+            border-radius: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .dev-link svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .dev-link:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .dev-contributions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 4px;
+        }
+
+        .dev-contribution-tag {
+            font-size: 0.75rem;
+            padding: 3px 10px;
+            background: rgba(90, 143, 90, 0.1);
+            color: var(--primary-dark);
+            border-radius: 10px;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        body.dark-theme .dev-contribution-tag {
+            background: rgba(122, 184, 122, 0.15);
+            color: var(--primary-light);
+        }
+
+        /* 深色模式支持 */
+        body.dark-theme .dev-list-title {
+            color: var(--primary-light);
+        }
+
+        body.dark-theme .dev-modal-content {
+            background: #2a2a2a;
+        }
+
+        body.dark-theme .dev-modal-header {
+            border-bottom-color: rgba(255, 255, 255, 0.1);
+        }
+
+        body.dark-theme .dev-modal-header h3 {
+            color: var(--primary-light);
+        }
+
+        body.dark-theme .dev-modal-close {
+            background: rgba(122, 184, 122, 0.15);
+            color: var(--primary-light);
+        }
+
+        body.dark-theme .dev-modal-close:hover {
+            background: rgba(122, 184, 122, 0.25);
+        }
+
+        body.dark-theme .dev-list-item {
+            background: rgba(122, 184, 122, 0.1);
+        }
+
+        body.dark-theme .dev-list-item:hover {
+            background: rgba(122, 184, 122, 0.18);
+        }
+
+        body.dark-theme .dev-name {
+            color: var(--primary-light);
+        }
+
+        body.dark-theme .dev-role {
+            color: var(--text-light);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        body.dark-theme .dev-link {
+            color: var(--primary-light);
+            border-color: var(--primary-light);
+        }
+
+        body.dark-theme .dev-link:hover {
+            background: var(--primary-light);
+            color: #1a1a1a;
+        }
+
+        /* 合并模态框：分隔线与贡献描述 */
+        .team-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.12), transparent);
+            margin: 20px 0;
+        }
+
+        body.dark-theme .team-divider {
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+        }
+
+        .contrib-desc {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin: 4px 0 6px;
+            line-height: 1.5;
+        }
+
+        body.dark-theme .contrib-desc {
+            color: var(--text-light);
+        }
+
+        /* 贡献列表样式 */
+        .contrib-summary {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            padding: 16px;
+            background: rgba(90, 143, 90, 0.08);
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .contrib-summary-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .contrib-summary-num {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-dark);
+            line-height: 1;
+        }
+
+        .contrib-summary-label {
+            font-size: 0.82rem;
+            color: var(--text-light);
+        }
+
+        .contrib-summary-divider {
+            width: 1px;
+            height: 32px;
+            background: rgba(0, 0, 0, 0.12);
+        }
+
+        .contrib-group {
+            margin-bottom: 20px;
+        }
+
+        .contrib-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .contrib-group-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--primary-dark);
+            margin-bottom: 10px;
+            padding-left: 4px;
+        }
+
+        .contrib-group-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+        }
+
+        .contrib-list-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 14px;
+            background: rgba(90, 143, 90, 0.06);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .contrib-list-item:hover {
+            background: rgba(90, 143, 90, 0.12);
+        }
+
+        .contrib-list-avatar {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            border-radius: 50%;
+            color: white;
+        }
+
+        .contrib-list-avatar svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .contrib-list-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .contrib-list-name {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--primary-dark);
+            margin-bottom: 8px;
+        }
+
+        .contrib-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .contrib-tag {
+            font-size: 0.78rem;
+            padding: 3px 10px;
+            background: rgba(90, 143, 90, 0.1);
+            color: var(--primary-dark);
+            border-radius: 10px;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        body.dark-theme .contrib-summary {
+            background: rgba(122, 184, 122, 0.1);
+        }
+
+        body.dark-theme .contrib-summary-num {
+            color: var(--primary-light);
+        }
+
+        body.dark-theme .contrib-summary-divider {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        body.dark-theme .contrib-group-title {
+            color: var(--primary-light);
+        }
+
+        body.dark-theme .contrib-list-item {
+            background: rgba(122, 184, 122, 0.08);
+        }
+
+        body.dark-theme .contrib-list-item:hover {
+            background: rgba(122, 184, 122, 0.15);
+        }
+
+        body.dark-theme .contrib-list-name {
+            color: var(--primary-light);
+        }
+
+        body.dark-theme .contrib-tag {
+            background: rgba(122, 184, 122, 0.15);
+            color: var(--primary-light);
+        }
+
+        @media (max-width: 480px) {
+            .about-container {
+                padding: 25px 12px;
+            }
+
+            .about-section {
+                padding: 22px;
+                margin-bottom: 20px;
+            }
+
+            .about-section h2 {
+                font-size: 1.4rem;
+            }
+
+            .author-info {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .sponsor-content {
+                max-width: 92vw;
+                padding: 16px;
+            }
+
+            .contrib-summary {
+                gap: 12px;
+                padding: 12px;
+            }
+
+            .contrib-summary-num {
+                font-size: 1.5rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .about-section {
+                padding: 16px;
+            }
+
+            .about-section h2 {
+                font-size: 1.25rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <audio id="bgMusic" loop preload="auto">
+        <source src="../music/bgm1.mp3" type="audio/mpeg">
+    </audio>
+    <script>
+        (function () {
+            var a = document.getElementById('bgMusic');
+            if (!a) return;
+            var n = parseInt(localStorage.getItem('currentBGM') || '1', 10);
+            if (n >= 1 && n <= 9) {
+                a.src = '/xiaoheiwo/music/bgm' + n + '.mp3';
+            }
+        })();
+    </script>
+    
+    <button id="settingsBtn" class="settings-btn" onclick="toggleSettings()" title="设置">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+    </button>
+    
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-header">
+            <h3>设置</h3>
+            <button class="close-btn" onclick="toggleSettings()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="settings-content">
+            <div class="setting-item">
+                <label>主题模式</label>
+                <div class="theme-toggle">
+                    <button class="theme-btn active" data-theme="light" onclick="switchTheme('light')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        浅色
+                    </button>
+                    <button class="theme-btn" data-theme="dark" onclick="switchTheme('dark')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                        深色
+                    </button>
+                </div>
+            </div>
+            <div class="setting-item">
+                <label>背景音乐</label>
+                <div class="music-control">
+                    <button class="control-btn" onclick="toggleMusic()" id="settingsMusicBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                        播放
+                    </button>
+                </div>
+            </div>
+            <div class="setting-item">
+                <label>选择音乐</label>
+                <div class="bgm-list">
+                    <div class="bgm-item active" data-bgm="1" onclick="switchBGM(1)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                        音乐 1
+                    </div>
+                    <div class="bgm-item" data-bgm="2" onclick="switchBGM(2)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                        音乐 2
+                    </div>
+                    <div class="bgm-item" data-bgm="3" onclick="switchBGM(3)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                        音乐 3
+                    </div>
+                    <div class="bgm-item" data-bgm="4" onclick="switchBGM(4)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                        音乐 4
+                    </div>
+                    <div class="bgm-item" data-bgm="5" onclick="switchBGM(5)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                        音乐 5
+                    </div>
+                    <div class="bgm-item" data-bgm="6" onclick="switchBGM(6)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                        音乐 6
+                    </div>
+                    <div class="bgm-item" data-bgm="7" onclick="switchBGM(7)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                        音乐 7
+                    </div>
+                    <div class="bgm-item" data-bgm="8" onclick="switchBGM(8)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                        音乐 8
+                    </div>
+                    <div class="bgm-item" data-bgm="9" onclick="switchBGM(9)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                        音乐 9
+                    </div>
+                </div>
+                <div class="custom-music">
+                    <input type="file" id="customMusicInput" accept="audio/*" style="display: none;" onchange="handleCustomMusic(this)">
+                    <button class="panel-control-btn" onclick="document.getElementById('customMusicInput').click()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        上传自定义音乐
+                    </button>
+                    <div id="customMusicName" class="custom-music-name">未上传</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">小黑窝</a>
+            <ul class="nav-menu">
+                <li><a href="../index.html">首页</a></li>
+                <li><a href="xiaoheiwo.html">小黑窝</a></li>
+                <li><a href="characters.html">角色介绍</a></li>
+                <li><a href="story.html">剧情介绍</a></li>
+                <li><a href="series.html">作品系列</a></li>
+                <li><a href="about.html" class="active">关于我们</a></li>
+            </ul>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="about-container">
+        <div class="about-section">
+            <h2>关于本网站</h2>
+            <p>欢迎来到小黑窝！这是一个致力于分享《罗小黑战记》相关内容的粉丝网站。在这里，你可以了解到罗小黑战记的角色介绍、剧情发展、精彩图片以及作品系列等信息。</p>
+            <p>网站采用现代化的网页设计技术，提供了流畅的用户体验和美观的界面。我们希望为所有喜欢罗小黑战记的朋友们提供一个温馨的交流平台。</p>
+            <p>网站包含多个功能模块：角色介绍、剧情介绍、同人创作、作品系列，以及小黑窝专属的互动功能。你可以与小黑进行有趣的互动，也可以在小黑影城中观看相关视频。</p>
+        </div>
+        
+        <div class="about-section">
+            <h2>关于作者</h2>
+            <p>不忘初心，为爱发电</p>
+            
+            <div class="author-info">
+                <div class="info-card">
+                    <h3>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        QQ粉丝群
+                    </h3>
+                    <p onclick="copyToClipboard('927612521', this)" style="cursor: pointer; user-select: none;">927612521 <small>(点击复制)</small></p>
+                </div>
+                
+                <div class="info-card">
+                    <h3>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                            <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
+                        反馈邮箱
+                    </h3>
+                    <p onclick="copyToClipboard('tuanzhangmc2@outlook.com', this)" style="cursor: pointer; user-select: none;"><a href="mailto:tuanzhangmc2@outlook.com">tuanzhangmc2@outlook.com</a> <small>(点击复制)</small></p>
+                </div>
+                
+                <div class="info-card dev-list-card">
+                    <div class="dev-list-header" onclick="showTeamList('dev')">
+                        <h3 class="dev-list-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            </svg>
+                            开发团队与贡献者
+                        </h3>
+                        <span class="dev-list-arrow">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18l6-6-6-6"></path>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="info-card">
+                    <h3>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                            <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                        </svg>
+                        罗小黑战记官方B站
+                    </h3>
+                    <p><a href="https://space.bilibili.com/5632230?spm_id_from=333.337.0.0" target="_blank">罗小黑战记</a></p>
+                </div>
+            </div>
+            
+            <div class="interests">
+                <span class="interest-tag">网页开发</span>
+                <span class="interest-tag">Minecraft</span>
+                <span class="interest-tag">C++</span>
+                <span class="interest-tag">罗小黑战记</span>
+            </div>
+            
+            <button class="sponsor-btn" onclick="showSponsor()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+                赞赏作者
+            </button>
+        </div>
+    </div>
+    
+    <div class="sponsor-modal" id="sponsorModal">
+        <div class="sponsor-content">
+            <div class="sponsor-info">
+                <p class="cute-text">如果你发现了bug或者有好的建议，欢迎给我发邮件哦！</p>
+                <p class="email-text">tuanzhangmc2@outlook.com</p>
+                <p class="cute-text">喜欢的话可以通过爱发电支持我～</p>
+                <p class="email-text"><a href="https://ifdian.net/a/tuanzhangmc" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">https://ifdian.net/a/tuanzhangmc</a></p>
+                <p class="sponsor-disclaimer">免责声明：本站为非商业性粉丝项目，赞助完全自愿，仅用于服务器与维护成本，不构成任何交易或购买，亦不附带任何权益与承诺。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有，本站未获官方授权。</p>
+                <button class="close-sponsor" onclick="hideSponsor()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dev-modal" id="teamModal">
+        <div class="dev-modal-content">
+            <div class="dev-modal-header">
+                <h3>开发团队与贡献者</h3>
+                <button class="dev-modal-close" onclick="hideTeamList()" aria-label="关闭">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="dev-modal-body">
+                <div class="team-section" id="teamDev">
+                    <div class="contrib-group-title">
+                        <span class="contrib-group-dot"></span>
+                        开发人员
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">团长MC</span>
+                                <span class="dev-role">屎山奠基人</span>
+                            </div>
+                            <a class="dev-link" href="https://space.bilibili.com/3546612500531513" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">闲鱼茶酱呀</span>
+                                <span class="dev-role">石山铺路人</span>
+                            </div>
+                            <a class="dev-link" href="https://space.bilibili.com/1074586668" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">浔夜枫花瑟</span>
+                                <span class="dev-role">石山铺路人</span>
+                            </div>
+                            <a class="dev-link" href="https://space.bilibili.com/3546958006323223" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">潇绒</span>
+                                <span class="dev-role">湘竹会馆开发者</span>
+                            </div>
+                            <a class="dev-link" href="https://space.bilibili.com/6646656" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="team-divider"></div>
+
+                <div class="team-section" id="teamContrib">
+                    <div class="contrib-group-title">
+                        <span class="contrib-group-dot"></span>
+                        贡献者（排名不分先后）
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">乘风破浪的大唐</span>
+                            </div>
+                            <span class="contrib-desc">为本社区会馆地图绘制提供支持</span>
+                            <a class="dev-link" href="https://space.bilibili.com/3546732239521942" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">Mit_gancm</span>
+                            </div>
+                            <span class="contrib-desc">为小黑窝社区域名的创建提供灵感</span>
+                            <a class="dev-link" href="https://space.bilibili.com/699881975" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">沐兮风华_</span>
+                            </div>
+                            <span class="contrib-desc">社区主要代表</span>
+                            <a class="dev-link" href="https://space.bilibili.com/3546724916267598" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">逸君Elan</span>
+                            </div>
+                            <span class="contrib-desc">为本社区会馆地图绘制提供支持</span>
+                            <a class="dev-link" href="https://space.bilibili.com/496912985" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">桜絮_Sakura</span>
+                            </div>
+                            <span class="contrib-desc">社区画师</span>
+                            <a class="dev-link" href="https://space.bilibili.com/631286323" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">黄豆豆穿成串</span>
+                            </div>
+                            <span class="contrib-desc">社区代表</span>
+                            <a class="dev-link" href="https://space.bilibili.com/3546563196488214" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">呓语殘劍</span>
+                            </div>
+                            <span class="contrib-desc">社区画师</span>
+                            <a class="dev-link" href="https://space.bilibili.com/1298742441" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">灾厄常伴吾身114514</span>
+                            </div>
+                            <span class="contrib-desc">小黑设定集贡献者</span>
+                            <a class="dev-link" href="https://space.bilibili.com/430293845" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">今夕何夕LXH</span>
+                            </div>
+                            <span class="contrib-desc">小黑窝社区风纪委员长</span>
+                            <a class="dev-link" href="https://space.bilibili.com/3546659887778263" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer class="footer">
+        <div class="container">
+            <p>© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a></p>
+            <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
+        </div>
+    </footer>
+    
+    <script src="../script.js?v=20260805"></script>
+    <script>
+        function showSponsor() {
+            document.getElementById('sponsorModal').classList.add('show');
+        }
+
+        function showTeamList(section) {
+            var modal = document.getElementById('teamModal');
+            modal.classList.add('show');
+            var body = modal.querySelector('.dev-modal-body');
+            if (body) body.scrollTop = 0;
+            if (section === 'contrib') {
+                setTimeout(function() {
+                    var target = document.getElementById('teamContrib');
+                    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+            }
+        }
+
+        function hideTeamList() {
+            document.getElementById('teamModal').classList.remove('show');
+        }
+
+        function hideSponsor() {
+            document.getElementById('sponsorModal').classList.remove('show');
+        }
+
+        document.getElementById('sponsorModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                hideSponsor();
+            }
+        });
+
+        document.getElementById('teamModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                hideTeamList();
+            }
+        });
+        
+        // 复制函数
+        window.copyToClipboard = function(text, element) {
+            console.log('复制函数被调用，文本:', text);
+            
+            // 现代API
+            if (navigator.clipboard && window.isSecureContext) {
+                console.log('使用navigator.clipboard API');
+                navigator.clipboard.writeText(text)
+                    .then(() => {
+                        console.log('复制成功');
+                        const originalText = element.innerHTML;
+                        element.innerHTML = '<span style="color: var(--primary-color);">已复制！</span>';
+                        
+                        // 2秒后恢复原文本
+                        setTimeout(() => {
+                            element.innerHTML = originalText;
+                        }, 2000);
+                    })
+                    .catch(err => {
+                        console.error('复制失败:', err);
+                        fallbackCopyTextToClipboard(text, element);
+                    });
+            } else {
+                // 回退传统方法
+                console.log('使用传统复制方法');
+                fallbackCopyTextToClipboard(text, element);
+            }
+        };
+        
+        // 传统复制方法（兼容旧浏览器）
+        function fallbackCopyTextToClipboard(text, element) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            
+            // 移到屏幕外，不影响页面
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-999999px';
+            textArea.style.top = '-999999px';
+            document.body.appendChild(textArea);
+            
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    console.log('传统方法复制成功');
+                    const originalText = element.innerHTML;
+                    element.innerHTML = '<span style="color: var(--primary-color);">已复制！</span>';
+                    
+                    // 2秒后恢复原文本
+                    setTimeout(() => {
+                        element.innerHTML = originalText;
+                    }, 2000);
+                } else {
+                    console.error('传统方法复制失败');
+                    alert('复制失败，请手动复制');
+                }
+            } catch (err) {
+                console.error('复制失败:', err);
+                alert('复制失败，请手动复制');
+            } finally {
+                document.body.removeChild(textArea);
+            }
+        }
+    </script>
+<script>
+(function () {
+    var sb = document.getElementById('settingsBtn');
+    if (!sb) return;
+    var n = 0, t = null;
+    sb.addEventListener('click', function (e) {
+        n++;
+        clearTimeout(t);
+        t = setTimeout(function () { n = 0; }, 1600);
+        if (n >= 5) {
+            n = 0;
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            location.href = '/战机1.0.html';
+        }
+    }, true);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>赛博游戏合集 2077</title>
+    <style>
+        :root {
+            --neon-pink: #ff2a6d;
+            --neon-blue: #05d9e8;
+            --neon-purple: #d300c5;
+            --neon-green: #24fe41;
+            --cyber-black: #0d0221;
+            --cyber-dark: #1a1436;
+            --glitch-red: #ff0000;
+            --glitch-blue: #0000ff;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Orbitron', 'Rajdhani', sans-serif;
+            letter-spacing: 0.5px;
+        }
+        
+        body {
+            background-color: var(--cyber-black);
+            color: #fff;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(5, 217, 232, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 70%, rgba(255, 42, 109, 0.1) 0%, transparent 30%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+        
+        /* 赛博朋克网格 */
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: 50px 50px;
+            background-image: 
+                linear-gradient(to right, rgba(5, 217, 232, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(5, 217, 232, 0.05) 1px, transparent 1px);
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        /* 扫描线效果 */
+        .scanline {
+            position: fixed;
+            top: -100%;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            z-index: 100;
+            animation: scan 10s linear infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes scan {
+            0% { top: -10%; }
+            100% { top: 100%; }
+        }
+        
+        .game-container {
+            display: none;
+            width: 100%;
+            max-width: 800px;
+            margin: 20px auto;
+            background-color: var(--cyber-dark);
+            border: 1px solid rgba(5, 217, 232, 0.3);
+            border-radius: 5px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(5, 217, 232, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* 容器发光边框 */
+        .game-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border: 1px solid transparent;
+            border-radius: 5px;
+            padding: 3px;
+            background: linear-gradient(45deg, var(--neon-pink), var(--neon-blue), var(--neon-purple)) border-box;
+            -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+        
+        #start-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 90vh;
+            padding: 20px;
+        }
+        
+        /* 赛博朋克标题 */
+        .cyber-title {
+            font-size: 3rem;
+            margin: 20px 0 40px;
+            text-align: center;
+            color: transparent;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-pink), var(--neon-blue));
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            animation: cyber-gradient 3s linear infinite;
+            position: relative;
+        }
+        
+        .cyber-title::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            color: var(--glitch-red);
+            z-index: -1;
+            filter: blur(1px);
+        }
+        
+        .cyber-title::before {
+            content: attr(data-text);
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            color: var(--glitch-blue);
+            z-index: -1;
+            filter: blur(1px);
+        }
+        
+        @keyframes cyber-gradient {
+            to { background-position: 200% center; }
+        }
+        
+        h2 {
+            color: var(--neon-blue);
+            margin: 10px 0 20px;
+            text-shadow: 0 0 10px rgba(5, 217, 232, 0.7);
+            position: relative;
+            display: inline-block;
+        }
+        
+        h2::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: -5px;
+            width: 100%;
+            height: 2px;
+            background-color: var(--neon-blue);
+            box-shadow: 0 0 10px rgba(5, 217, 232, 0.7);
+        }
+        
+        .game-selection {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            margin: 30px 0 50px;
+        }
+        
+        .game-card {
+            background-color: var(--cyber-dark);
+            border: 1px solid rgba(255, 42, 109, 0.3);
+            border-radius: 5px;
+            padding: 20px;
+            width: 220px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(5, 217, 232, 0.1), transparent);
+            transition: all 0.5s;
+        }
+        
+        .game-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 0 20px rgba(255, 42, 109, 0.4);
+            border-color: var(--neon-pink);
+        }
+        
+        .game-card:hover::before {
+            left: 100%;
+        }
+        
+        .game-card h3 {
+            color: var(--neon-pink);
+            margin-bottom: 10px;
+            text-shadow: 0 0 5px rgba(255, 42, 109, 0.5);
+        }
+        
+        .game-card p {
+            color: #ccc;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .btn {
+            background-color: transparent;
+            color: var(--neon-blue);
+            border: 1px solid var(--neon-blue);
+            padding: 8px 20px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin: 10px 5px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(5, 217, 232, 0.1);
+            transform: translateX(-100%);
+            transition: transform 0.3s;
+        }
+        
+        .btn:hover {
+            box-shadow: 0 0 10px rgba(5, 217, 232, 0.7);
+            color: white;
+        }
+        
+        .btn:hover::before {
+            transform: translateX(0);
+        }
+        
+        .btn.pink {
+            color: var(--neon-pink);
+            border-color: var(--neon-pink);
+        }
+        
+        .btn.pink:hover {
+            box-shadow: 0 0 10px rgba(255, 42, 109, 0.7);
+        }
+        
+        .btn.pink::before {
+            background-color: rgba(255, 42, 109, 0.1);
+        }
+        
+        .score, .status {
+            margin: 15px 0;
+            font-size: 1.1rem;
+            color: var(--neon-green);
+            text-shadow: 0 0 5px rgba(36, 254, 65, 0.5);
+        }
+        
+        /* 井字棋样式 */
+        #game1-area {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            margin: 20px auto;
+            max-width: 300px;
+            background-color: rgba(29, 18, 54, 0.5);
+            padding: 5px;
+            border: 1px solid var(--neon-blue);
+        }
+        
+        .tictactoe-cell {
+            background-color: var(--cyber-dark);
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid rgba(5, 217, 232, 0.2);
+        }
+        
+        .tictactoe-cell:hover {
+            background-color: rgba(5, 217, 232, 0.1);
+            border-color: var(--neon-blue);
+        }
+        
+        .tictactoe-cell.X {
+            color: var(--neon-pink);
+            text-shadow: 0 0 10px rgba(255, 42, 109, 0.5);
+        }
+        
+        .tictactoe-cell.O {
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px rgba(5, 217, 232, 0.5);
+        }
+        
+        /* 打砖块样式 */
+        #game2-area {
+            position: relative;
+            height: 400px;
+            background-color: rgba(29, 18, 54, 0.8);
+            margin: 20px 0;
+            border: 1px solid var(--neon-blue);
+            overflow: hidden;
+        }
+        
+        #game2-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(5, 217, 232, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(5, 217, 232, 0.05) 1px, transparent 1px);
+            pointer-events: none;
+        }
+        
+        #paddle {
+            position: absolute;
+            width: 100px;
+            height: 15px;
+            background: linear-gradient(90deg, var(--neon-pink), var(--neon-purple));
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 10px rgba(255, 42, 109, 0.7);
+        }
+        
+        #ball {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            background-color: var(--neon-green);
+            box-shadow: 0 0 10px rgba(36, 254, 65, 0.7);
+            border-radius: 50%;
+        }
+        
+        .brick {
+            position: absolute;
+            width: 60px;
+            height: 20px;
+            background: linear-gradient(45deg, var(--neon-blue), #4050f0);
+            box-shadow: 0 0 5px rgba(5, 217, 232, 0.5);
+        }
+        
+        /* 五子棋样式 */
+        #game3-area {
+            margin: 20px auto;
+            position: relative;
+            width: 450px;
+            height: 450px;
+            background-color: #0f0a1f;
+            border: 1px solid var(--neon-pink);
+            box-shadow: 0 0 20px rgba(255, 42, 109, 0.2);
+        }
+        
+        #game3-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: 30px 30px;
+            background-image: 
+                linear-gradient(to right, rgba(255, 42, 109, 0.1) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 42, 109, 0.1) 1px, transparent 1px);
+            pointer-events: none;
+        }
+        
+        .gomoku-cell {
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            position: absolute;
+            z-index: 1;
+        }
+        
+        .gomoku-stone {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            position: absolute;
+            z-index: 2;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .black-stone {
+            background: radial-gradient(circle at 30% 30%, #444, #000);
+            border: 1px solid #555;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+        }
+        
+        .white-stone {
+            background: radial-gradient(circle at 30% 30%, #fff, #aaa);
+            border: 1px solid #fff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        
+        /* 象棋样式 */
+        #game4-area {
+            margin: 20px auto;
+            position: relative;
+            width: 500px;
+            height: 550px;
+            background-color: #0f0a1f;
+            border: 1px solid var(--neon-blue);
+            box-shadow: 0 0 20px rgba(5, 217, 232, 0.2);
+        }
+        
+        #game4-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: 50px 50px;
+            background-image: 
+                linear-gradient(to right, rgba(5, 217, 232, 0.1) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(5, 217, 232, 0.1) 1px, transparent 1px);
+            pointer-events: none;
+        }
+        
+        .chess-cell {
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            position: absolute;
+            z-index: 1;
+        }
+        
+        .chess-river {
+            position: absolute;
+            top: 250px;
+            left: 150px;
+            width: 200px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+            color: var(--neon-pink);
+            text-shadow: 0 0 5px rgba(255, 42, 109, 0.5);
+            font-weight: bold;
+        }
+        
+        .chess-piece {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            cursor: move;
+            transition: all 0.2s;
+            z-index: 2;
+            font-weight: bold;
+        }
+        
+        .chess-piece:hover {
+            transform: scale(1.1);
+        }
+        
+        .red-piece {
+            background: radial-gradient(circle at 30% 30%, #ff6666, #cc0000);
+            color: #fff;
+            border: 1px solid #ff9999;
+            box-shadow: 0 0 10px rgba(255, 42, 109, 0.5);
+        }
+        
+        .black-piece {
+            background: radial-gradient(circle at 30% 30%, #444, #000);
+            color: #fff;
+            border: 1px solid #555;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+        }
+        
+        .selected {
+            box-shadow: 0 0 0 3px var(--neon-green), 0 0 10px rgba(36, 254, 65, 0.7);
+        }
+        
+        /* 连连看样式 */
+        #game5-area {
+            margin: 20px auto;
+            position: relative;
+            background-color: #0f0a1f;
+            border: 1px solid var(--neon-purple);
+            border-radius: 5px;
+            padding: 10px;
+            box-shadow: 0 0 15px rgba(211, 0, 197, 0.2);
+        }
+        
+        #game5-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: 50px 50px;
+            background-image: 
+                linear-gradient(to right, rgba(211, 0, 197, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(211, 0, 197, 0.05) 1px, transparent 1px);
+            pointer-events: none;
+        }
+        
+        .lianliankan-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .lianliankan-item {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(45deg, #1a1436, #2d1b59);
+            border: 1px solid rgba(211, 0, 197, 0.3);
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .lianliankan-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(211, 0, 197, 0.1), transparent);
+            transition: all 0.3s;
+        }
+        
+        .lianliankan-item:hover {
+            transform: scale(1.05);
+            border-color: var(--neon-purple);
+            box-shadow: 0 0 10px rgba(211, 0, 197, 0.3);
+        }
+        
+        .lianliankan-item:hover::before {
+            left: 100%;
+        }
+        
+        .lianliankan-item.matched {
+            background: transparent;
+            cursor: default;
+            visibility: hidden;
+            border-color: transparent;
+        }
+        
+        .lianliankan-item.selected {
+            background: linear-gradient(45deg, rgba(211, 0, 197, 0.2), rgba(211, 0, 197, 0.3));
+            border-color: var(--neon-purple);
+            box-shadow: 0 0 10px rgba(211, 0, 197, 0.5);
+        }
+        
+        .message {
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 2px;
+            display: none;
+            font-weight: bold;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .message::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+            animation: message-shine 2s infinite;
+        }
+        
+        @keyframes message-shine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .success {
+            background-color: rgba(36, 254, 65, 0.1);
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            text-shadow: 0 0 5px rgba(36, 254, 65, 0.5);
+            display: block;
+        }
+        
+        .error {
+            background-color: rgba(255, 42, 109, 0.1);
+            border: 1px solid var(--neon-pink);
+            color: var(--neon-pink);
+            text-shadow: 0 0 5px rgba(255, 42, 109, 0.5);
+            display: block;
+        }
+        
+        .copyright {
+            margin-top: 30px;
+            color: #777;
+            font-size: 0.8rem;
+            text-align: center;
+            opacity: 0.7;
+            position: relative;
+        }
+        
+        .copyright::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--neon-blue), transparent);
+        }
+        
+        /* 故障效果动画 */
+        .glitch {
+            animation: glitch 0.5s infinite;
+        }
+        
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 600px) {
+            .cyber-title {
+                font-size: 2rem;
+            }
+            
+            #game3-area, #game4-area {
+                transform: scale(0.7);
+                transform-origin: center top;
+                margin: 10px auto;
+            }
+            
+            .lianliankan-item {
+                width: 45px;
+                height: 45px;
+                font-size: 20px;
+            }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<div id="splash-screen">
+    <img src="logo.png" alt="游戏LOGO" id="splash-logo">
+</div>
+
+<style>
+    #splash-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: var(--cyber-black);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        opacity: 1;
+        transition: opacity 1s ease-out;
+    }
+    
+    #splash-logo {
+        max-width: 80%;
+        max-height: 60%;
+        opacity: 0;
+        transform: scale(0.9);
+        animation: logoFadeIn 1.5s ease-out forwards, logoPulse 0.5s ease-in-out 1.5s;
+    }
+    
+    @keyframes logoFadeIn {
+        0% { opacity: 0; transform: scale(0.9); }
+        50% { opacity: 1; transform: scale(1.05); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+    
+    @keyframes logoPulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+    
+    .splash-fade {
+        opacity: 0 !important;
+    }
+</style>
+
+<script>
+    window.addEventListener('load', function() {
+        const splashScreen = document.getElementById('splash-screen');
+        const startScreen = document.getElementById('start-screen');
+        
+        startScreen.style.display = 'none';
+        
+        setTimeout(function() {
+            splashScreen.classList.add('splash-fade');
+            
+            setTimeout(function() {
+                splashScreen.style.display = 'none';
+                startScreen.style.display = 'flex';
+                
+                startScreen.style.opacity = '0';
+                startScreen.style.transform = 'translateY(20px)';
+                startScreen.style.transition = 'opacity 0.8s ease-out, transform 0.8s ease-out';
+                
+                setTimeout(function() {
+                    startScreen.style.opacity = '1';
+                    startScreen.style.transform = 'translateY(0)';
+                }, 50);
+            }, 1000);
+        }, 2500); // logo显示时间（2.5秒）
+    });
+</script>
+<body>
+    <div class="grid-bg"></div>
+    <div class="scanline"></div>
+    
+    <div id="start-screen" class="game-container">
+        <h1 class="cyber-title" data-text="NB游戏合集">NB游戏合集 2077</h1>
+        <div class="game-selection">
+            <div class="game-card" onclick="startGame(1)">
+                <h3>霓虹井字</h3>
+                <p>三子连线，占领nb空间</p>
+            </div>
+            <div class="game-card" onclick="startGame(2)">
+                <h3>数据砖块</h3>
+                <p>粉碎病毒，保护系统</p>
+            </div>
+            <div class="game-card" onclick="startGame(3)">
+                <h3>量子五子</h3>
+                <p>五子连珠，破解密码</p>
+            </div>
+            <div class="game-card" onclick="startGame(4)">
+                <h3>NB象棋</h3>
+                <p>红黑阵营，控制网络</p>
+            </div>
+            <div class="game-card" onclick="startGame(5)">
+                <h3>节点连接</h3>
+                <p>匹配节点，激活网络</p>
+            </div>
+        </div>
+        <div class="copyright">
+            © 2025 MEKON CUBE STUDIO . | 未经授权，禁止复制 | NB协议第42条
+        </div>
+    </div>
+
+    <div id="game1" class="game-container">
+        <h2>霓虹井字</h2>
+        <div class="status">当前玩家: <span id="tictactoe-player">X</span></div>
+        <div id="game1-area">
+            <div class="tictactoe-cell" data-index="0"></div>
+            <div class="tictactoe-cell" data-index="1"></div>
+            <div class="tictactoe-cell" data-index="2"></div>
+            <div class="tictactoe-cell" data-index="3"></div>
+            <div class="tictactoe-cell" data-index="4"></div>
+            <div class="tictactoe-cell" data-index="5"></div>
+            <div class="tictactoe-cell" data-index="6"></div>
+            <div class="tictactoe-cell" data-index="7"></div>
+            <div class="tictactoe-cell" data-index="8"></div>
+        </div>
+        <div class="message" id="game1-message"></div>
+        <button class="btn pink" onclick="restartGame(1)">重置节点</button>
+        <button class="btn" onclick="backToStart()">返回主界面</button>
+        <div class="copyright">
+            © 2077 NEON GAMES CORP. | 接入端口: TICTAC-0913
+        </div>
+    </div>
+
+    <div id="game2" class="game-container">
+        <h2>数据砖块</h2>
+        <div class="score">安全指数: <span id="brick-score">0</span></div>
+        <div id="game2-area">
+            <div id="paddle"></div>
+            <div id="ball"></div>
+        </div>
+        <div class="message" id="game2-message"></div>
+        <button class="btn pink" onclick="restartGame(2)">系统重置</button>
+        <button class="btn" onclick="backToStart()">返回主界面</button>
+        <div class="copyright">
+            © 2025 MEKON CUBE STUDIO. | 接入端口: BRICK-3471
+        </div>
+    </div>
+
+    <div id="game3" class="game-container">
+        <h2>量子五子</h2>
+        <div class="status">当前玩家: <span id="gomoku-player">黑方</span></div>
+        <div id="game3-area">
+        </div>
+        <div class="message" id="game3-message"></div>
+        <button class="btn pink" onclick="restartGame(3)">重置量子</button>
+        <button class="btn" onclick="backToStart()">返回主界面</button>
+        <div class="copyright">
+            © 2025 MEKON CUBE STUDIO. | 接入端口: GOMOKU-7295
+        </div>
+    </div>
+
+    <div id="game4" class="game-container">
+        <h2>赛博象棋</h2>
+        <div class="status">当前回合: <span id="chess-turn">红方</span></div>
+        <div id="game4-area">
+            <div class="chess-river">数据河 | 防火墙</div>
+        </div>
+        <div class="message" id="game4-message"></div>
+        <button class="btn pink" onclick="restartGame(4)">重启战役</button>
+        <button class="btn" onclick="backToStart()">返回主界面</button>
+        <div class="copyright">
+            © 2025 MEKON CUBE STUDIO. | 接入端口: CHESS-1046
+        </div>
+    </div>
+
+    <div id="game5" class="game-container">
+        <h2>节点连接</h2>
+        <div class="score">已连接节点: <span id="lianliankan-score">0</span>/<span id="total-pairs">0</span></div>
+        <div id="game5-area">
+            <div class="lianliankan-grid" id="lianliankan-grid">
+            </div>
+        </div>
+        <div class="message" id="game5-message"></div>
+        <button class="btn pink" onclick="restartGame(5)">重置节点</button>
+        <button class="btn" onclick="backToStart()">返回主界面</button>
+        <div class="copyright">
+            © 2025 MEKON CUBE STUDIO. | 接入端口: LINK-6382
+        </div>
+    </div>
+
+    <script>
+        let currentGame = 0;
+        
+        let tictactoeBoard = ['', '', '', '', '', '', '', '', ''];
+        let currentPlayer = 'X';
+        let tictactoeActive = true;
+        
+        let ballX, ballY, ballSpeedX, ballSpeedY;
+        let paddleX, paddleWidth, paddleHeight;
+        let ballWidth, ballHeight;
+        let brickScore = 0;
+        let brickGameActive = false;
+        let bricks = [];
+        
+        let gomokuBoard = [];
+        let gomokuCurrentPlayer = 'black'; // 'black' 或 'white'
+        let gomokuActive = true;
+        const GOMOKU_SIZE = 15;
+        
+        let chessBoard = [];
+        let chessCurrentPlayer = 'red'; // 'red' 或 'black'
+        let selectedPiece = null;
+        let chessActive = true;
+        
+        let lianliankanItems = [];
+        let firstSelected = null;
+        let secondSelected = null;
+        let lianliankanScore = 0;
+        let totalPairs = 0;
+        let lianliankanActive = true;
+        let isProcessing = false; // 新增：防止快速连续点击
+        const PATTERNS = ['⌘', '⌥', '⌃', '⇧', '↩', '⌫', '⏎', '⎋', '⇪', '⌦', '↑', '↓', '←', '→', '●'];
+
+        function startGame(gameNum) {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById(`game${gameNum}`).style.display = 'block';
+            currentGame = gameNum;
+            
+            const gameContainer = document.getElementById(`game${gameNum}`);
+            gameContainer.classList.add('glitch');
+            setTimeout(() => {
+                gameContainer.classList.remove('glitch');
+            }, 500);
+            
+            if (gameNum === 1) {
+                initTicTacToe();
+            } else if (gameNum === 2) {
+                initBrickGame();
+            } else if (gameNum === 3) {
+                initGomoku();
+            } else if (gameNum === 4) {
+                initChess();
+            } else if (gameNum === 5) {
+                initLianliankan();
+            }
+        }
+
+        function backToStart() {
+            document.getElementById(`game${currentGame}`).style.display = 'none';
+            document.getElementById('start-screen').style.display = 'flex';
+            
+            if (currentGame === 2) {
+                brickGameActive = false;
+            }
+            
+            const startScreen = document.getElementById('start-screen');
+            startScreen.classList.add('glitch');
+            setTimeout(() => {
+                startScreen.classList.remove('glitch');
+            }, 500);
+        }
+
+        function restartGame(gameNum) {
+            const gameContainer = document.getElementById(`game${gameNum}`);
+            
+            gameContainer.classList.add('glitch');
+            
+            setTimeout(() => {
+                if (gameNum === 1) {
+                    initTicTacToe();
+                } else if (gameNum === 2) {
+                    initBrickGame();
+                } else if (gameNum === 3) {
+                    initGomoku();
+                } else if (gameNum === 4) {
+                    initChess();
+                } else if (gameNum === 5) {
+                    initLianliankan();
+                }
+                document.getElementById(`game${gameNum}-message`).className = 'message';
+                gameContainer.classList.remove('glitch');
+            }, 300);
+        }
+
+        function initTicTacToe() {
+            tictactoeBoard = ['', '', '', '', '', '', '', '', ''];
+            currentPlayer = 'X';
+            tictactoeActive = true;
+            document.getElementById('tictactoe-player').textContent = currentPlayer;
+            
+            const cells = document.querySelectorAll('.tictactoe-cell');
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.className = 'tictactoe-cell';
+                cell.removeEventListener('click', handleTicTacToeCellClick);
+                cell.addEventListener('click', handleTicTacToeCellClick);
+            });
+        }
+
+        function handleTicTacToeCellClick(e) {
+            const cell = e.target;
+            const cellIndex = parseInt(cell.dataset.index);
+            
+            if (tictactoeBoard[cellIndex] !== '' || !tictactoeActive) {
+                return;
+            }
+            
+            cell.classList.add('glitch');
+            setTimeout(() => {
+                cell.classList.remove('glitch');
+            }, 200);
+            
+            tictactoeBoard[cellIndex] = currentPlayer;
+            cell.textContent = currentPlayer;
+            cell.classList.add(currentPlayer);
+            
+            checkTicTacToeResult();
+        }
+
+        function checkTicTacToeResult() {
+            const winPatterns = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // 行
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // 列
+                [0, 4, 8], [2, 4, 6] // 对角线
+            ];
+            
+            let roundWon = false;
+            for (let i = 0; i < winPatterns.length; i++) {
+                const [a, b, c] = winPatterns[i];
+                if (tictactoeBoard[a] && tictactoeBoard[a] === tictactoeBoard[b] && tictactoeBoard[a] === tictactoeBoard[c]) {
+                    roundWon = true;
+                    document.querySelectorAll('.tictactoe-cell')[a].classList.add('glitch');
+                    document.querySelectorAll('.tictactoe-cell')[b].classList.add('glitch');
+                    document.querySelectorAll('.tictactoe-cell')[c].classList.add('glitch');
+                    break;
+                }
+            }
+            
+            if (roundWon) {
+                document.getElementById('game1-message').textContent = `玩家 ${currentPlayer} 占领赛博空间！`;
+                document.getElementById('game1-message').className = 'message success';
+                tictactoeActive = false;
+                return;
+            }
+            
+            let roundDraw = !tictactoeBoard.includes('');
+            if (roundDraw) {
+                document.getElementById('game1-message').textContent = '系统平局！';
+                document.getElementById('game1-message').className = 'message';
+                tictactoeActive = false;
+                return;
+            }
+            
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            document.getElementById('tictactoe-player').textContent = currentPlayer;
+        }
+
+        function initBrickGame() {
+            const gameArea = document.getElementById('game2-area');
+            const gameAreaRect = gameArea.getBoundingClientRect();
+            const paddle = document.getElementById('paddle');
+            const ball = document.getElementById('ball');
+            
+            paddleWidth = paddle.offsetWidth;
+            paddleHeight = paddle.offsetHeight;
+            ballWidth = ball.offsetWidth;
+            ballHeight = ball.offsetHeight;
+            
+            paddleX = (gameAreaRect.width - paddleWidth) / 2;
+            paddle.style.left = `${paddleX}px`;
+            
+            ballX = gameAreaRect.width / 2;
+            ballY = gameAreaRect.height - 80;
+            ballSpeedX = 2.5;
+            ballSpeedY = -2.5;
+            
+            brickScore = 0;
+            document.getElementById('brick-score').textContent = brickScore;
+            
+            document.querySelectorAll('.brick').forEach(brick => brick.remove());
+            bricks = [];
+            
+            const brickWidth = 60;
+            const brickHeight = 20;
+            const brickPadding = 10;
+            const bricksPerRow = Math.floor((gameAreaRect.width - brickPadding) / (brickWidth + brickPadding));
+            
+            const gradients = [
+                'linear-gradient(45deg, var(--neon-blue), #4050f0)',
+                'linear-gradient(45deg, var(--neon-pink), #f040a0)',
+                'linear-gradient(45deg, var(--neon-purple), #a040f0)',
+                'linear-gradient(45deg, var(--neon-green), #40f0a0)',
+            ];
+            
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < bricksPerRow; col++) {
+                    const brick = document.createElement('div');
+                    brick.className = 'brick';
+                    brick.style.left = `${col * (brickWidth + brickPadding) + brickPadding}px`;
+                    brick.style.top = `${row * (brickHeight + brickPadding) + brickPadding}px`;
+                    brick.style.background = gradients[row % gradients.length];
+                    gameArea.appendChild(brick);
+                    bricks.push({
+                        element: brick,
+                        x: col * (brickWidth + brickPadding) + brickPadding,
+                        y: row * (brickHeight + brickPadding) + brickPadding,
+                        width: brickWidth,
+                        height: brickHeight,
+                        active: true
+                    });
+                }
+            }
+            
+            brickGameActive = true;
+            brickGameLoop();
+            
+            gameArea.addEventListener('mousemove', handleBrickMouseMove);
+            
+            gameArea.addEventListener('touchmove', handleBrickTouchMove, { passive: false });
+        }
+
+        function handleBrickMouseMove(e) {
+            if (!brickGameActive) return;
+            
+            const gameArea = document.getElementById('game2-area');
+            const gameAreaRect = gameArea.getBoundingClientRect();
+            
+            let relativeX = e.clientX - gameAreaRect.left;
+            movePaddle(relativeX, gameAreaRect);
+        }
+
+        function handleBrickTouchMove(e) {
+            if (!brickGameActive) return;
+            e.preventDefault();
+            
+            const gameArea = document.getElementById('game2-area');
+            const gameAreaRect = gameArea.getBoundingClientRect();
+            const touchX = e.touches[0].clientX - gameAreaRect.left;
+            
+            movePaddle(touchX, gameAreaRect);
+        }
+
+        function movePaddle(positionX, gameAreaRect) {
+            const paddle = document.getElementById('paddle');
+            
+            if (positionX > 0 && positionX < gameAreaRect.width) {
+                paddleX = positionX - paddleWidth / 2;
+                
+                if (paddleX < 0) paddleX = 0;
+                if (paddleX > gameAreaRect.width - paddleWidth) {
+                    paddleX = gameAreaRect.width - paddleWidth;
+                }
+                
+                paddle.style.left = `${paddleX}px`;
+            }
+        }
+
+        function brickGameLoop() {
+            if (!brickGameActive) return;
+            
+            const gameArea = document.getElementById('game2-area');
+            const gameAreaRect = gameArea.getBoundingClientRect();
+            const ball = document.getElementById('ball');
+            
+            ballX += ballSpeedX;
+            ballY += ballSpeedY;
+            
+            if (ballX <= 0 || ballX >= gameAreaRect.width - ballWidth) {
+                ballSpeedX = -ballSpeedX;
+                ballX = ballX <= 0 ? 0 : gameAreaRect.width - ballWidth;
+                
+                ball.classList.add('glitch');
+                setTimeout(() => ball.classList.remove('glitch'), 100);
+            }
+            
+            if (ballY <= 0) {
+                ballSpeedY = -ballSpeedY;
+                ballY = 0;
+                
+                ball.classList.add('glitch');
+                setTimeout(() => ball.classList.remove('glitch'), 100);
+            }
+            
+            if (ballY >= gameAreaRect.height - ballHeight) {
+                brickGameActive = false;
+                document.getElementById('game2-message').textContent = '系统被入侵！';
+                document.getElementById('game2-message').className = 'message error';
+                gameArea.removeEventListener('mousemove', handleBrickMouseMove);
+                gameArea.removeEventListener('touchmove', handleBrickTouchMove);
+                
+                gameArea.classList.add('glitch');
+                return;
+            }
+            
+            const paddleY = gameAreaRect.height - paddleHeight - 10;
+            
+            if (
+                ballY + ballHeight >= paddleY &&
+                ballY <= paddleY + paddleHeight &&
+                ballX + ballWidth >= paddleX &&
+                ballX <= paddleX + paddleWidth
+            ) {
+                if (ballSpeedY > 0) {
+                    ballSpeedY = -ballSpeedY;
+                    
+                    const hitPosition = (ballX + ballWidth/2) - (paddleX + paddleWidth/2);
+                    ballSpeedX = hitPosition * 0.06;
+                    
+                    ballY = paddleY - ballHeight;
+                    
+                    ball.classList.add('glitch');
+                    setTimeout(() => ball.classList.remove('glitch'), 100);
+                    paddle.classList.add('glitch');
+                    setTimeout(() => paddle.classList.remove('glitch'), 100);
+                }
+            }
+            
+            let allBricksDestroyed = true;
+            bricks.forEach(brick => {
+                if (brick.active) {
+                    allBricksDestroyed = false;
+                    if (
+                        ballY <= brick.y + brick.height &&
+                        ballY + ballHeight >= brick.y &&
+                        ballX + ballWidth >= brick.x &&
+                        ballX <= brick.x + brick.width
+                    ) {
+                        ballSpeedY = -ballSpeedY;
+                        brick.active = false;
+                        
+                        brick.element.classList.add('glitch');
+                        setTimeout(() => {
+                            brick.element.style.display = 'none';
+                        }, 200);
+                        
+                        brickScore += 10;
+                        document.getElementById('brick-score').textContent = brickScore;
+                    }
+                }
+            });
+            
+            if (allBricksDestroyed) {
+                brickGameActive = false;
+                document.getElementById('game2-message').textContent = '病毒清除成功！';
+                document.getElementById('game2-message').className = 'message success';
+                gameArea.removeEventListener('mousemove', handleBrickMouseMove);
+                gameArea.removeEventListener('touchmove', handleBrickTouchMove);
+                return;
+            }
+            
+            ball.style.left = `${ballX}px`;
+            ball.style.top = `${ballY}px`;
+            
+            requestAnimationFrame(brickGameLoop);
+        }
+
+        function initGomoku() {
+            const gameArea = document.getElementById('game3-area');
+            gameArea.innerHTML = '';
+            
+            gomokuBoard = Array(GOMOKU_SIZE).fill().map(() => Array(GOMOKU_SIZE).fill(null));
+            gomokuCurrentPlayer = 'black';
+            gomokuActive = true;
+            document.getElementById('gomoku-player').textContent = gomokuCurrentPlayer === 'black' ? '黑方' : '白方';
+            
+            for (let row = 0; row < GOMOKU_SIZE; row++) {
+                for (let col = 0; col < GOMOKU_SIZE; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'gomoku-cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    cell.style.left = `${col * 30}px`;
+                    cell.style.top = `${row * 30}px`;
+                    
+                    cell.addEventListener('click', handleGomokuCellClick);
+                    
+                    gameArea.appendChild(cell);
+                }
+            }
+            
+            const starPoints = [[3,3], [3,11], [7,7], [11,3], [11,11]];
+            starPoints.forEach(([x, y]) => {
+                const star = document.createElement('div');
+                star.style.width = '8px';
+                star.style.height = '8px';
+                star.style.borderRadius = '50%';
+                star.style.backgroundColor = 'var(--neon-pink)';
+                star.style.boxShadow = '0 0 10px rgba(255, 42, 109, 0.7)';
+                star.style.position = 'absolute';
+                star.style.left = `${x * 30 + 11}px`;
+                star.style.top = `${y * 30 + 11}px`;
+                star.style.zIndex = 1;
+                gameArea.appendChild(star);
+            });
+        }
+
+        function handleGomokuCellClick(e) {
+            if (!gomokuActive) return;
+            
+            const cell = e.target;
+            const row = parseInt(cell.dataset.row);
+            const col = parseInt(cell.dataset.col);
+            
+            if (gomokuBoard[row][col] !== null) {
+                return;
+            }
+            
+            gomokuBoard[row][col] = gomokuCurrentPlayer;
+            placeGomokuStone(row, col, gomokuCurrentPlayer);
+            
+            if (checkGomokuWin(row, col, gomokuCurrentPlayer)) {
+                gomokuActive = false;
+                document.getElementById('game3-message').textContent = `${gomokuCurrentPlayer === 'black' ? '黑方' : '白方'}破解密码成功！`;
+                document.getElementById('game3-message').className = 'message success';
+                return;
+            }
+            
+            gomokuCurrentPlayer = gomokuCurrentPlayer === 'black' ? 'white' : 'black';
+            document.getElementById('gomoku-player').textContent = gomokuCurrentPlayer === 'black' ? '黑方' : '白方';
+        }
+
+        function placeGomokuStone(row, col, color) {
+            const gameArea = document.getElementById('game3-area');
+            const stone = document.createElement('div');
+            stone.className = `gomoku-stone ${color}-stone`;
+            stone.style.left = `${col * 30 + 3}px`;
+            stone.style.top = `${row * 30 + 3}px`;
+            
+            stone.style.transform = 'scale(0)';
+            gameArea.appendChild(stone);
+            
+            setTimeout(() => {
+                stone.style.transform = 'scale(1)';
+                stone.style.transition = 'transform 0.3s';
+            }, 10);
+            
+            setTimeout(() => {
+                stone.classList.add('glitch');
+                setTimeout(() => stone.classList.remove('glitch'), 200);
+            }, 300);
+        }
+
+        function checkGomokuWin(row, col, color) {
+            const directions = [
+                [0, 1],  // 水平
+                [1, 0],  // 垂直
+                [1, 1],  // 对角线
+                [1, -1]  // 反对角线
+            ];
+            
+            for (const [dx, dy] of directions) {
+                let count = 1;  // 位置已有棋子
+                
+                for (let i = 1; i <= 4; i++) {
+                    const newRow = row + i * dx;
+                    const newCol = col + i * dy;
+                    if (
+                        newRow >= 0 && newRow < GOMOKU_SIZE &&
+                        newCol >= 0 && newCol < GOMOKU_SIZE &&
+                        gomokuBoard[newRow][newCol] === color
+                    ) {
+                        count++;
+                    } else {
+                        break;
+                    }
+                }
+                
+                for (let i = 1; i <= 4; i++) {
+                    const newRow = row - i * dx;
+                    const newCol = col - i * dy;
+                    if (
+                        newRow >= 0 && newRow < GOMOKU_SIZE &&
+                        newCol >= 0 && newCol < GOMOKU_SIZE &&
+                        gomokuBoard[newRow][newCol] === color
+                    ) {
+                        count++;
+                    } else {
+                        break;
+                    }
+                }
+                
+                if (count >= 5) {
+                    for (let i = -4; i <= 4; i++) {
+                        const newRow = row + i * dx;
+                        const newCol = col + i * dy;
+                        if (
+                            newRow >= 0 && newRow < GOMOKU_SIZE &&
+                            newCol >= 0 && newCol < GOMOKU_SIZE &&
+                            gomokuBoard[newRow][newCol] === color
+                        ) {
+                            const stones = document.querySelectorAll('.gomoku-stone');
+                            stones.forEach(stone => {
+                                const sRow = (parseInt(stone.style.top) - 3) / 30;
+                                const sCol = (parseInt(stone.style.left) - 3) / 30;
+                                if (sRow === newRow && sCol === newCol) {
+                                    stone.classList.add('glitch');
+                                }
+                            });
+                        }
+                    }
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+
+        function initChess() {
+            const gameArea = document.getElementById('game4-area');
+            const river = document.querySelector('.chess-river');
+            gameArea.innerHTML = '';
+            gameArea.appendChild(river);
+            
+            chessBoard = Array(10).fill().map(() => Array(9).fill(null));
+            chessCurrentPlayer = 'red';
+            selectedPiece = null;
+            chessActive = true;
+            document.getElementById('chess-turn').textContent = chessCurrentPlayer === 'red' ? '红方' : '黑方';
+            
+            for (let row = 0; row < 10; row++) {
+                for (let col = 0; col < 9; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'chess-cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    cell.style.left = `${col * 50}px`;
+                    cell.style.top = `${row * 50}px`;
+                    
+                    cell.addEventListener('click', handleChessCellClick);
+                    
+                    gameArea.appendChild(cell);
+                }
+            }
+            
+            placeChessPieces();
+        }
+
+        function placeChessPieces() {
+            const gameArea = document.getElementById('game4-area');
+            
+            const blackPieces = [
+                {type: '帅', row: 9, col: 4},  // 黑客首领
+                {type: '士', row: 9, col: 3},  // 黑客护卫
+                {type: '士', row: 9, col: 5},  // 黑客护卫
+                {type: '相', row: 9, col: 2},  // 黑客信使
+                {type: '相', row: 9, col: 6},  // 黑客信使
+                {type: '马', row: 9, col: 1},  // 黑客骑兵
+                {type: '马', row: 9, col: 7},  // 黑客骑兵
+                {type: '车', row: 9, col: 0},  // 黑客战车
+                {type: '车', row: 9, col: 8},  // 黑客战车
+                {type: '炮', row: 7, col: 1},  // 病毒炮
+                {type: '炮', row: 7, col: 7},  // 病毒炮
+                {type: '兵', row: 6, col: 0},  // 黑客兵
+                {type: '兵', row: 6, col: 2},  // 黑客兵
+                {type: '兵', row: 6, col: 4},  // 黑客兵
+                {type: '兵', row: 6, col: 6},  // 黑客兵
+                {type: '兵', row: 6, col: 8}   // 黑客兵
+            ];
+            
+            const redPieces = [
+                {type: '将', row: 0, col: 4},  // 系统核心
+                {type: '仕', row: 0, col: 3},  // 系统卫士
+                {type: '仕', row: 0, col: 5},  // 系统卫士
+                {type: '象', row: 0, col: 2},  // 系统信使
+                {type: '象', row: 0, col: 6},  // 系统信使
+                {type: '马', row: 0, col: 1},  // 系统骑兵
+                {type: '马', row: 0, col: 7},  // 系统骑兵
+                {type: '车', row: 0, col: 0},  // 系统战车
+                {type: '车', row: 0, col: 8},  // 系统战车
+                {type: '炮', row: 2, col: 1},  // 防火墙
+                {type: '炮', row: 2, col: 7},  // 防火墙
+                {type: '卒', row: 3, col: 0},  // 系统兵
+                {type: '卒', row: 3, col: 2},  // 系统兵
+                {type: '卒', row: 3, col: 4},  // 系统兵
+                {type: '卒', row: 3, col: 6},  // 系统兵
+                {type: '卒', row: 3, col: 8}   // 系统兵
+            ];
+            
+            blackPieces.forEach(piece => {
+                const pieceElement = createChessPiece(piece.type, 'black', piece.row, piece.col);
+                gameArea.appendChild(pieceElement);
+                chessBoard[piece.row][piece.col] = {type: piece.type, color: 'black'};
+            });
+            
+            redPieces.forEach(piece => {
+                const pieceElement = createChessPiece(piece.type, 'red', piece.row, piece.col);
+                gameArea.appendChild(pieceElement);
+                chessBoard[piece.row][piece.col] = {type: piece.type, color: 'red'};
+            });
+        }
+
+        function createChessPiece(type, color, row, col) {
+            const piece = document.createElement('div');
+            piece.className = `chess-piece ${color}-piece`;
+            piece.textContent = type;
+            piece.dataset.type = type;
+            piece.dataset.color = color;
+            piece.dataset.row = row;
+            piece.dataset.col = col;
+            piece.style.left = `${col * 50 + 2.5}px`;
+            piece.style.top = `${row * 50 + 2.5}px`;
+            
+            piece.addEventListener('click', handleChessPieceClick);
+            
+            piece.style.transform = 'scale(0)';
+            setTimeout(() => {
+                piece.style.transform = 'scale(1)';
+                piece.style.transition = 'transform 0.3s';
+            }, 10);
+            
+            return piece;
+        }
+
+        function handleChessPieceClick(e) {
+            if (!chessActive) return;
+            
+            const piece = e.target;
+            const pieceColor = piece.dataset.color;
+            
+            if (pieceColor !== chessCurrentPlayer) {
+                return;
+            }
+            
+            if (selectedPiece) {
+                selectedPiece.classList.remove('selected');
+            }
+            
+            selectedPiece = piece;
+            selectedPiece.classList.add('selected');
+            
+            piece.classList.add('glitch');
+            setTimeout(() => piece.classList.remove('glitch'), 300);
+        }
+
+        function handleChessCellClick(e) {
+            if (!chessActive || !selectedPiece) return;
+            
+            const targetRow = parseInt(e.target.dataset.row);
+            const targetCol = parseInt(e.target.dataset.col);
+            const currentRow = parseInt(selectedPiece.dataset.row);
+            const currentCol = parseInt(selectedPiece.dataset.col);
+            
+            if (currentRow === targetRow && currentCol === targetCol) {
+                selectedPiece.classList.remove('selected');
+                selectedPiece = null;
+                return;
+            }
+            
+            if (chessBoard[targetRow][targetCol] && chessBoard[targetRow][targetCol].color === chessCurrentPlayer) {
+                return;
+            }
+            
+            const pieceType = selectedPiece.dataset.type;
+            const pieceColor = selectedPiece.dataset.color;
+            
+            if (isValidMove(pieceType, pieceColor, currentRow, currentCol, targetRow, targetCol)) {
+                moveChessPiece(selectedPiece, currentRow, currentCol, targetRow, targetCol);
+                
+                if ((pieceType === '车' || pieceType === '炮' || pieceType === '马') && 
+                    chessBoard[targetRow][targetCol] && 
+                    (chessBoard[targetRow][targetCol].type === '帅' || chessBoard[targetRow][targetCol].type === '将')) {
+                    
+                    chessActive = false;
+                    document.getElementById('game4-message').textContent = `${pieceColor === 'red' ? '系统防御' : '黑客'}获胜！`;
+                    document.getElementById('game4-message').className = 'message success';
+                    
+                    const pieces = document.querySelectorAll('.chess-piece');
+                    pieces.forEach(p => {
+                        if (p.dataset.color !== pieceColor) {
+                            p.classList.add('glitch');
+                        }
+                    });
+                    
+                    return;
+                }
+                
+                chessCurrentPlayer = chessCurrentPlayer === 'red' ? 'black' : 'red';
+                document.getElementById('chess-turn').textContent = chessCurrentPlayer === 'red' ? '系统防御' : '黑客';
+                
+                selectedPiece.classList.remove('selected');
+                selectedPiece = null;
+            }
+        }
+
+        function isValidMove(pieceType, pieceColor, fromRow, fromCol, toRow, toCol) {
+            const rowDiff = Math.abs(toRow - fromRow);
+            const colDiff = Math.abs(toCol - fromCol);
+            
+            switch (pieceType) {
+                case '车':
+                case '将':
+                case '帅':
+                    if ((rowDiff === 0 && colDiff > 0) || (colDiff === 0 && rowDiff > 0)) {
+                        return isPathClear(fromRow, fromCol, toRow, toCol);
+                    }
+                    return false;
+                    
+                case '马':
+                    // 马走"日"字
+                    return (rowDiff === 1 && colDiff === 2) || (rowDiff === 2 && colDiff === 1);
+                    
+                case '炮':
+                    if ((rowDiff === 0 && colDiff > 0) || (colDiff === 0 && rowDiff > 0)) {
+                        const hasTarget = chessBoard[toRow][toCol] !== null;
+                        const piecesInPath = countPiecesInPath(fromRow, fromCol, toRow, toCol);
+                        
+                        return (!hasTarget && piecesInPath === 0) || (hasTarget && piecesInPath === 1);
+                    }
+                    return false;
+                    
+                default:
+                    return false;
+            }
+        }
+
+        function isPathClear(fromRow, fromCol, toRow, toCol) {
+            return countPiecesInPath(fromRow, fromCol, toRow, toCol) === 0;
+        }
+
+        function countPiecesInPath(fromRow, fromCol, toRow, toCol) {
+            let count = 0;
+            
+            if (fromRow === toRow) {
+                const startCol = Math.min(fromCol, toCol) + 1;
+                const endCol = Math.max(fromCol, toCol);
+                for (let col = startCol; col < endCol; col++) {
+                    if (chessBoard[fromRow][col] !== null) {
+                        count++;
+                    }
+                }
+            }
+            else if (fromCol === toCol) {
+                const startRow = Math.min(fromRow, toRow) + 1;
+                const endRow = Math.max(fromRow, toRow);
+                for (let row = startRow; row < endRow; row++) {
+                    if (chessBoard[row][fromCol] !== null) {
+                        count++;
+                    }
+                }
+            }
+            
+            return count;
+        }
+
+        function moveChessPiece(piece, fromRow, fromCol, toRow, toCol) {
+            if (chessBoard[toRow][toCol] !== null) {
+                const pieces = document.querySelectorAll('.chess-piece');
+                pieces.forEach(p => {
+                    if (parseInt(p.dataset.row) === toRow && parseInt(p.dataset.col) === toCol) {
+                        p.classList.add('glitch');
+                        setTimeout(() => p.remove(), 300);
+                    }
+                });
+            }
+            
+            chessBoard[toRow][toCol] = chessBoard[fromRow][fromCol];
+            chessBoard[fromRow][fromCol] = null;
+            
+            const fromX = parseInt(piece.style.left);
+            const fromY = parseInt(piece.style.top);
+            const toX = toCol * 50 + 2.5;
+            const toY = toRow * 50 + 2.5;
+            
+            piece.style.left = `${fromX}px`;
+            piece.style.top = `${fromY}px`;
+            piece.style.transition = 'none';
+            
+            void piece.offsetWidth;
+            
+            piece.style.transition = 'left 0.3s, top 0.3s';
+            piece.style.left = `${toX}px`;
+            piece.style.top = `${toY}px`;
+            
+            setTimeout(() => {
+                piece.dataset.row = toRow;
+                piece.dataset.col = toCol;
+                piece.classList.add('glitch');
+                setTimeout(() => piece.classList.remove('glitch'), 200);
+            }, 300);
+        }
+
+        function initLianliankan() {
+            const grid = document.getElementById('lianliankan-grid');
+            grid.innerHTML = '';
+            
+            lianliankanItems = [];
+            firstSelected = null;
+            secondSelected = null;
+            lianliankanScore = 0;
+            isProcessing = false;
+            
+            const gridSize = 6; // 6x6网格
+            const itemsCount = gridSize * gridSize;
+            const pairsCount = itemsCount / 2;
+            
+            if (PATTERNS.length < pairsCount) {
+                console.error("图案数量不足，无法创建足够的配对");
+                return;
+            }
+            
+            const selectedPatterns = [];
+            while (selectedPatterns.length < pairsCount) {
+                const randomIndex = Math.floor(Math.random() * PATTERNS.length);
+                const randomPattern = PATTERNS[randomIndex];
+                if (!selectedPatterns.includes(randomPattern)) {
+                    selectedPatterns.push(randomPattern);
+                }
+            }
+            
+            const gameItems = [];
+            selectedPatterns.forEach(pattern => {
+                gameItems.push(pattern);
+                gameItems.push(pattern);
+            });
+            
+            shuffleArray(gameItems);
+            
+            totalPairs = pairsCount;
+            document.getElementById('total-pairs').textContent = totalPairs;
+            document.getElementById('lianliankan-score').textContent = lianliankanScore;
+            
+            for (let i = 0; i < gameItems.length; i++) {
+                const item = document.createElement('div');
+                item.className = 'lianliankan-item';
+                item.textContent = gameItems[i];
+                item.dataset.index = i;
+                item.dataset.pattern = gameItems[i];
+                
+                // 命名函数，便于移除监听
+                item.addEventListener('click', handleLianliankanItemClick);
+                
+                item.style.opacity = '0';
+                item.style.transform = 'scale(0)';
+                grid.appendChild(item);
+                
+                setTimeout(() => {
+                    item.style.opacity = '1';
+                    item.style.transform = 'scale(1)';
+                    item.style.transition = 'opacity 0.3s, transform 0.3s';
+                }, 50 + i * 30);
+                
+                lianliankanItems.push(item);
+            }
+            
+            lianliankanActive = true;
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function handleLianliankanItemClick(e) {
+            if (!lianliankanActive || isProcessing) {
+                return;
+            }
+            
+            const item = e.currentTarget;
+            
+            if (item.classList.contains('matched')) {
+                return;
+            }
+            
+            if (firstSelected === item) {
+                return;
+            }
+            
+            if (!firstSelected) {
+                firstSelected = item;
+                firstSelected.classList.add('selected');
+                item.classList.add('glitch');
+                setTimeout(() => item.classList.remove('glitch'), 200);
+                return;
+            }
+            
+            secondSelected = item;
+            secondSelected.classList.add('selected');
+            item.classList.add('glitch');
+            
+            isProcessing = true;
+            
+            if (firstSelected.dataset.pattern === secondSelected.dataset.pattern) {
+                setTimeout(() => {
+                    firstSelected.style.opacity = '0';
+                    firstSelected.style.transform = 'scale(0)';
+                    secondSelected.style.opacity = '0';
+                    secondSelected.style.transform = 'scale(0)';
+                    
+                    setTimeout(() => {
+                        firstSelected.classList.add('matched');
+                        secondSelected.classList.add('matched');
+                        firstSelected.classList.remove('selected', 'glitch');
+                        secondSelected.classList.remove('selected', 'glitch');
+                        
+                        lianliankanScore++;
+                        document.getElementById('lianliankan-score').textContent = lianliankanScore;
+                        
+                        if (lianliankanScore === totalPairs) {
+                            lianliankanActive = false;
+                            document.getElementById('game5-message').textContent = '网络节点全部激活！';
+                            document.getElementById('game5-message').className = 'message success';
+                            
+                            const grid = document.getElementById('lianliankan-grid');
+                            grid.classList.add('glitch');
+                        }
+                        
+                        firstSelected = null;
+                        secondSelected = null;
+                        isProcessing = false;
+                    }, 300);
+                }, 500);
+            } else {
+                setTimeout(() => {
+                    firstSelected.classList.remove('selected', 'glitch');
+                    secondSelected.classList.remove('selected', 'glitch');
+                    
+                    firstSelected = null;
+                    secondSelected = null;
+                    isProcessing = false;
+                }, 500);
+            }
+        }
+    </script>
+</body>
+</html>
+    

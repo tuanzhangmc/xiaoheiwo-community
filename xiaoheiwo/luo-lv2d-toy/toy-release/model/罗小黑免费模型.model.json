@@ -1,0 +1,47 @@
+{
+    "version": "Live2D Cubism 2.1",
+    "model": "罗小黑免费模型.moc3",
+    "textures": [
+        "罗小黑免费模型.4096/texture_00.png"
+    ],
+    "physics": "罗小黑免费模型.physics3.json",
+    "pose": "",
+    "expressions": [
+        {
+            "name": "normal",
+            "file": ""
+        }
+    ],
+    "hit_areas": [
+        {
+            "name": "head",
+            "id": "D_REF.HEAD"
+        },
+        {
+            "name": "body",
+            "id": "D_REF.BODY"
+        }
+    ],
+    "motions": {
+        "idle": [
+            {
+                "file": "嘿咻待机动画.motion3.json",
+                "fade_in": 0,
+                "fade_out": 0
+            }
+        ],
+        "tap_body": [
+            {
+                "file": "嘿咻动画.motion3.json",
+                "fade_in": 0,
+                "fade_out": 0
+            }
+        ]
+    },
+    "layout": {
+        "center_x": 0,
+        "center_y": 0,
+        "width": 2.0,
+        "height": 2.0
+    }
+}

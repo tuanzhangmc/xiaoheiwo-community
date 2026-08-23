@@ -1,0 +1,43 @@
+# AI 工具工作目录
+.trae/
+.trae
+**/.trae/
+
+# 本机启动/部署脚本
+scripts/
+
+# 旧版备份
+old data/
+old_data/
+**/old data/
+**/old_data/
+
+# 运行数据（含用户信息，不公开）
+**/chat/data/
+**/chat/uploads/
+**/fan/data/
+**/fan/uploads/
+
+# 第三方目录与依赖
+bilibili-api/
+node_modules/
+
+# WebView2 缓存
+**/.pet-cache/
+
+# 哔哩哔哩 toy 发行版
+biliblitoy/
+
+# 工作数据（中间产物）
+work data/
+
+# 视频文件（体积过大，仅保留说明文档）
+video/*
+!video/README.md
+
+# 系统与 Git 杂项
+.git/
+Desktop.ini
+desktop.ini
+Thumbs.db
+*.log

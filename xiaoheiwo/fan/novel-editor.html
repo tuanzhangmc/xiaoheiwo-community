@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#4CAF50">
+    <title>小说编辑器 - 同人创作</title>
+    <link rel="stylesheet" href="fan.css?v=20260729n">
+    <link rel="icon" href="../favicon.ico" type="image/x-icon">
+    <style>
+        /* Editor Specific Styles */
+        body { overflow: hidden; height: 100vh; height: 100dvh; height: calc(var(--vh, 1vh) * 100); display: flex; flex-direction: column; }
+        @supports (height: 100dvh) {
+            body { height: 100dvh; }
+        }
+        .app-header { flex-shrink: 0; }
+        .header-inner { max-width: none; }
+
+        .editor-header {
+            flex-shrink: 0;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 0 24px;
+            background: var(--fan-card-bg);
+            border-bottom: 1px solid var(--fan-divider);
+        }
+        .editor-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 14px;
+            background: var(--fan-btn-bg);
+            border-radius: var(--fan-radius-md);
+            color: var(--fan-fg-highlighted);
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: var(--fan-transition);
+            flex-shrink: 0;
+        }
+        .editor-back:hover { background: var(--fan-btn-hover-bg); text-decoration: none; }
+        .editor-title-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 9px 16px;
+            background: var(--fan-bg-color);
+            border: 1px solid var(--fan-input-border);
+            border-radius: var(--fan-radius-md);
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--fan-fg-highlighted);
+            outline: none;
+            transition: var(--fan-transition);
+            font-family: inherit;
+        }
+        .editor-title-input:focus {
+            border-color: var(--fan-accent);
+            background: var(--fan-card-bg);
+            box-shadow: 0 0 0 3px var(--fan-accented-bg);
+        }
+        .mode-tabs {
+            display: flex;
+            background: var(--fan-bg-color);
+            border-radius: var(--fan-radius-md);
+            padding: 3px;
+            flex-shrink: 0;
+        }
+        .mode-tab {
+            padding: 7px 18px;
+            border: none;
+            background: transparent;
+            color: var(--fan-fg);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: var(--fan-transition);
+            font-family: inherit;
+        }
+        .mode-tab:hover { color: var(--fan-accent); }
+        .mode-tab.active {
+            background: var(--fan-card-bg);
+            color: var(--fan-accent);
+            box-shadow: var(--fan-shadow-sm);
+        }
+        .editor-actions { display: flex; gap: 8px; flex-shrink: 0; }
+        .btn-draft, .btn-publish {
+            padding: 8px 16px;
+            border-radius: var(--fan-radius-md);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: var(--fan-transition);
+            font-family: inherit;
+        }
+        .btn-draft {
+            background: var(--fan-btn-bg);
+            color: var(--fan-fg-highlighted);
+        }
+        .btn-draft:hover { background: var(--fan-btn-hover-bg); }
+        .btn-publish {
+            background: linear-gradient(90deg, var(--fan-btn-gradate-a), var(--fan-btn-gradate-b));
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(var(--fan-accent-rgb), .25);
+        }
+        .btn-publish:hover { filter: brightness(1.06); box-shadow: 0 4px 14px rgba(var(--fan-accent-rgb), .35); }
+
+        /* Main Layout */
+        .editor-main {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        /* Global Right Sidebar */
+        .global-sidebar {
+            width: 300px;
+            flex-shrink: 0;
+            background: var(--fan-card-bg);
+            border-left: 1px solid var(--fan-divider);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .global-sidebar-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--fan-divider);
+            flex-shrink: 0;
+        }
+        .global-sidebar-tab {
+            flex: 1;
+            padding: 12px 8px;
+            border: none;
+            background: transparent;
+            color: var(--fan-fg);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--fan-transition);
+            font-family: inherit;
+            border-bottom: 2px solid transparent;
+        }
+        .global-sidebar-tab:hover { color: var(--fan-accent); }
+        .global-sidebar-tab.active {
+            color: var(--fan-accent);
+            border-bottom-color: var(--fan-accent);
+        }
+        .global-sidebar-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+        .sidebar-section { margin-bottom: 20px; }
+        .sidebar-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--fan-text-muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            margin-bottom: 8px;
+        }
+        .sidebar-input {
+            width: 100%;
+            padding: 9px 12px;
+            background: var(--fan-bg-color);
+            border: 1px solid var(--fan-input-border);
+            border-radius: var(--fan-radius-md);
+            font-size: 13px;
+            color: var(--fan-fg-highlighted);
+            outline: none;
+            transition: var(--fan-transition);
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+        .sidebar-input:focus {
+            border-color: var(--fan-accent);
+            background: var(--fan-card-bg);
+        }
+        .sidebar-textarea {
+            width: 100%;
+            min-height: 80px;
+            padding: 9px 12px;
+            background: var(--fan-bg-color);
+            border: 1px solid var(--fan-input-border);
+            border-radius: var(--fan-radius-md);
+            font-size: 13px;
+            color: var(--fan-fg-highlighted);
+            outline: none;
+            resize: vertical;
+            transition: var(--fan-transition);
+            font-family: inherit;
+            box-sizing: border-box;
+            line-height: 1.5;
+        }
+        .sidebar-textarea:focus {
+            border-color: var(--fan-accent);
+            background: var(--fan-card-bg);
+        }
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 8px;
+            background: var(--fan-bg-color);
+            border: 1px solid var(--fan-input-border);
+            border-radius: var(--fan-radius-md);
+            min-height: 40px;
+        }
+        .tag-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            background: var(--fan-accented-bg);
+            color: var(--fan-accent-dark);
+            border-radius: var(--fan-radius-pill);
+            font-size: 12px;
+            font-weight: 600;
+        }
+        [data-theme="dark"] .tag-pill { color: var(--fan-accent-light); }
+        .tag-pill-remove {
+            cursor: pointer;
+            opacity: .7;
+            font-weight: 700;
+            border: none;
+            background: none;
+            color: inherit;
+            padding: 0;
+            font-size: 14px;
+            line-height: 1;
+        }
+        .tag-pill-remove:hover { opacity: 1; }
+        .tag-input {
+            flex: 1;
+            min-width: 80px;
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 12px;
+            color: var(--fan-fg-highlighted);
+            font-family: inherit;
+            padding: 2px 4px;
+        }
+        .switch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+        }
+        .switch-label { font-size: 13px; font-weight: 500; color: var(--fan-fg-highlighted); }
+        .switch {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            background: var(--fan-hover-bg);
+            border-radius: 999px;
+            cursor: pointer;
+            transition: var(--fan-transition);
+        }
+        .switch.on { background: var(--fan-accent); }
+        .switch::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 16px;
+            height: 16px;
+            background: #fff;
+            border-radius: 50%;
+            transition: var(--fan-transition);
+            box-shadow: 0 1px 3px rgba(0,0,0,.2);
+        }
+        .switch.on::after { left: 21px; }
+        .sidebar-btns { display: flex; gap: 8px; margin-top: 12px; }
+        .sidebar-btns button { flex: 1; }
+
+        /* Comic Mode */
+        .comic-mode {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 0;
+        }
+        .comic-mode.active { display: flex; }
+
+        .comic-toolbar {
+            flex-shrink: 0;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            background: var(--fan-panel);
+            border-bottom: 1px solid var(--fan-divider);
+            gap: 12px;
+        }
+        .toolbar-group {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .toolbar-group + .toolbar-group { border-left: 1px solid var(--fan-divider); padding-left: 12px; margin-left: 4px; }
+        .tool-btn {
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: transparent;
+            color: var(--fan-fg);
+            border-radius: var(--fan-radius-sm);
+            cursor: pointer;
+            transition: var(--fan-transition);
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .tool-btn:hover { background: var(--fan-hover-bg); color: var(--fan-fg-highlighted); }
+        .tool-btn.active { background: var(--fan-accented-bg); color: var(--fan-accent-dark); }
+        .tool-btn:disabled { opacity: .4; cursor: not-allowed; }
+        .attachment-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 10px;
+            background: var(--fan-accented-bg);
+            color: var(--fan-accent-dark);
+            border-radius: var(--fan-radius-pill);
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            max-width: 180px;
+            overflow: hidden;
+        }
+        [data-theme="dark"] .attachment-status { color: var(--fan-accent-light); }
+        .att-status-rm {
+            cursor: pointer;
+            font-weight: 700;
+            opacity: .7;
+            font-size: 14px;
+            line-height: 1;
+            padding: 0 2px;
+        }
+        .att-status-rm:hover { opacity: 1; }
+        .tool-divider {
+            width: 1px;
+            height: 20px;
+            background: var(--fan-divider);
+            margin: 0 4px;
+        }
+        .tool-select {
+            padding: 6px 10px;
+            background: var(--fan-bg-color);
+            border: 1px solid var(--fan-input-border);
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--fan-fg-highlighted);
+            outline: none;
+            cursor: pointer;
+            font-family: inherit;
+            height: 32px;
+        }
+        .tool-select:hover { border-color: var(--fan-input-border-hover); }
+        .tool-select:focus { border-color: var(--fan-accent); }
+        .zoom-slider {
+            width: 100px;
+            height: 4px;
+            accent-color: var(--fan-accent);
+        }
+        .zoom-label {
+            font-size: 12px;
+            color: var(--fan-text-muted);
+            font-weight: 600;
+            min-width: 42px;
+            text-align: center;
+        }
+
+        .comic-workspace {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            min-height: 0;
+        }
+        .comic-left-panel {
+            width: 180px;
+            flex-shrink: 0;
+            background: var(--fan-panel);
+            border-right: 1px solid var(--fan-divider);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .panel-header {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--fan-divider);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .panel-title { font-size: 13px; font-weight: 700; color: var(--fan-fg-highlighted); }
+        .panel-actions { display: flex; gap: 4px; }
+        .panel-btn {
+            width: 26px;
+            height: 26px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--fan-fg);
+            transition: var(--fan-transition);
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .panel-btn:hover { background: var(--fan-hover-bg); color: var(--fan-accent); }
+
+        .pages-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .page-thumb {
+            position: relative;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            padding: 6px;
+            cursor: pointer;
+            transition: var(--fan-transition);
+            background: var(--fan-card-bg);
+        }
+        .page-thumb:hover { border-color: var(--fan-divider); }
+        .page-thumb.active {
+            border-color: var(--fan-accent);
+            background: var(--fan-accented-bg);
+        }
+        .page-thumb-canvas {
+            width: 100%;
+            aspect-ratio: 2/3;
+            background: var(--fan-canvas-bg);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+        .page-thumb-name {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--fan-fg-highlighted);
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .page-thumb-handle {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--fan-text-muted);
+            cursor: grab;
+            font-size: 12px;
+            opacity: .6;
+        }
+        .page-thumb-handle:hover { opacity: 1; }
+        .page-thumb.dragging { opacity: .5; }
+        .page-thumb.drag-over { border-color: var(--fan-accent); border-style: dashed; }
+
+        .comic-stage-wrap {
+            flex: 1;
+            overflow: hidden;
+            background: var(--fan-canvas-bg, #f5f5f5);
+            background-image: 
+                linear-gradient(45deg, rgba(0,0,0,.04) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(0,0,0,.04) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(0,0,0,.04) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(0,0,0,.04) 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, 10px 0;
+            position: relative;
+            min-width: 0;
+        }
+        [data-theme="dark"] .comic-stage-wrap {
+            background-color: #2a2a2a;
+            background-image: 
+                linear-gradient(45deg, rgba(255,255,255,.04) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(255,255,255,.04) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(255,255,255,.04) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(255,255,255,.04) 75%);
+        }
+        .comic-stage-wrap.panning { cursor: grabbing; }
+        .comic-stage-viewport {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: relative;
+        }
+        .comic-stage {
+            position: absolute;
+            transform-origin: 0 0;
+            transition: transform .08s linear;
+        }
+        .comic-page {
+            position: relative;
+            background: #fff;
+            box-shadow: 0 4px 24px rgba(0,0,0,.1);
+            overflow: hidden;
+            background-size: 8px 8px;
+        }
+        [data-theme="dark"] .comic-page { background: #1a1a1a; }
+        .comic-element {
+            position: absolute;
+            cursor: move;
+            user-select: none;
+            box-sizing: border-box;
+        }
+        .comic-element.selected {
+            outline: 2px solid var(--fan-accent);
+            outline-offset: 1px;
+        }
+        .comic-element.locked { cursor: not-allowed; }
+        .comic-element.hidden-el { opacity: .3; }
+        .comic-element img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            pointer-events: none;
+        }
+        .bubble-shape {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        .bubble-textarea {
+            position: absolute;
+            inset: 8px;
+            border: none;
+            background: transparent;
+            outline: none;
+            resize: none;
+            overflow: hidden;
+            font-family: inherit;
+            text-align: left;
+            line-height: 1.5;
+            padding: 0;
+            color: inherit;
+        }
+
+        .resize-handle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #fff;
+            border: 2px solid var(--fan-accent);
+            border-radius: 50%;
+            z-index: 10;
+        }
+        .resize-handle.nw { top: -6px; left: -6px; cursor: nwse-resize; }
+        .resize-handle.n  { top: -6px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+        .resize-handle.ne { top: -6px; right: -6px; cursor: nesw-resize; }
+        .resize-handle.e  { top: 50%; right: -6px; transform: translateY(-50%); cursor: ew-resize; }
+        .resize-handle.se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+        .resize-handle.s  { bottom: -6px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+        .resize-handle.sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+        .resize-handle.w  { top: 50%; left: -6px; transform: translateY(-50%); cursor: ew-resize; }
+        .rotate-handle {
+            position: absolute;
+            top: -28px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 18px;
+            height: 18px;
+            background: var(--fan-accent);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            cursor: grab;
+            z-index: 10;
+        }
+        .rotate-handle::before {
+            content: '';
+            position: absolute;
+            top: 18px;
+            left: 50%;
+            width: 2px;
+            height: 8px;
+            background: var(--fan-accent);
+            transform: translateX(-50%);
+        }
+
+        .comic-statusbar {
+            position: absolute;
+            bottom: 8px;
+            left: 12px;
+            padding: 4px 10px;
+            background: rgba(0,0,0,.6);
+            color: #fff;
+            border-radius: var(--fan-radius-pill);
+            font-size: 11px;
+            font-weight: 500;
+            pointer-events: none;
+            z-index: 50;
+        }
+        .snap-line {
+            position: absolute;
+            background: #10b981;
+            z-index: 999;
+            pointer-events: none;
+        }
+        .snap-line.v { width: 1px; height: 100%; top: 0; }
+        .snap-line.h { height: 1px; width: 100%; left: 0; }
+
+        /* Comic Right Panel */
+        .comic-right-panel {
+            width: 260px;
+            flex-shrink: 0;
+            background: var(--fan-panel);
+            border-left: 1px solid var(--fan-divider);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .comic-right-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--fan-divider);
+            flex-shrink: 0;
+        }
+        .comic-right-tab {
+            flex: 1;
+            padding: 11px 4px;
+            border: none;
+            background: transparent;
+            color: var(--fan-fg);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--fan-transition);
+            font-family: inherit;
+            border-bottom: 2px solid transparent;
+        }
+        .comic-right-tab:hover { color: var(--fan-accent); }
+        .comic-right-tab.active { color: var(--fan-accent); border-bottom-color: var(--fan-accent); }
+        .comic-right-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px;
+        }
+        .layers-list { display: flex; flex-direction: column; gap: 2px; }
+        .layer-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: var(--fan-transition);
+        }
+        .layer-item:hover { background: var(--fan-hover-bg); }
+        .layer-item.selected { background: var(--fan-accented-bg); }
+        .layer-item.dragging { opacity: .5; }
+        .layer-item.drag-over { border-top: 2px solid var(--fan-accent); }
+        .layer-btn {
+            width: 22px;
+            height: 22px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: transparent;
+            border-radius: 4px;
+            cursor: pointer;
+            color: var(--fan-text-muted);
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+        .layer-btn:hover { background: var(--fan-hover-bg); color: var(--fan-fg-highlighted); }
+        .layer-btn.active { color: var(--fan-accent-dark); }
+        .layer-thumb {
+            width: 28px;
+            height: 28px;
+            background: var(--fan-hover-bg);
+            border-radius: 4px;
+            overflow: hidden;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        .layer-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .layer-name {
+            flex: 1;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--fan-fg-highlighted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .prop-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .prop-label {
+            width: 56px;
+            font-size: 12px;
+            color: var(--fan-text-muted);
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        .prop-input {
+            flex: 1;
+            padding: 6px 8px;
+            background: var(--fan-bg-color);
+            border: 1px solid var(--fan-input-border);
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--fan-fg-highlighted);
+            outline: none;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+        .prop-input:focus { border-color: var(--fan-accent); }
+        .prop-btn {
+            padding: 6px 10px;
+            border: 1px solid var(--fan-input-border);
+            background: var(--fan-bg-color);
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--fan-fg-highlighted);
+            cursor: pointer;
+            transition: var(--fan-transition);
+            font-family: inherit;
+        }
+        .prop-btn:hover { border-color: var(--fan-input-border-hover); }
+        .prop-btn.active { background: var(--fan-accented-bg); color: var(--fan-accent-dark); border-color: var(--fan-accent); }
+        .prop-slider {
+            flex: 1;
+            accent-color: var(--fan-accent);
+        }
+        .prop-color {
+            width: 34px;
+            height: 28px;
+            border: 1px solid var(--fan-input-border);
+            border-radius: 6px;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+        }
+        .prop-empty {
+            padding: 20px;
+            text-align: center;
+            color: var(--fan-text-muted);
+            font-size: 12px;
+        }
+
+        /* Prose Mode */
+        .prose-mode {
+            flex: 1;
+            display: none;
+            overflow: hidden;
+            min-width: 0;
+        }
+        .prose-mode.active { display: flex; }
+
+        .prose-left {
+            width: 260px;
+            flex-shrink: 0;
+            background: var(--fan-panel);
+            border-right: 1px solid var(--fan-divider);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .chapters-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .chapter-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 10px 10px 6px;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--fan-transition);
+            background: var(--fan-card-bg);
+        }
+        .chapter-item:hover { border-color: var(--fan-divider); }
+        .chapter-item.active { border-color: var(--fan-accent); background: var(--fan-accented-bg); }
+        .chapter-handle {
+            width: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            color: var(--fan-text-muted);
+            cursor: grab;
+            flex-shrink: 0;
+            opacity: .7;
+        }
+        .chapter-handle:hover { opacity: 1; }
+        .chapter-handle span {
+            width: 12px;
+            height: 2px;
+            background: currentColor;
+            border-radius: 1px;
+        }
+        .chapter-info { flex: 1; min-width: 0; }
+        .chapter-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--fan-fg-highlighted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 2px;
+        }
+        .chapter-meta {
+            font-size: 11px;
+            color: var(--fan-text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .chapter-index {
+            font-weight: 700;
+            color: var(--fan-accent);
+        }
+        .chapter-item.hidden-ch .chapter-title::after {
+            content: ' 隐藏';
+            font-size: 10px;
+            padding: 1px 5px;
+            background: rgba(0,0,0,.08);
+            border-radius: 4px;
+            color: var(--fan-text-muted);
+            margin-left: 4px;
+            font-weight: 500;
+        }
+        .chapter-item.dragging { opacity: .5; }
+        .chapter-item.drag-over { border-color: var(--fan-accent); border-style: dashed; }
+
+        .prose-center {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 0;
+            background: var(--fan-card-bg);
+        }
+        .prose-toolbar {
+            flex-shrink: 0;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 6px 12px;
+            gap: 4px;
+            background: var(--fan-panel);
+            border-bottom: 1px solid var(--fan-divider);
+        }
+        .prose-tool-select {
+            padding: 6px 10px;
+            background: var(--fan-bg-color);
+            border: 1px solid var(--fan-input-border);
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--fan-fg-highlighted);
+            outline: none;
+            cursor: pointer;
+            font-family: inherit;
+            height: 32px;
+        }
+        .prose-tool-select:focus { border-color: var(--fan-accent); }
+        .prose-tool-btn {
+            min-width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: transparent;
+            color: var(--fan-fg);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: var(--fan-transition);
+            padding: 0 8px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+        .prose-tool-btn:hover { background: var(--fan-hover-bg); color: var(--fan-fg-highlighted); }
+        .prose-tool-btn.active { background: var(--fan-accented-bg); color: var(--fan-accent-dark); }
+        .prose-tool-btn:disabled { opacity: .4; cursor: not-allowed; }
+        .prose-tool-color {
+            width: 32px;
+            height: 32px;
+            border: 1px solid var(--fan-input-border);
+            border-radius: 6px;
+            background: transparent;
+            cursor: pointer;
+            padding: 2px;
+        }
+        .prose-tool-divider {
+            width: 1px;
+            height: 22px;
+            background: var(--fan-divider);
+            margin: 0 4px;
+            flex-shrink: 0;
+        }
+        .prose-toolbar-spacer { flex: 1; }
+        .btn-preview {
+            padding: 7px 14px;
+            background: linear-gradient(90deg, var(--fan-blue), #42a5f5);
+            color: #fff;
+            border: none;
+            border-radius: var(--fan-radius-md);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--fan-transition);
+            font-family: inherit;
+        }
+        .btn-preview:hover { filter: brightness(1.06); }
+
+        .prose-editor-wrap {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px 60px;
+            background: var(--fan-card-bg);
+        }
+        .prose-editor {
+            max-width: 720px;
+            margin: 0 auto;
+            min-height: 60vh;
+            outline: none;
+            font-size: 16px;
+            line-height: 1.9;
+            color: var(--fan-fg-highlighted);
+        }
+        .prose-editor:empty::before {
+            content: attr(data-placeholder);
+            color: var(--fan-text-muted);
+            pointer-events: none;
+        }
+        .prose-editor h1 { font-size: 28px; font-weight: 700; margin: 24px 0 16px; line-height: 1.3; }
+        .prose-editor h2 { font-size: 22px; font-weight: 700; margin: 20px 0 12px; line-height: 1.35; }
+        .prose-editor h3 { font-size: 18px; font-weight: 700; margin: 16px 0 10px; line-height: 1.4; }
+        .prose-editor p { margin: 0 0 14px; }
+        .prose-editor blockquote {
+            padding: 12px 16px;
+            margin: 14px 0;
+            background: var(--fan-accented-bg);
+            border-left: 4px solid var(--fan-accent);
+            border-radius: 0 8px 8px 0;
+            color: var(--fan-fg);
+        }
+        .prose-editor ul, .prose-editor ol { margin: 10px 0 14px 24px; }
+        .prose-editor ul { list-style: disc; }
+        .prose-editor ol { list-style: decimal; }
+        .prose-editor li { margin: 4px 0; }
+        .prose-editor hr {
+            border: none;
+            border-top: 1px dashed var(--fan-divider);
+            margin: 24px 0;
+        }
+        .prose-editor img {
+            max-width: 100%;
+            border-radius: 8px;
+            display: block;
+            margin: 16px auto;
+            cursor: pointer;
+        }
+        .prose-editor img.selected {
+            outline: 2px solid var(--fan-accent);
+            outline-offset: 2px;
+        }
+        .img-size-controls {
+            display: none;
+            position: fixed;
+            background: var(--fan-panel);
+            border: 1px solid var(--fan-divider);
+            border-radius: 8px;
+            padding: 6px;
+            box-shadow: var(--fan-shadow-md);
+            z-index: 1000;
+            gap: 4px;
+        }
+        .img-size-controls button {
+            padding: 4px 8px;
+            border: 1px solid var(--fan-input-border);
+            background: var(--fan-bg-color);
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            font-family: inherit;
+            color: var(--fan-fg-highlighted);
+        }
+        .img-size-controls button:hover { background: var(--fan-hover-bg); }
+
+        /* Preview Overlay */
+        .preview-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 500;
+            background: var(--fan-bg-color);
+            display: none;
+            flex-direction: column;
+        }
+        .preview-overlay.active { display: flex; }
+        .preview-header {
+            flex-shrink: 0;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            background: var(--fan-card-bg);
+            border-bottom: 1px solid var(--fan-divider);
+        }
+        .preview-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--fan-fg-highlighted);
+        }
+        .preview-close {
+            padding: 8px 16px;
+            background: var(--fan-btn-bg);
+            border: none;
+            border-radius: var(--fan-radius-md);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--fan-fg-highlighted);
+            font-family: inherit;
+            transition: var(--fan-transition);
+        }
+        .preview-close:hover { background: var(--fan-btn-hover-bg); }
+        .preview-body {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+        .preview-sidebar {
+            width: 260px;
+            flex-shrink: 0;
+            background: var(--fan-card-bg);
+            border-right: 1px solid var(--fan-divider);
+            overflow-y: auto;
+            padding: 20px 16px;
+        }
+        .preview-sidebar h3 {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--fan-fg-highlighted);
+            margin-bottom: 12px;
+        }
+        .preview-chapter-list { display: flex; flex-direction: column; gap: 4px; }
+        .preview-chapter-item {
+            padding: 10px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--fan-fg);
+            transition: var(--fan-transition);
+        }
+        .preview-chapter-item:hover { background: var(--fan-hover-bg); color: var(--fan-fg-highlighted); }
+        .preview-chapter-item.active { background: var(--fan-accented-bg); color: var(--fan-accent-dark); font-weight: 600; }
+        .preview-content-wrap {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px 60px;
+            background: var(--fan-bg-color);
+        }
+        .preview-content {
+            max-width: 720px;
+            margin: 0 auto;
+            font-size: 16px;
+            line-height: 1.9;
+            color: var(--fan-fg-highlighted);
+        }
+        .preview-content h1 { font-size: 28px; font-weight: 700; margin: 24px 0 16px; line-height: 1.3; }
+        .preview-content h2 { font-size: 22px; font-weight: 700; margin: 20px 0 12px; line-height: 1.35; }
+        .preview-content h3 { font-size: 18px; font-weight: 700; margin: 16px 0 10px; line-height: 1.4; }
+        .preview-content p { margin: 0 0 16px; }
+        .preview-content blockquote {
+            padding: 14px 18px;
+            margin: 16px 0;
+            background: var(--fan-accented-bg);
+            border-left: 4px solid var(--fan-accent);
+            border-radius: 0 8px 8px 0;
+            color: var(--fan-fg);
+        }
+        .preview-content ul, .preview-content ol { margin: 12px 0 16px 28px; }
+        .preview-content img { max-width: 100%; border-radius: 8px; display: block; margin: 16px auto; }
+        .preview-content hr { border: none; border-top: 1px dashed var(--fan-divider); margin: 28px 0; }
+
+        /* Float Char Toolbar */
+        .char-toolbar {
+            display: none;
+            position: fixed;
+            background: var(--fan-panel);
+            border: 1px solid var(--fan-divider);
+            border-radius: 8px;
+            padding: 4px;
+            box-shadow: var(--fan-shadow-md);
+            z-index: 1000;
+            gap: 2px;
+        }
+        .char-toolbar.active { display: flex; }
+        .char-toolbar select, .char-toolbar input[type="color"] {
+            padding: 4px 6px;
+            background: var(--fan-bg-color);
+            border: 1px solid var(--fan-input-border);
+            border-radius: 4px;
+            font-size: 11px;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .char-toolbar button {
+            width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: transparent;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--fan-fg);
+        }
+        .char-toolbar button:hover { background: var(--fan-hover-bg); }
+        .char-toolbar button.active { background: var(--fan-accented-bg); color: var(--fan-accent-dark); }
+
+        /* Bubble Shape Presets */
+        .bubble-shape.round {
+            background: var(--fill, #fff);
+            border: var(--strokeWidth, 2px) solid var(--stroke, #000);
+            border-radius: 16px;
+        }
+        .bubble-shape.square {
+            background: var(--fill, #fff);
+            border: var(--strokeWidth, 2px) solid var(--stroke, #000);
+            border-radius: 4px;
+        }
+        .bubble-shape.ellipse {
+            background: var(--fill, #fff);
+            border: var(--strokeWidth, 2px) solid var(--stroke, #000);
+            border-radius: 50%;
+        }
+        .bubble-shape.boom {
+            background: var(--fill, #fff);
+            border: var(--strokeWidth, 2px) solid var(--stroke, #000);
+            clip-path: polygon(50% 0%, 61% 15%, 78% 10%, 75% 28%, 95% 35%, 80% 48%, 98% 60%, 78% 68%, 85% 88%, 65% 80%, 58% 98%, 50% 85%, 42% 98%, 35% 80%, 15% 88%, 22% 68%, 2% 60%, 20% 48%, 5% 35%, 25% 28%, 22% 10%, 39% 15%);
+        }
+        .bubble-shape.tail-bl {
+            background: var(--fill, #fff);
+            border: var(--strokeWidth, 2px) solid var(--stroke, #000);
+            border-radius: 16px 16px 16px 4px;
+            position: relative;
+        }
+        .bubble-shape.tail-bl::after {
+            content: '';
+            position: absolute;
+            bottom: -16px;
+            left: 20px;
+            width: 0;
+            height: 0;
+            border-left: 0px solid transparent;
+            border-right: 18px solid transparent;
+            border-top: 18px solid var(--stroke, #000);
+        }
+        .bubble-shape.tail-bl::before {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            left: 22px;
+            width: 0;
+            height: 0;
+            border-left: 0px solid transparent;
+            border-right: 14px solid transparent;
+            border-top: 14px solid var(--fill, #fff);
+            z-index: 1;
+        }
+
+        /* 手机端适配 */
+        @media (max-width: 768px) {
+            .editor-header {
+                flex-wrap: wrap;
+                height: auto;
+                padding: 8px 12px;
+                gap: 8px;
+            }
+            .editor-title-input {
+                order: 1;
+                flex-basis: 100%;
+                min-width: 0;
+            }
+            .editor-back { order: 0; padding: 8px 12px; }
+            .mode-tabs { order: 2; }
+            .editor-actions { order: 3; margin-left: auto; }
+            .editor-main { flex-direction: column; }
+            .global-sidebar {
+                width: 100%;
+                height: 30%;
+                max-height: 240px;
+                min-height: 140px;
+                border-left: none;
+                border-top: 1px solid var(--fan-divider);
+            }
+            .comic-toolbar {
+                overflow-x: auto;
+                overflow-y: hidden;
+                justify-content: flex-start;
+                -webkit-overflow-scrolling: touch;
+                height: 48px;
+            }
+            .comic-toolbar > div { flex-shrink: 0; }
+            .prose-left {
+                width: 100%;
+                height: 132px;
+                border-right: none;
+                border-bottom: 1px solid var(--fan-divider);
+            }
+            .chapters-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
+            .chapter-item { flex-shrink: 0; max-width: 220px; }
+            .prose-main { min-height: 0; }
+        }
+        @media (max-width: 480px) {
+            .mode-tabs { width: 100%; justify-content: center; }
+            .editor-actions { width: 100%; justify-content: flex-end; }
+            .comic-toolbar { padding: 0 8px; gap: 8px; }
+            .global-sidebar { height: 34%; max-height: 220px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-inner">
+            <a href="index.html" class="app-logo">同人创作</a>
+            <div class="header-actions">
+                <div id="fanUserBox"></div>
+                <button id="themeToggle" class="theme-toggle" title="切换主题">
+                    <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="editor-header">
+        <a href="index.html" class="editor-back" id="backBtn">← 返回</a>
+        <input type="text" id="workTitle" class="editor-title-input" placeholder="输入作品标题..." value="我的同人作品">
+        <div class="mode-tabs" id="modeTabs">
+            <button class="mode-tab active" data-mode="prose">纯小说</button>
+            <button class="mode-tab" data-mode="comic">漫画模式</button>
+        </div>
+        <div class="editor-actions">
+            <button class="btn-draft" id="saveDraftBtn">存草稿</button>
+            <button class="btn-publish" id="publishBtn">发布</button>
+        </div>
+    </div>
+
+    <div class="editor-main">
+        <!-- ============ Comic Mode ============ -->
+        <div class="comic-mode" id="comicMode">
+            <div class="comic-toolbar" id="comicToolbar">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="toolbar-group">
+                        <button class="tool-btn" id="layerUpBtn" title="上移一层">▲</button>
+                        <button class="tool-btn" id="layerDownBtn" title="下移一层">▼</button>
+                        <button class="tool-btn" id="layerTopBtn" title="置顶">⇧</button>
+                        <button class="tool-btn" id="layerBottomBtn" title="置底">⇩</button>
+                        <div class="tool-divider"></div>
+                        <button class="tool-btn" id="lockBtn" title="锁定/解锁"><svg class="feat-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></button>
+                        <button class="tool-btn" id="deleteElBtn" title="删除选中"><svg class="feat-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg></button>
+                    </div>
+                    <div class="toolbar-group">
+                        <button class="tool-btn" id="addImageBtn" title="添加图片"><svg class="feat-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></button>
+                        <div class="tool-divider"></div>
+                        <button class="tool-btn" data-bubble="round" title="圆角矩形气泡"><svg class="feat-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+                        <button class="tool-btn" data-bubble="boom" title="爆炸框"><svg class="feat-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 14.5 8.5 22 9.2 16.5 14 18.2 21 12 17.5 5.8 21 7.5 14 2 9.2 9.5 8.5 12 2"></polygon></svg></button>
+                        <button class="tool-btn" data-bubble="tail-bl" title="对话气泡（左下尾巴）"><svg class="feat-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></button>
+                        <button class="tool-btn" data-bubble="square" title="方形气泡"><svg class="feat-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg></button>
+                        <button class="tool-btn" data-bubble="ellipse" title="椭圆气泡"><svg class="feat-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="10" ry="7"></ellipse></svg></button>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="toolbar-group">
+                        <button class="tool-btn" id="undoBtn" title="撤销 (Ctrl+Z)">↶</button>
+                        <button class="tool-btn" id="redoBtn" title="重做 (Ctrl+Shift+Z)">↷</button>
+                        <div class="tool-divider"></div>
+                        <button class="tool-btn" id="snapBtn" title="网格吸附">▦</button>
+                    </div>
+                    <div class="toolbar-group">
+                        <button class="tool-btn" id="zoomOutBtn" title="缩小 (Ctrl+-)">−</button>
+                        <input type="range" class="zoom-slider" id="zoomSlider" min="25" max="400" value="100" step="5">
+                        <button class="tool-btn" id="zoomInBtn" title="放大 (Ctrl++)">+</button>
+                        <span class="zoom-label" id="zoomLabel">100%</span>
+                        <button class="tool-btn" id="zoom100Btn" title="100%">1:1</button>
+                        <button class="tool-btn" id="zoomFitBtn" title="适合窗口">⛶</button>
+                        <div class="tool-divider"></div>
+                        <button class="tool-btn" id="exportBtn" title="导出长图">⬇</button>
+                        <div class="tool-divider"></div>
+                        <button class="tool-btn" id="uploadPptBtn" title="上传 PPT 文档"><svg class="feat-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg></button>
+                        <button class="tool-btn" id="uploadPdfBtn" title="上传 PDF 文档"><svg class="feat-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9 15l3-3 3 3M12 12v6"></path></svg></button>
+                        <span class="attachment-status" id="attachmentStatus" style="display:none;"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="comic-workspace">
+                <div class="comic-left-panel">
+                    <div class="panel-header">
+                        <span class="panel-title">页面</span>
+                        <div class="panel-actions">
+                            <button class="panel-btn" id="addPageBtn" title="新建页面">+</button>
+                            <button class="panel-btn" id="copyPageBtn" title="复制页面">⎘</button>
+                            <button class="panel-btn" id="delPageBtn" title="删除页面">×</button>
+                        </div>
+                    </div>
+                    <div class="pages-list" id="pagesList"></div>
+                </div>
+                <div class="comic-stage-wrap" id="stageWrap">
+                    <div class="comic-stage-viewport" id="stageViewport">
+                        <div class="comic-stage" id="comicStage"></div>
+                    </div>
+                    <div class="comic-statusbar" id="statusBar">100% · 第 1 页</div>
+                </div>
+                <div class="comic-right-panel">
+                    <div class="comic-right-tabs">
+                        <button class="comic-right-tab active" data-crtab="layers">图层</button>
+                        <button class="comic-right-tab" data-crtab="props">属性</button>
+                        <button class="comic-right-tab" data-crtab="meta">元数据</button>
+                    </div>
+                    <div class="comic-right-body" id="comicRightBody"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ Prose Mode ============ -->
+        <div class="prose-mode active" id="proseMode">
+            <div class="prose-left">
+                <div class="panel-header">
+                    <span class="panel-title">章节列表</span>
+                    <button class="panel-btn" id="addChapterBtn" title="新章节">+</button>
+                </div>
+                <div class="chapters-list" id="chaptersList"></div>
+            </div>
+            <div class="prose-center">
+                <div class="prose-toolbar" id="proseToolbar">
+                    <select class="prose-tool-select" id="formatBlock">
+                        <option value="p">正文</option>
+                        <option value="h1">标题 H1</option>
+                        <option value="h2">标题 H2</option>
+                        <option value="h3">标题 H3</option>
+                    </select>
+                    <div class="prose-tool-divider"></div>
+                    <button class="prose-tool-btn" data-cmd="bold" title="加粗"><b>B</b></button>
+                    <button class="prose-tool-btn" data-cmd="italic" title="斜体"><i>I</i></button>
+                    <button class="prose-tool-btn" data-cmd="underline" title="下划线"><u>U</u></button>
+                    <button class="prose-tool-btn" data-cmd="strikeThrough" title="删除线"><s>S</s></button>
+                    <div class="prose-tool-divider"></div>
+                    <select class="prose-tool-select" id="fontFamily">
+                        <option value="">系统默认</option>
+                        <option value="'Source Han Sans CN', 'Noto Sans SC', sans-serif">思源黑体</option>
+                        <option value="'ZCOOL QingKe HuangYou', cursive">站酷文艺体</option>
+                        <option value="'ZCOOL KuaiLe', cursive">站酷快乐体</option>
+                        <option value="'HYCuYuanJ', sans-serif">汉仪粗圆</option>
+                        <option value="'Alibaba PuHuiTi', sans-serif">阿里巴巴普惠体</option>
+                    </select>
+                    <select class="prose-tool-select" id="fontSize">
+                        <option value="12px">12px</option>
+                        <option value="14px">14px</option>
+                        <option value="16px" selected>16px</option>
+                        <option value="18px">18px</option>
+                        <option value="20px">20px</option>
+                        <option value="24px">24px</option>
+                        <option value="32px">32px</option>
+                    </select>
+                    <div class="prose-tool-divider"></div>
+                    <input type="color" class="prose-tool-color" id="textColor" value="#2c3338" title="文字颜色">
+                    <input type="color" class="prose-tool-color" id="bgColor" value="#ffffff" title="背景色">
+                    <div class="prose-tool-divider"></div>
+                    <button class="prose-tool-btn" data-cmd="justifyLeft" title="左对齐">⇤</button>
+                    <button class="prose-tool-btn" data-cmd="justifyCenter" title="居中">≡</button>
+                    <button class="prose-tool-btn" data-cmd="justifyRight" title="右对齐">⇥</button>
+                    <button class="prose-tool-btn" data-cmd="justifyFull" title="两端对齐">☰</button>
+                    <div class="prose-tool-divider"></div>
+                    <button class="prose-tool-btn" data-cmd="insertUnorderedList" title="无序列表">•≡</button>
+                    <button class="prose-tool-btn" data-cmd="insertOrderedList" title="有序列表">1.≡</button>
+                    <button class="prose-tool-btn" data-cmd="formatBlock" data-value="blockquote" title="引用块">"≡</button>
+                    <button class="prose-tool-btn" data-cmd="insertHorizontalRule" title="分割线">―</button>
+                    <div class="prose-tool-divider"></div>
+                    <button class="prose-tool-btn" id="insertImgBtn" title="插入图片"><svg class="feat-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></button>
+                    <div class="prose-tool-divider"></div>
+                    <button class="prose-tool-btn" id="proseUndoBtn" title="撤销">↶</button>
+                    <button class="prose-tool-btn" id="proseRedoBtn" title="重做">↷</button>
+                    <div class="prose-toolbar-spacer"></div>
+                    <button class="prose-tool-btn" id="importDocxBtn" title="导入 Word 文档"><svg class="feat-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg></button>
+                    <button class="btn-preview" id="previewBtn">预览阅读</button>
+                </div>
+                <div class="prose-editor-wrap">
+                    <div class="prose-editor" id="proseEditor" contenteditable="true" data-placeholder="在这里开始写作第1章..."></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ Global Sidebar ============ -->
+        <aside class="global-sidebar" id="globalSidebar">
+            <div class="global-sidebar-tabs" id="globalTabs">
+                <button class="global-sidebar-tab" data-gtab="structure">结构</button>
+                <button class="global-sidebar-tab active" data-gtab="meta">元数据</button>
+            </div>
+            <div class="global-sidebar-body" id="globalSidebarBody">
+                <div class="sidebar-section">
+                    <div class="sidebar-label">标题</div>
+                    <input type="text" class="sidebar-input" id="metaTitle" placeholder="作品标题">
+                </div>
+                <div class="sidebar-section">
+                    <div class="sidebar-label">简介</div>
+                    <textarea class="sidebar-textarea" id="metaDesc" placeholder="一句话介绍你的作品..."></textarea>
+                </div>
+                <div class="sidebar-section">
+                    <div class="sidebar-label">标签</div>
+                    <div class="tags-container" id="tagsContainer">
+                        <input type="text" class="tag-input" id="tagInput" placeholder="输入标签回车添加">
+                    </div>
+                </div>
+                <div class="sidebar-section">
+                    <div class="switch-row">
+                        <span class="switch-label">发布状态</span>
+                        <div class="switch" id="publishSwitch"></div>
+                    </div>
+                    <div class="switch-row" id="proseOnlySwitch" style="display:none;">
+                        <span class="switch-label">详情页隐藏此章</span>
+                        <div class="switch" id="chapterHiddenSwitch"></div>
+                    </div>
+                </div>
+                <div class="sidebar-btns">
+                    <button class="btn-draft" id="sideDraftBtn" style="flex:1;">存草稿</button>
+                    <button class="btn-publish" id="sidePublishBtn" style="flex:1;">发布</button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ========== Preview Overlay ========== -->
+    <div class="preview-overlay" id="previewOverlay">
+        <div class="preview-header">
+            <div class="preview-title" id="previewTitle">作品预览</div>
+            <button class="preview-close" id="previewCloseBtn">退出预览</button>
+        </div>
+        <div class="preview-body">
+            <div class="preview-sidebar">
+                <h3>目录</h3>
+                <div class="preview-chapter-list" id="previewChapterList"></div>
+            </div>
+            <div class="preview-content-wrap">
+                <div class="preview-content" id="previewContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== Char Toolbar ========== -->
+    <div class="char-toolbar" id="charToolbar">
+        <select id="charFont">
+            <option value="">系统默认</option>
+            <option value="'Source Han Sans CN'">思源黑体</option>
+            <option value="'ZCOOL QingKe HuangYou'">站酷文艺体</option>
+            <option value="'ZCOOL KuaiLe'">站酷快乐体</option>
+            <option value="'HYCuYuanJ'">汉仪粗圆</option>
+            <option value="'Alibaba PuHuiTi'">阿里巴巴普惠体</option>
+        </select>
+        <select id="charSize">
+            <option value="12px">12</option>
+            <option value="14px">14</option>
+            <option value="16px" selected>16</option>
+            <option value="18px">18</option>
+            <option value="20px">20</option>
+            <option value="24px">24</option>
+        </select>
+        <input type="color" id="charColor" value="#2c3338" title="颜色">
+        <button data-cmd="bold" title="加粗"><b>B</b></button>
+        <button data-cmd="italic" title="斜体"><i>I</i></button>
+        <button data-cmd="underline" title="下划线"><u>U</u></button>
+    </div>
+
+    <!-- ========== Image Size Controls ========== -->
+    <div class="img-size-controls" id="imgSizeControls">
+        <button data-size="1">100%</button>
+        <button data-size="0.8">80%</button>
+        <button data-size="0.6">60%</button>
+        <button data-size="0.4">40%</button>
+    </div>
+
+    <!-- ========== File Inputs ========== -->
+    <input type="file" id="imageFileInput" accept="image/*" multiple style="display:none;">
+    <input type="file" id="proseImgInput" accept="image/*" style="display:none;">
+
+    <script src="auth.js?v=20260729b"></script>
+    <script src="novel-editor.js?v=20260805a"></script>
+    <!-- 文档导入输入 -->
+    <input type="file" id="docxFileInput" accept=".docx" style="display:none;">
+    <input type="file" id="attachmentFileInput" accept=".docx,.pptx,.pdf,.txt" style="display:none;">
+    <script>
+    // 移动端视口高度修正
+    (function() {
+        function updateVH() {
+            document.documentElement.style.setProperty('--vh', window.innerHeight * 0.01 + 'px');
+        }
+        updateVH();
+        window.addEventListener('resize', updateVH);
+        window.addEventListener('orientationchange', updateVH);
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', updateVH);
+        }
+    })();
+    </script>
+<footer style="text-align:center; padding:20px 12px; font-size:0.85rem; color:#888;">
+    <p style="margin:0;">© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a></p>
+    <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
+</footer>
+</body>
+</html>
