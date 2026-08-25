@@ -106,6 +106,8 @@ namespace XiaoheiwoChatDesktop
                     var env = await CoreWebView2Environment.CreateAsync(null, Program.WebView2DataDir);
                     await _web.EnsureCoreWebView2Async(env);
                     _web.CoreWebView2.Settings.IsStatusBarEnabled = false;
+                    // 禁用浏览器默认右键菜单（返回/刷新等）；网页内自定义右键事件不受影响
+                    _web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                     _web.CoreWebView2.NewWindowRequested += OnNewWindow;
                     _web.NavigationCompleted += OnNavigated;
                     _web.CoreWebView2.Navigate(_urls[_index]);
