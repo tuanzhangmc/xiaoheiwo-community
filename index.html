@@ -615,7 +615,7 @@ body.nav-open { overflow: hidden; }
   50% { transform: translateY(-8px); opacity: 0.9; }
 }
 
-/* Section Common */
+/* 区块通用样式 */
 .section {
   position: relative;
   padding: 100px 48px;
@@ -639,7 +639,7 @@ body.nav-open { overflow: hidden; }
 }
 .section-title .accent { color: var(--yl-gold-bright); }
 
-/* XiaoHeiWo Entry */
+/* 友邻会馆入口 */
 .hub-entry {
   max-width: 1100px;
   margin: 0 auto;
@@ -845,7 +845,7 @@ body.nav-open { overflow: hidden; }
   color: var(--yl-vermilion);
 }
 
-/* About Section */
+/* 关于区块 */
 .about-grid {
   max-width: 1100px;
   margin: 0 auto;
@@ -911,7 +911,7 @@ body.nav-open { overflow: hidden; }
   line-height: 1.9;
 }
 
-/* Pass System Section */
+/* 通行证区块 */
 .pass-section {
   background: linear-gradient(180deg, transparent 0%, rgba(237, 228, 207, 0.5) 50%, transparent 100%);
 }
@@ -1004,7 +1004,7 @@ body.nav-open { overflow: hidden; }
   transform: rotate(45deg);
 }
 
-/* Pass Apply Section */
+/* 申请通行证 */
 .apply-section {
   max-width: 540px;
   margin: 0 auto;
@@ -1176,7 +1176,7 @@ body.nav-open { overflow: hidden; }
   letter-spacing: 0.05em;
 }
 
-/* Pass Display */
+/* 通行证展示 */
 .pass-display {
   display: none;
   max-width: 500px;
@@ -1640,7 +1640,7 @@ body.nav-open { overflow: hidden; }
   letter-spacing: 0.05em;
 }
 
-/* 入驻 Section */
+/* 入驻申请 */
 .settle-section { max-width: 1100px; margin: 0 auto; }
 .settle-intro {
   text-align: center;
@@ -1795,7 +1795,7 @@ body.nav-open { overflow: hidden; }
 .settle-modal-body .apply-submit:hover { background: #333; }
 .settle-modal-body .settle-tip { font-size: 0.82rem; margin-top: 10px; text-align: center; }
 
-/* 文档 Section */
+/* SSO 接入说明 */
 .docs-section { max-width: 1100px; margin: 0 auto; }
 .docs-intro {
   text-align: center;
@@ -1932,7 +1932,7 @@ body.nav-open { overflow: hidden; }
   font-size: 0.85rem;
 }
 
-/* Partner Sites Section */
+/* 合作站点 */
 .partner-section {
   max-width: 1100px;
   margin: 0 auto;
@@ -2061,7 +2061,7 @@ body.nav-open { overflow: hidden; }
   font-family: 'KaiTi', serif;
 }
 
-/* SSO Log Modal */
+/* 登录记录弹窗 */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -2811,6 +2811,12 @@ body.nav-open { overflow: hidden; }
     opacity: 0.88;
   }
 }
+/* 宽屏桌面适配：减少两侧留白 */
+@media (min-width: 1500px) {
+  .hub-entry, .about-grid, .pass-flow, .settle-section, .docs-section, .footer-content, .tao-grid { max-width: 1500px; }
+  .halls-wrap { max-width: 1320px; }
+  .hero-desc { max-width: 900px; }
+}
 </style>
 <script type="importmap">
 {
@@ -2856,7 +2862,6 @@ body.nav-open { overflow: hidden; }
   </button>
 </nav>
 
-<!-- Hero Section -->
 <section class="hero" id="home">
   <div class="hero-vertical-text left">雪落九曲 · 万灵归河</div>
   <div class="hero-vertical-text right">通行证通用 · 一站登录</div>
@@ -2893,7 +2898,6 @@ body.nav-open { overflow: hidden; }
   <div class="scroll-hint">↓ 向下探索 ↓</div>
 </section>
 
-<!-- XiaoHeiWo Entry -->
 <div class="hub-entry">
   <div class="hub-grid" id="hubGrid">
     <div class="hub-card hub-card-main">
@@ -2908,7 +2912,6 @@ body.nav-open { overflow: hidden; }
   </div>
 </div>
 
-<!-- About Section -->
 <section class="section" id="about">
   <div class="section-label">ABOUT THE COMMUNITY</div>
   <h2 class="section-title">一座会馆，<span class="accent">一证通行</span></h2>
@@ -3139,7 +3142,6 @@ body.nav-open { overflow: hidden; }
   </div>
 </section>
 
-<!-- Pass System Section -->
 <section class="section pass-section" id="pass">
   <div class="section-label">PASS SYSTEM</div>
   <h2 class="section-title">通行证<span class="accent">· 认证流程</span></h2>
@@ -3205,7 +3207,6 @@ body.nav-open { overflow: hidden; }
   </div>
 </section>
 
-<!-- Apply / Login Section -->
 <section class="section" id="apply">
   <div id="applyForm" class="apply-section">
     <div class="apply-card">
@@ -3314,7 +3315,6 @@ body.nav-open { overflow: hidden; }
     </div>
   </div>
 
-  <!-- Pass Display -->
   <div id="passDisplay" class="pass-display">
     <div class="pass-card">
       <div class="pass-card-header">
@@ -3406,7 +3406,7 @@ body.nav-open { overflow: hidden; }
   </div>
 </section>
 
-<!-- Settle Section · 入驻申请 -->
+<!-- 入驻申请 -->
 <section class="section settle-section" id="settle">
   <div class="section-label">SETTLE IN</div>
   <h2 class="section-title">入驻<span class="accent">· 共筑社区</span></h2>
@@ -3452,7 +3452,7 @@ body.nav-open { overflow: hidden; }
   </div>
 </div>
 
-<!-- Docs Section · SSO 接入说明 -->
+<!-- SSO 接入说明 -->
 <section class="section docs-section" id="docs">
   <div class="section-label">DEVELOPER</div>
   <h2 class="section-title">接入<span class="accent">· SSO 使用说明</span></h2>
@@ -3555,7 +3555,6 @@ async function getUserInfo(accessToken) {
   </div>
 </section>
 
-<!-- Footer -->
 <footer class="footer" id="contact">
   <div class="footer-content">
     <div class="footer-about">
@@ -3581,7 +3580,6 @@ async function getUserInfo(accessToken) {
   </div>
 </footer>
 
-<!-- SSO Log Modal -->
 <div class="modal-overlay" id="ssoModal">
   <div class="modal">
     <button class="modal-close" onclick="closeSsoModal()">X</button>
@@ -3599,7 +3597,6 @@ async function getUserInfo(accessToken) {
   </div>
 </div>
 
-<!-- Toast -->
 <div class="toast" id="toast"></div>
 
 <script>
