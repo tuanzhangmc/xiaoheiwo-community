@@ -33,6 +33,9 @@ htdocs/
 ├── LICENSE                     # Project license (GNU AGPLv3)
 ├── index.html                  # SSO login page
 ├── pass-server.js              # SSO backend service
+├── db.js                       # Storage layer (MySQL primary + JSON dual-write, auto-fallback to files)
+├── schema.sql                  # MySQL schema script (16 data tables)
+├── migrate-to-mysql.js         # JSON → MySQL data migration script
 └── xiaoheiwo/                  # Xiaoheiwo main code (all modules above)
 ```
 
@@ -41,6 +44,7 @@ htdocs/
 - Static parts: serve with any web server (Apache / Nginx)
 - Chat room: requires Node.js (`cd xiaoheiwo/chat && npm install && npm start`), see [xiaoheiwo/chat/README.md](xiaoheiwo/chat/README.md)
 - SSO: provided by `pass-server.js`
+- Data storage: requires MySQL / MariaDB. Data is stored in MySQL as the primary store with JSON files kept in sync (dual-write, auto-fallback to pure files when DB is unreachable). The storage layer is [db.js](db.js); connection settings can be overridden with a `db.config.json` in the repo root or the env vars `DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME` (defaults: `127.0.0.1:3306`, database `xiaoheiwo`). On first run execute [schema.sql](schema.sql) to create the database and tables; existing JSON data can be imported with [migrate-to-mysql.js](migrate-to-mysql.js)
 
 ## License
 

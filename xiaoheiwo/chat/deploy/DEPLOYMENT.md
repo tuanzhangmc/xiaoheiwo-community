@@ -102,6 +102,44 @@ sudo DOMAIN=fan.yourdomain.com ADMIN_EMAIL=you@yourdomain.com \
 
 如果一切正常，部署完成 🎉
 
+### 第 4 步：安装 MySQL / MariaDB 并迁移数据
+
+后端存储已迁移为 **MySQL / MariaDB 为主 + JSON 文件同步备份（双写）**，必须安装数据库：
+
+```bash
+# 安装 MariaDB（也可用 MySQL，用法一致）
+sudo apt install -y mariadb-server
+sudo systemctl enable --now mariadb
+
+# 创建数据库与专用账号（密码请替换为强密码）
+sudo mariadb <<'EOF'
+CREATE DATABASE IF NOT EXISTS xiaoheiwo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'xiaoheiwo'@'localhost' IDENTIFIED BY '你的强密码';
+GRANT ALL PRIVILEGES ON xiaoheiwo.* TO 'xiaoheiwo'@'localhost';
+FLUSH PRIVILEGES;
+EOF
+
+# 建表（16 张数据表，均为 JSON 存储）
+cd /var/www/xiaoheiwo/htdocs
+sudo mariadb xiaoheiwo < schema.sql
+```
+
+后端连接配置：把根目录 `db.config.json` 按实际账号填写（也可用环境变量 `DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME` 覆盖，默认 `127.0.0.1:3306` 库 `xiaoheiwo`）：
+
+```json
+{ "host": "127.0.0.1", "port": 3306, "user": "xiaoheiwo", "password": "你的强密码", "database": "xiaoheiwo" }
+```
+
+服务器上已有旧 JSON 数据（`chat/data/`、`fan/data/`、`yaoling-data/` 等）时，装好依赖后一键迁移：
+
+```bash
+cd /var/www/xiaoheiwo/htdocs
+npm install
+node migrate-to-mysql.js
+```
+
+> 💡 `db.js` 存储层**先读 MySQL 缓存**，JSON 文件作为同步备份；MySQL 连不上时自动降级为纯文件读写，站点仍可用。
+
 ---
 
 ## 🛠 三、日常运维命令
@@ -130,7 +168,10 @@ sudo DOMAIN=fan.yourdomain.com ADMIN_EMAIL=you@yourdomain.com \
 |------------|------|
 | `/var/www/xiaoheiwo/htdocs/` | 整站根目录，对应 Windows 上的 `C:\Apache24\htdocs` |
 | `/var/www/xiaoheiwo/htdocs/xiaoheiwo/chat/websocket-server.js` | Node 后端入口（WS 8080 + HTTP 8081） |
-| `/var/www/xiaoheiwo/htdocs/xiaoheiwo/fan/data/` | 同人创作 JSON 数据（作品、评论、点赞） |
+| `/var/www/xiaoheiwo/htdocs/db.js` | 数据存储层（MySQL 为主 + JSON 双写，连接失败自动降级） |
+| `/var/www/xiaoheiwo/htdocs/schema.sql` | MySQL 建表脚本（16 张表） |
+| `/var/www/xiaoheiwo/htdocs/db.config.json` | 数据库连接配置（可选，未配置走默认值） |
+| `/var/www/xiaoheiwo/htdocs/xiaoheiwo/fan/data/` | 同人创作 JSON 备份（作品、评论、点赞） |
 | `/var/www/xiaoheiwo/htdocs/xiaoheiwo/fan/uploads/` | 作品封面 & 内容图片 |
 | `/etc/apache2/sites-available/xiaoheiwo.conf` | Apache HTTP 虚拟主机 + 反代 |
 | `/etc/apache2/sites-available/xiaoheiwo-ssl.conf` | Apache HTTPS 虚拟主机（可选） |

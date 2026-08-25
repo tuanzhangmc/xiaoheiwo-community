@@ -90,7 +90,7 @@ chat/
 ├── assets/              # 静态资源
 │   ├── emoji/           # 表情包（fd/、hl/）
 │   ├── icons/ images/ sounds/ vendors/
-├── data/                # 运行数据（users.json、forum.json、rooms.json 等）
+├── data/                # 运行数据 JSON 备份（users.json、forum.json、rooms.json 等；主存 MySQL）
 ├── uploads/             # 上传文件（头像 avatars/）
 ├── plugins/             # 插件文件（.mlpack / .ctpark）与市场元数据
 ├── miniprograms/        # 小程序
@@ -210,7 +210,7 @@ chatroom/
 - 后端：Node.js，`ws` 模块（WebSocket）+ 原生 `http` 模块（REST API），仅聊天室需要
 - 前端：原生 HTML/CSS/JS，无构建步骤，静态文件可直接托管
 - 桌宠：Live2D（Cubism）+ PixiJS + MediaPipe 表情追踪
-- 数据存储：JSON 文件（聊天室在 `chat/data/`，同人创作在 `fan/data/`）
+- 数据存储：MySQL / MariaDB 为主 + JSON 文件同步备份（双写兼容），由站点根目录 `db.js` 存储层统一读写；`chat/data/` 与 `fan/data/` 仍保留 JSON 副本
 
 ## 运行
 
@@ -230,8 +230,10 @@ npm start        # 或 node websocket-server.js
 
 ## 数据说明
 
-- 聊天室运行数据在 `chat/data/`（users.json、forum.json、rooms.json 等），上传在 `chat/uploads/`
-- 同人创作数据在 `fan/data/`（works.json 等），上传在 `fan/uploads/`
+- 主存储为 MySQL / MariaDB（数据库 `xiaoheiwo`，表结构见站点根目录 `schema.sql`），`chat/data/` 与 `fan/data/` 的 JSON 文件为同步备份（双写），MySQL 不可用时自动降级为纯 JSON
+- 连接配置：站点根目录 `db.config.json`（可选）或环境变量 `DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME`，默认 `127.0.0.1:3306`、用户 `xiaoheiwo`
+- 已有 JSON 数据可用站点根目录 `migrate-to-mysql.js` 一键迁入 MySQL
+- 上传文件不入库：聊天室在 `chat/uploads/`，同人创作在 `fan/uploads/`
 - 同步 / 备份时切勿覆盖线上运行数据，否则会丢失用户数据
 
 ## 开源

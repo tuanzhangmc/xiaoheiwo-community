@@ -20,8 +20,8 @@
 
 - 后端：Node.js，`ws` 模块（WebSocket）+ 原生 `http` 模块（REST API）
 - 前端：原生 HTML/CSS/JS，无构建步骤
-- 数据存储：JSON 文件（`data/` 目录），上传文件在 `uploads/`
-- 依赖：`ws`、`jszip`、`mammoth`、`nodemailer`
+- 数据存储：MySQL / MariaDB 为主 + JSON 文件同步备份（双写），存储层为根目录 `db.js`，表结构见根目录 `schema.sql`；上传文件仍在 `uploads/`
+- 依赖：`ws`、`jszip`、`mammoth`、`nodemailer`、`mysql2`
 
 ## 目录结构
 
@@ -65,12 +65,13 @@ npm start        # 或 node websocket-server.js
 - 页面与 API：`https://xiaoheiwo.cn/...`
 - WebSocket：`wss://xiaoheiwo.cn/xiaoheiwo/chat/ws`
 
-详细步骤见 `docs/DEPLOYMENT.md` 与 `deploy/`。
+详细步骤见 `deploy/DEPLOYMENT.md` 与 `deploy/`。
 
 ## 数据
 
-- 运行数据在 `data/`：`users.json`（用户）、`forum.json`（论坛）、`rooms.json`（房间）、`user-credentials.json` 等
-- 上传文件在 `uploads/`
+- 主存储为 MySQL / MariaDB（库 `xiaoheiwo`，建表见根目录 `schema.sql`；连接配置见根目录 `db.config.json` 或环境变量 `DB_*`）。`db.js` 存储层在连接失败时自动降级为纯文件
+- `data/` 下 JSON 为同步备份：`users.json`（用户）、`forum.json`（论坛）、`rooms.json`（房间）、`user-credentials.json` 等；聊天历史在 `old_data/messages_*.json`
+- 上传文件在 `uploads/`（不入库）
 - **同步/备份时切勿覆盖线上运行数据**，否则会丢失用户数据
 
 ## 插件系统
