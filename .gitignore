@@ -25,6 +25,11 @@ node_modules/
 # WebView2 缓存
 **/.pet-cache/
 
+# 桌面客户端构建产物（体积大，不提交）
+**/desktop/bin/
+**/desktop/obj/
+downloads/
+
 # 哔哩哔哩 toy 发行版
 biliblitoy/
 

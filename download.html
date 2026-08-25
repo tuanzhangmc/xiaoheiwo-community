@@ -278,10 +278,10 @@ body::after {
   <div class="cards">
     <div class="card">
       <div class="icon"><img src="xiaoheiwo/chat/assets/icons/yjtp.png" alt="聊天室图标"></div>
-      <div class="tag">CHAT ROOM PWA</div>
-      <h2>小黑窝聊天室</h2>
-      <p class="desc">罗小黑主题实时聊天室，含论坛、插件市场与同人互动。离线可用、独立窗口，装一个随时畅聊。</p>
-      <a class="btn btn-primary" id="chatBtn" href="xiaoheiwo/chat/?install=1">下载聊天室</a>
+      <div class="tag">DESKTOP · EXE</div>
+      <h2>小黑窝聊天室 · 桌面版</h2>
+      <p class="desc">Windows 桌面客户端，单文件双击即用，独立窗口实时畅聊。含论坛、插件市场与同人互动。</p>
+      <a class="btn btn-primary" id="chatBtn" href="downloads/小黑窝聊天室.exe" download>下载聊天室</a>
     </div>
 
     <div class="card">
@@ -296,10 +296,9 @@ body::after {
   <div class="note">
     <h3>如何安装</h3>
     <ol>
-      <li>点击上方「<code>下载</code>」按钮，进入对应页面；</li>
-      <li>页面右下角会出现「<code>安装应用</code>」按钮，点击并按浏览器提示确认即可；</li>
-      <li>若未出现安装按钮：电脑端 Chrome / Edge 点击地址栏右侧的「<code>安装</code>」图标；手机端在浏览器菜单中选择「<code>添加到主屏幕</code>」；</li>
-      <li>安装后应用出现在桌面 / 主屏幕，可离线启动。</li>
+      <li>「<code>下载聊天室</code>」为桌面客户端（Windows 10/11），下载后双击运行即可，首次启动需联网；</li>
+      <li>「<code>下载整站</code>」为 PWA 应用：点击后按浏览器提示确认安装，也可用地址栏「<code>安装</code>」图标或手机菜单「<code>添加到主屏幕</code>」；</li>
+      <li>整站安装后可从桌面 / 主屏幕直接打开，核心页面支持离线启动。</li>
     </ol>
   </div>
 
@@ -329,9 +328,9 @@ body::after {
     }
     showToast('进入首页后会自动弹出安装，也可点右下角「安装整站应用」');
   });
-  // 聊天室：跳转聊天室页，由该页脚本自动弹出安装确认
-  document.getElementById('chatBtn').addEventListener('click', function (e) {
-    if (!promptCaptured) showToast('即将进入聊天室，页面会自动弹出安装确认');
+  // 聊天室：桌面版 exe 直接下载，无需额外处理
+  document.getElementById('chatBtn').addEventListener('click', function () {
+    if (promptCaptured) showToast('聊天室为桌面客户端，将直接下载 exe 文件');
   });
 })();
 </script>
