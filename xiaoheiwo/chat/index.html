@@ -13,6 +13,8 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; connect-src 'self' wss: https:; frame-src 'self' https://player.bilibili.com; media-src 'self' data: https:;">
     <link rel="icon" href="assets/icons/favicon.ico" type="image/x-icon">
     <link rel="shortcut icon" href="assets/icons/favicon.ico" type="image/x-icon">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     
     <link rel="stylesheet" href="/assets/font-awesome/css/all.min.css">
     
@@ -2054,5 +2056,35 @@
     </div>
     <img id="imagePreviewImg" class="image-preview-img" src="" alt="预览">
 </div>
+<script>
+// 聊天室 PWA 安装入口（支持 beforeinstallprompt 的浏览器显示安装按钮）
+(function () {
+  var installPrompt = null;
+  var btn = document.createElement('button');
+  btn.id = 'pwaChatInstallBtn';
+  btn.textContent = '安装聊天室应用';
+  btn.style.cssText = 'position:fixed;right:18px;bottom:70px;z-index:9999;padding:9px 20px;border:1px solid #4CAF50;background:#2e7d32;color:#fff;font-family:inherit;letter-spacing:0.12em;font-size:0.83rem;border-radius:6px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.2);display:none;';
+  btn.onclick = function () {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    installPrompt.userChoice.then(function () { installPrompt = null; btn.style.display = 'none'; });
+  };
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    installPrompt = e;
+    btn.style.display = 'block';
+  });
+  window.addEventListener('appinstalled', function () {
+    installPrompt = null;
+    btn.style.display = 'none';
+  });
+  document.body.appendChild(btn);
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function (err) { console.warn('[PWA] 聊天室 SW 注册失败', err); });
+    });
+  }
+})();
+</script>
 </body>
 </html>

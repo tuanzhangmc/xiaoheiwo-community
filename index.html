@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>妖灵社区 · 通行证</title>
 <link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#9c2a2a">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="xiaoheiwo/styles.css?v=20260820a">
 <style>
 :root {
@@ -2847,6 +2850,7 @@ body.nav-open { overflow: hidden; }
     <li><a href="#apply">申请</a></li>
     <li><a href="#settle">入驻</a></li>
     <li><a href="#docs">接入</a></li>
+    <li><a href="download.html">下载</a></li>
     <li><a href="#contact">联系</a></li>
   </ul>
   <div class="nav-user">
@@ -7518,6 +7522,36 @@ import * as THREE from 'three';
     if (isTabVisible && isViewVisible) startAnimate();
     else stopAnimate();
   });
+})();
+</script>
+<script>
+// 整站 PWA 安装入口（支持 beforeinstallprompt 的浏览器显示安装按钮）
+(function () {
+  var installPrompt = null;
+  var btn = document.createElement('button');
+  btn.id = 'pwaInstallBtn';
+  btn.textContent = '安装整站应用';
+  btn.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:9999;padding:10px 22px;border:1px solid var(--yl-border-gold);background:var(--yl-vermilion);color:#faf6ed;font-family:inherit;letter-spacing:0.18em;font-size:0.85rem;border-radius:3px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.2);display:none;';
+  btn.onclick = function () {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    installPrompt.userChoice.then(function () { installPrompt = null; btn.style.display = 'none'; });
+  };
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    installPrompt = e;
+    btn.style.display = 'block';
+  });
+  window.addEventListener('appinstalled', function () {
+    installPrompt = null;
+    btn.style.display = 'none';
+  });
+  document.body.appendChild(btn);
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function (err) { console.warn('[PWA] SW 注册失败', err); });
+    });
+  }
 })();
 </script>
 </body>
