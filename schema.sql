@@ -1,0 +1,101 @@
+-- 小黑窝 · 妖灵社区 数据库结构
+-- 兼容 MariaDB 10.6+ / MySQL 5.7+（utf8mb4）
+
+CREATE DATABASE IF NOT EXISTS xiaoheiwo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE xiaoheiwo;
+
+-- 聊天室用户（每用户一行，data 为完整用户对象）
+CREATE TABLE IF NOT EXISTS chat_users (
+  id VARCHAR(64) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 聊天室房间
+CREATE TABLE IF NOT EXISTS chat_rooms (
+  id VARCHAR(64) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 论坛：板块与计数器（k = boards / counters）
+CREATE TABLE IF NOT EXISTS forum_meta (
+  k VARCHAR(64) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 论坛主题（含回复，data 为完整帖子对象）
+CREATE TABLE IF NOT EXISTS forum_threads (
+  id VARCHAR(64) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 论坛笔记（Timeline）
+CREATE TABLE IF NOT EXISTS forum_notes (
+  id VARCHAR(128) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 聊天历史（每个房间一行，data 为消息数组）
+CREATE TABLE IF NOT EXISTS room_history (
+  room_id VARCHAR(64) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 同人作品
+CREATE TABLE IF NOT EXISTS fan_works (
+  id VARCHAR(64) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 同人评论（k = 作品 ID，data 为评论数组）
+CREATE TABLE IF NOT EXISTS fan_comments (
+  k VARCHAR(128) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 同人互动（k = likes / favorites）
+CREATE TABLE IF NOT EXISTS fan_interactions (
+  k VARCHAR(32) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 同人标签
+CREATE TABLE IF NOT EXISTS fan_tags (
+  k VARCHAR(64) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 同人关注关系
+CREATE TABLE IF NOT EXISTS fan_relations (
+  k VARCHAR(64) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 同人用户
+CREATE TABLE IF NOT EXISTS fan_users (
+  id VARCHAR(64) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 插件市场元数据（k = data）
+CREATE TABLE IF NOT EXISTS plugin_market (
+  k VARCHAR(64) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 通行证用户（id = 用户名）
+CREATE TABLE IF NOT EXISTS sso_users (
+  id VARCHAR(64) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 通行证令牌（token 为主键）
+CREATE TABLE IF NOT EXISTS sso_tokens (
+  token VARCHAR(255) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 通行证入驻站点
+CREATE TABLE IF NOT EXISTS sso_sites (
+  id VARCHAR(64) PRIMARY KEY,
+  data LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

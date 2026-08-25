@@ -58,12 +58,15 @@ function hashPassword(password, salt) {
 }
 
 function readJSON(file, defaultValue) {
+  const fromDb = db.read(file);
+  if (fromDb !== undefined) return fromDb;
   try {
     if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf-8'));
   } catch (e) { console.error('[Pass] readJSON error:', e.message); }
   return defaultValue;
 }
 function writeJSON(file, data) {
+  db.write(file, data);
   try { fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf-8'); return true; }
   catch (e) { console.error('[Pass] writeJSON error:', e.message); return false; }
 }

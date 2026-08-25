@@ -18,6 +18,10 @@ try {
 // 客户端 SDK HTTP API 模块（为 Windows / Android 客户端提供 RESTful API）
 const clientApi = require('./client-api');
 
+// 数据库存储层（MySQL 为主 + JSON 双写，连接失败自动降级为纯文件）
+const db = require('../../db.js');
+db.init();
+
 const httpServer = http.createServer(handleHttpRequest);
 httpServer.listen(8081, '0.0.0.0', () => {
     console.log('  HTTP 服务地址: http://localhost:8081');
@@ -97,6 +101,8 @@ const PLUGIN_CATEGORIES = ['tools', 'fun', 'chat', 'theme', 'media', 'other'];
 
 // 读取插件市场元数据（分类/上传者/下载数等）
 function readPluginMarketMeta() {
+    const fromDb = db.read(PLUGIN_MARKET_META_FILE);
+    if (fromDb !== undefined) return fromDb;
     try {
         if (fs.existsSync(PLUGIN_MARKET_META_FILE)) {
             return JSON.parse(fs.readFileSync(PLUGIN_MARKET_META_FILE, 'utf-8'));
@@ -108,6 +114,7 @@ function readPluginMarketMeta() {
 }
 
 function writePluginMarketMeta(meta) {
+    db.write(PLUGIN_MARKET_META_FILE, meta);
     try {
         fs.writeFileSync(PLUGIN_MARKET_META_FILE, JSON.stringify(meta, null, 2), 'utf-8');
         return true;
@@ -570,6 +577,8 @@ function getHistoryFilePath(roomId) {
 // 读取房间历史（以磁盘文件为准，不常驻内存）
 function getRoomHistory(roomId) {
     try {
+        const fromDb = db.read(getHistoryFilePath(roomId));
+        if (fromDb !== undefined) return fromDb;
         const filePath = getHistoryFilePath(roomId);
         if (fs.existsSync(filePath)) {
             const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -584,6 +593,7 @@ function getRoomHistory(roomId) {
 // 保存房间历史到磁盘
 function saveRoomHistory(roomId, history) {
     try {
+        db.write(getHistoryFilePath(roomId), history);
         fs.writeFileSync(getHistoryFilePath(roomId), JSON.stringify(history));
     } catch (err) {
         console.error(`[历史] 保存房间 ${roomId} 历史失败:`, err.message);
@@ -604,6 +614,7 @@ function pushRoomHistory(roomId, message) {
 // 删除房间历史文件
 function deleteRoomHistory(roomId) {
     try {
+        db.remove(getHistoryFilePath(roomId));
         const filePath = getHistoryFilePath(roomId);
         if (fs.existsSync(filePath)) {
             fs.unlinkSync(filePath);
@@ -627,9 +638,12 @@ let messageCount = 0;
 
 function loadUsersData() {
     try {
-        if (fs.existsSync(usersDataFile)) {
-            const data = fs.readFileSync(usersDataFile, 'utf8');
-            const savedUsers = JSON.parse(data);
+        // 优先从 MySQL 缓存读取，无则读 JSON 文件
+        let savedUsers = db.read(usersDataFile);
+        if (savedUsers === undefined && fs.existsSync(usersDataFile)) {
+            savedUsers = JSON.parse(fs.readFileSync(usersDataFile, 'utf8'));
+        }
+        if (savedUsers) {
             savedUsers.forEach(user => {
                 users.set(user.username, user);
                 // 安全:重建索引,避免重启后关注关系/活动记录缺失
@@ -649,6 +663,7 @@ function loadUsersData() {
 function saveUsersData() {
     try {
         const usersArray = Array.from(users.values());
+        db.write(usersDataFile, usersArray);
         fs.writeFileSync(usersDataFile, JSON.stringify(usersArray, null, 2));
         console.log(`[${new Date().toLocaleString()}] 用户数据已保存`);
     } catch (err) {
@@ -658,9 +673,12 @@ function saveUsersData() {
 
 function loadRoomsData() {
     try {
-        if (fs.existsSync(roomsDataFile)) {
-            const data = fs.readFileSync(roomsDataFile, 'utf8');
-            const savedRooms = JSON.parse(data);
+        // 优先从 MySQL 缓存读取，无则读 JSON 文件
+        let savedRooms = db.read(roomsDataFile);
+        if (savedRooms === undefined && fs.existsSync(roomsDataFile)) {
+            savedRooms = JSON.parse(fs.readFileSync(roomsDataFile, 'utf8'));
+        }
+        if (savedRooms) {
             savedRooms.forEach(room => {
                 room.users = new Set();
                 rooms.set(room.id, room);
@@ -694,6 +712,7 @@ function saveRoomsData() {
             });
         });
         fs.writeFileSync(roomsDataFile, JSON.stringify(roomsArray, null, 2));
+        db.write(roomsDataFile, roomsArray);
     } catch (err) {
         console.error('保存房间数据失败:', err);
     }
@@ -701,41 +720,42 @@ function saveRoomsData() {
 
 function loadForumData() {
     try {
-        if (fs.existsSync(forumDataFile)) {
+        let saved = db.read(forumDataFile);
+        if (saved === undefined && fs.existsSync(forumDataFile)) {
             const data = fs.readFileSync(forumDataFile, 'utf8');
-            const saved = JSON.parse(data);
-            if (Array.isArray(saved.boards) && saved.boards.length > 0) {
-                forumBoards = saved.boards;
-            }
-            if (Array.isArray(saved.threads)) {
-                forumThreads = saved.threads;
-            }
-            if (typeof saved.threadIdCounter === 'number' && saved.threadIdCounter >= forumThreadIdCounter) {
-                forumThreadIdCounter = saved.threadIdCounter;
-            }
-            if (typeof saved.postIdCounter === 'number' && saved.postIdCounter >= forumPostIdCounter) {
-                forumPostIdCounter = saved.postIdCounter;
-            }
-            
-            if (Array.isArray(saved.notes)) {
-                forumNotes = saved.notes;
-            }
-            if (typeof saved.noteIdCounter === 'number' && saved.noteIdCounter >= forumNoteIdCounter) {
-                forumNoteIdCounter = saved.noteIdCounter;
-            }
-            // 为笔记补齐 reactions 字段
-            forumNotes.forEach(n => {
-                if (!n.reactions) n.reactions = {};
-                if (!n.reactionUsers) n.reactionUsers = {};
-            });
-            forumThreads.forEach(t => {
-                t.likedBy = new Set(t.likedBy || []);
-                if (Array.isArray(t.posts)) {
-                    t.posts.forEach(p => { p.likedBy = new Set(p.likedBy || []); });
-                }
-            });
-            console.log(`[${new Date().toLocaleString()}] 已加载论坛数据: ${forumThreads.length} 个帖子`);
+            saved = JSON.parse(data);
         }
+        if (Array.isArray(saved.boards) && saved.boards.length > 0) {
+            forumBoards = saved.boards;
+        }
+        if (Array.isArray(saved.threads)) {
+            forumThreads = saved.threads;
+        }
+        if (typeof saved.threadIdCounter === 'number' && saved.threadIdCounter >= forumThreadIdCounter) {
+            forumThreadIdCounter = saved.threadIdCounter;
+        }
+        if (typeof saved.postIdCounter === 'number' && saved.postIdCounter >= forumPostIdCounter) {
+            forumPostIdCounter = saved.postIdCounter;
+        }
+
+        if (Array.isArray(saved.notes)) {
+            forumNotes = saved.notes;
+        }
+        if (typeof saved.noteIdCounter === 'number' && saved.noteIdCounter >= forumNoteIdCounter) {
+            forumNoteIdCounter = saved.noteIdCounter;
+        }
+        // 为笔记补齐 reactions 字段
+        forumNotes.forEach(n => {
+            if (!n.reactions) n.reactions = {};
+            if (!n.reactionUsers) n.reactionUsers = {};
+        });
+        forumThreads.forEach(t => {
+            t.likedBy = new Set(t.likedBy || []);
+            if (Array.isArray(t.posts)) {
+                t.posts.forEach(p => { p.likedBy = new Set(p.likedBy || []); });
+            }
+        });
+        console.log(`[${new Date().toLocaleString()}] 已加载论坛数据: ${forumThreads.length} 个帖子`);
     } catch (err) {
         console.error('加载论坛数据失败:', err);
     }
@@ -789,6 +809,7 @@ function saveForumData() {
             noteIdCounter: forumNoteIdCounter
         };
         fs.writeFileSync(forumDataFile, JSON.stringify(serializable, null, 2));
+        db.write(forumDataFile, serializable);
     } catch (err) {
         console.error('保存论坛数据失败:', err);
     }
@@ -1025,6 +1046,8 @@ function handleHttpRequest(req, res) {
 
 // 同人创作 API
 function readJSONFile(filePath, defaultValue) {
+    const fromDb = db.read(filePath);
+    if (fromDb !== undefined) return fromDb;
     try {
         if (fs.existsSync(filePath)) {
             return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
@@ -1036,6 +1059,7 @@ function readJSONFile(filePath, defaultValue) {
 }
 
 function writeJSONFile(filePath, data) {
+    db.write(filePath, data);
     try {
         fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
         return true;
@@ -1084,7 +1108,7 @@ function updateWorkCountsFromInteractions() {
         let changed = false;
         works.forEach(w => {
             const likeCount = interactions.likes && interactions.likes[w.id] ? Object.keys(interactions.likes[w.id]).length : 0;
-            const favCount = 0;
+            let favCount = 0;
             if (interactions.favorites) {
                 for (const uid in interactions.favorites) {
                     if (interactions.favorites[uid] && interactions.favorites[uid][w.id]) favCount++;
