@@ -4,6 +4,7 @@
 
 using System;
 using System.Drawing;
+using System.IO;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -12,9 +13,33 @@ namespace XiaoheiwoChatDesktop
 {
     internal static class Program
     {
+        // 数据工作目录（用户数据、缓存、WebView2 存储均保存在此）
+        // 优先 %APPDATA%\小黑窝聊天室，不可写时降级到 %LOCALAPPDATA%\小黑窝聊天室
+        public static string DataDir;
+        public static string WebView2DataDir;
+
+        public static void EnsureDataDir()
+        {
+            if (DataDir != null) return;
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "小黑窝聊天室");
+            try
+            {
+                Directory.CreateDirectory(dir);
+            }
+            catch
+            {
+                dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "小黑窝聊天室");
+                Directory.CreateDirectory(dir);
+            }
+            DataDir = dir;
+            WebView2DataDir = Path.Combine(DataDir, "WebView2");
+            Directory.CreateDirectory(WebView2DataDir);
+        }
+
         [STAThread]
         private static void Main(string[] args)
         {
+            EnsureDataDir();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm(args));
@@ -77,7 +102,9 @@ namespace XiaoheiwoChatDesktop
             {
                 try
                 {
-                    await _web.EnsureCoreWebView2Async();
+                    // 数据目录已在 Main 中解析创建，指定给 WebView2 环境，聊天室本地数据持久保存
+                    var env = await CoreWebView2Environment.CreateAsync(null, Program.WebView2DataDir);
+                    await _web.EnsureCoreWebView2Async(env);
                     _web.CoreWebView2.Settings.IsStatusBarEnabled = false;
                     _web.CoreWebView2.NewWindowRequested += OnNewWindow;
                     _web.NavigationCompleted += OnNavigated;
