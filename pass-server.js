@@ -6,6 +6,9 @@ const path = require('path');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 
+const db = require('./db.js');
+db.init();
+
 const HTDOCS_ROOT = path.resolve(__dirname, '..');
 const PASS_DATA_DIR = path.join(HTDOCS_ROOT, 'yaoling-data');
 if (!fs.existsSync(PASS_DATA_DIR)) fs.mkdirSync(PASS_DATA_DIR, { recursive: true });
