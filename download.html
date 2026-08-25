@@ -281,7 +281,7 @@ body::after {
       <div class="tag">CHAT ROOM PWA</div>
       <h2>小黑窝聊天室</h2>
       <p class="desc">罗小黑主题实时聊天室，含论坛、插件市场与同人互动。离线可用、独立窗口，装一个随时畅聊。</p>
-      <a class="btn btn-primary" href="xiaoheiwo/chat/" target="_blank">下载聊天室</a>
+      <a class="btn btn-primary" id="chatBtn" href="xiaoheiwo/chat/?install=1">下载聊天室</a>
     </div>
 
     <div class="card">
@@ -289,7 +289,7 @@ body::after {
       <div class="tag">SITE PWA</div>
       <h2>妖灵社区整站</h2>
       <p class="desc">一证通行全部站点：通行证、聊天室、论坛、同人创作、小黑影城。核心页面离线缓存，入口即达。</p>
-      <a class="btn btn-primary" href="/" target="_blank">下载整站</a>
+      <a class="btn btn-primary" id="siteBtn" href="/?install=1">下载整站</a>
     </div>
   </div>
 
@@ -316,19 +316,22 @@ body::after {
     toastEl.classList.add('show');
     setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
   }
-  // 若浏览器已捕获安装事件，直接在当前页引导跳转安装
+  // 若浏览器已捕获安装事件，直接在当前页引导安装
   var promptCaptured = null;
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); promptCaptured = e; });
-  document.querySelectorAll('.card .btn').forEach(function (btn) {
-    btn.addEventListener('click', function (e) {
-      if (promptCaptured) {
-        e.preventDefault();
-        promptCaptured.prompt();
-        promptCaptured.userChoice.then(function () { promptCaptured = null; });
-        return;
-      }
-      showToast('进入页面后点击右下角「安装应用」即可');
-    });
+  // 整站：本页 manifest 即整站应用，已捕获则直接弹出安装确认
+  document.getElementById('siteBtn').addEventListener('click', function (e) {
+    if (promptCaptured) {
+      e.preventDefault();
+      promptCaptured.prompt();
+      promptCaptured.userChoice.then(function () { promptCaptured = null; });
+      return;
+    }
+    showToast('进入首页后会自动弹出安装，也可点右下角「安装整站应用」');
+  });
+  // 聊天室：跳转聊天室页，由该页脚本自动弹出安装确认
+  document.getElementById('chatBtn').addEventListener('click', function (e) {
+    if (!promptCaptured) showToast('即将进入聊天室，页面会自动弹出安装确认');
   });
 })();
 </script>

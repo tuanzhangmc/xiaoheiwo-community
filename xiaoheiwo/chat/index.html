@@ -2060,19 +2060,22 @@
 // 聊天室 PWA 安装入口（支持 beforeinstallprompt 的浏览器显示安装按钮）
 (function () {
   var installPrompt = null;
+  var autoInstall = /[?&]install=1/.test(location.search);
   var btn = document.createElement('button');
   btn.id = 'pwaChatInstallBtn';
   btn.textContent = '安装聊天室应用';
   btn.style.cssText = 'position:fixed;right:18px;bottom:70px;z-index:9999;padding:9px 20px;border:1px solid #4CAF50;background:#2e7d32;color:#fff;font-family:inherit;letter-spacing:0.12em;font-size:0.83rem;border-radius:6px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.2);display:none;';
-  btn.onclick = function () {
+  function doInstall() {
     if (!installPrompt) return;
     installPrompt.prompt();
     installPrompt.userChoice.then(function () { installPrompt = null; btn.style.display = 'none'; });
-  };
+  }
+  btn.onclick = doInstall;
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     installPrompt = e;
     btn.style.display = 'block';
+    if (autoInstall) doInstall();
   });
   window.addEventListener('appinstalled', function () {
     installPrompt = null;

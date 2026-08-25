@@ -1,5 +1,5 @@
 /* 小黑窝聊天室 PWA Service Worker */
-const CACHE_NAME = 'xiaoheiwo-chat-v1';
+const CACHE_NAME = 'xiaoheiwo-chat-v2';
 const PRECACHE = [
     '/',
     '/index.html',

@@ -2,7 +2,7 @@
     "name": "罗小黑聊天室",
     "short_name": "罗小黑聊天",
     "description": "基于 WebSocket 技术开发的罗小黑主题实时聊天应用",
-    "start_url": "/",
+    "start_url": "/xiaoheiwo/chat/",
     "display": "standalone",
     "background_color": "#F5F5F5",
     "theme_color": "#4CAF50",
@@ -44,14 +44,14 @@
             "name": "进入聊天室",
             "short_name": "聊天室",
             "description": "直接进入聊天室",
-            "url": "/",
+            "url": "/xiaoheiwo/chat/",
             "icons": [{ "src": "assets/icons/favicon-96x96.png", "sizes": "96x96" }]
         },
         {
             "name": "设置",
             "short_name": "设置",
             "description": "打开设置页面",
-            "url": "/#settings",
+            "url": "/xiaoheiwo/chat/#settings",
             "icons": [{ "src": "assets/icons/favicon-96x96.png", "sizes": "96x96" }]
         }
     ],
@@ -60,5 +60,5 @@
     "dir": "ltr",
     "prefer_related_applications": false,
     "related_applications": [],
-    "scope": "/"
+    "scope": "/xiaoheiwo/chat/"
 }

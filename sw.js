@@ -1,5 +1,5 @@
 /* 妖灵社区 · 整站 PWA Service Worker */
-const CACHE_NAME = 'xiaoheiwo-site-v1';
+const CACHE_NAME = 'xiaoheiwo-site-v2';
 const PRECACHE = [
     '/',
     '/index.html',
