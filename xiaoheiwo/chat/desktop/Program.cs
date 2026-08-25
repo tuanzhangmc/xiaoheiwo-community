@@ -27,6 +27,8 @@ namespace XiaoheiwoChatDesktop
         private readonly string[] _urls;
         private int _index;
         private bool _switched;
+        private bool _exiting;
+        private NotifyIcon _tray;
 
         public MainForm(string[] args)
         {
@@ -49,6 +51,28 @@ namespace XiaoheiwoChatDesktop
             _urls = new[] { primary, fallback };
             _index = 0;
 
+            // 系统托盘：点击关闭按钮时转入后台运行
+            _tray = new NotifyIcon
+            {
+                Icon = Icon ?? SystemIcons.Application,
+                Text = "小黑窝聊天室",
+                Visible = true
+            };
+            _tray.DoubleClick += (s, e) => ShowWindow();
+            var menu = new ContextMenuStrip();
+            menu.Items.Add("打开小黑窝聊天室", null, (s, e) => ShowWindow());
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("退出", null, (s, e) =>
+            {
+                _exiting = true;
+                _tray.Visible = false;
+                Application.Exit();
+            });
+            _tray.ContextMenuStrip = menu;
+
+            FormClosing += OnFormClosing;
+            Disposed += (s, e) => { _tray.Visible = false; _tray.Dispose(); };
+
             Load += async (sender, e) =>
             {
                 try
@@ -65,6 +89,23 @@ namespace XiaoheiwoChatDesktop
                         "小黑窝聊天室", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             };
+        }
+
+        // 重新显示主窗口
+        private void ShowWindow()
+        {
+            Show();
+            WindowState = FormWindowState.Normal;
+            Activate();
+        }
+
+        // 点击关闭按钮：转入后台运行，不退出
+        private void OnFormClosing(object sender, FormClosingEventArgs e)
+        {
+            if (_exiting) return;
+            e.Cancel = true;
+            Hide();
+            _tray.ShowBalloonTip(2000, "小黑窝聊天室", "聊天室仍在后台运行，点击托盘图标可重新打开。", ToolTipIcon.Info);
         }
 
         // 网页内新窗口请求改为当前窗口打开
