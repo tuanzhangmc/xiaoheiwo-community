@@ -249,7 +249,6 @@ const App = {
         }
     },
 
-    // 关闭覆盖面板
     _closeAllPanels() {
         const settingsPanel = document.getElementById('settingsPanel');
         if (settingsPanel) settingsPanel.classList.remove('open');
@@ -378,7 +377,6 @@ const App = {
 
         if (!window.ForumManager) return;
 
-        // 论坛未激活时先进入论坛模式
         if (!ForumManager.active) {
             ForumManager.enter(true);
         }
@@ -389,7 +387,6 @@ const App = {
             switch (view) {
                 case 'profile':
                     ForumManager.goProfile(id);
-                    // 同步个人主页标签页
                     if (params.tab && ForumManager.profileTab !== params.tab) {
                         ForumManager.switchProfileTab(params.tab);
                     }
@@ -411,7 +408,6 @@ const App = {
                     break;
                 default:
                     ForumManager.goHome();
-                    // 同步时间线标签
                     if (params.timeline && typeof ForumManager.switchToTimeline === 'function') {
                         ForumManager.switchToTimeline(params.timeline);
                     }

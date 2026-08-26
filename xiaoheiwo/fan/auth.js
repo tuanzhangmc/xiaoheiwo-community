@@ -456,7 +456,6 @@
             var avatar = document.createElement('img');
             avatar.src = user.avatar || getDefaultAvatar(user.id);
             avatar.alt = user.nickname;
-            // 头像缺失时回落默认头像
             avatar.onerror = function() {
                 if (this.getAttribute('data-fallback')) { this.style.display = 'none'; return; }
                 this.setAttribute('data-fallback', '1');

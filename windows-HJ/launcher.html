@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BIOS 系统选择</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="/assets/font-awesome-4/css/font-awesome.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background-color: #0D0221;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            position: relative;
+        }
+        
+        /* 网格背景 */
+        .grid-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: 50px 50px;
+            background-image: 
+                linear-gradient(to right, rgba(0, 245, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 245, 255, 0.1) 1px, transparent 1px);
+            z-index: 1;
+        }
+        
+        /* 扫描线效果 */
+        .scanline {
+            position: absolute;
+            width: 100%;
+            height: 100px;
+            background: linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0.1) 50%,
+                rgba(255, 255, 255, 0) 100%
+            );
+            opacity: 0.1;
+            z-index: 2;
+            animation: scan 4s linear infinite;
+        }
+        
+        /* 霓虹装饰线 */
+        .neon-border {
+            position: absolute;
+            z-index: 3;
+        }
+        
+        .neon-top {
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(to right, #9D4EDD, #00F5FF, #FF2E93);
+            box-shadow: 0 0 10px #00F5FF;
+        }
+        
+        .neon-bottom {
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(to right, #FF2E93, #00F5FF, #9D4EDD);
+            box-shadow: 0 0 10px #00F5FF;
+        }
+        
+        .neon-left {
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+            background: linear-gradient(to bottom, #9D4EDD, #00F5FF, #FF2E93);
+            box-shadow: 0 0 10px #00F5FF;
+        }
+        
+        .neon-right {
+            top: 0;
+            right: 0;
+            width: 3px;
+            height: 100%;
+            background: linear-gradient(to bottom, #FF2E93, #00F5FF, #9D4EDD);
+            box-shadow: 0 0 10px #00F5FF;
+        }
+        
+        /* 主容器 */
+        .container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+        }
+        
+        /* BIOS 标题 */
+        .bios-title {
+            font-size: 2.5rem;
+            color: #00F5FF;
+            text-shadow: 0 0 10px #00F5FF;
+            margin-bottom: 2rem;
+            letter-spacing: 5px;
+        }
+        
+        /* 系统选择菜单 */
+        .system-menu {
+            width: 500px;
+            border: 1px solid rgba(0, 245, 255, 0.3);
+            padding: 20px;
+            margin-bottom: 2rem;
+        }
+        
+        .system-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin: 10px 0;
+            background-color: rgba(0, 245, 255, 0.05);
+            border: 1px solid rgba(0, 245, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .system-item:hover {
+            background-color: rgba(0, 245, 255, 0.2);
+            border-color: #00F5FF;
+            box-shadow: 0 0 10px #00F5FF;
+        }
+        
+        .system-item.active {
+            background-color: rgba(0, 245, 255, 0.3);
+            border-color: #00F5FF;
+            box-shadow: 0 0 15px #00F5FF;
+        }
+        
+        .system-name {
+            font-size: 1.5rem;
+            color: #00F5FF;
+        }
+        
+        .system-version {
+            font-size: 1rem;
+            color: #FF2E93;
+        }
+        
+        /* 操作提示 */
+        .action-hint {
+            margin-top: 2rem;
+            font-size: 0.9rem;
+            color: rgba(0, 245, 255, 0.7);
+        }
+        
+        /* 动画定义 */
+        @keyframes scan {
+            0% { transform: translateY(-100px); }
+            100% { transform: translateY(100vh); }
+        }
+        
+        /* 星星效果 */
+        .stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite alternate;
+        }
+        
+        @keyframes twinkle {
+            0% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景网格 -->
+    <div class="grid-bg"></div>
+    
+    <!-- 扫描线 -->
+    <div class="scanline"></div>
+    
+    <!-- 霓虹边框 -->
+    <div class="neon-border neon-top"></div>
+    <div class="neon-border neon-bottom"></div>
+    <div class="neon-border neon-left"></div>
+    <div class="neon-border neon-right"></div>
+    
+    <!-- 星星背景 -->
+    <div class="stars" id="stars"></div>
+    
+    <!-- 主内容 -->
+    <div class="container">
+        <div class="bios-title">BIOS 系统选择</div>
+        
+        <div class="system-menu">
+            <div class="system-item active" data-target="Win10\windows\index.html">
+                <span class="system-name">Windows 10</span>
+                <span class="system-version">Start</span>
+            </div>
+            
+            <div class="system-item" data-target="win12\boot.html">
+                <span class="system-name">Windows 12</span>
+                <span class="system-version">Start</span>
+            </div>
+            
+            <div class="system-item" data-target="winPE.html">
+                <span class="system-name">Windows Phone</span>
+                <span class="system-version">Start</span>
+            </div>
+        </div>
+        
+        <div class="action-hint">
+            <i class="fa fa-arrow-up"></i> <i class="fa fa-arrow-down"></i> 选择系统 | <i class="fa fa-enter"></i> 确认启动
+        </div>
+    </div>
+    
+    <script>
+        // 创建星星背景
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starCount = 150;
+            
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                
+                // 随机大小位置
+                const size = Math.random() * 2;
+                const left = Math.random() * 100;
+                const top = Math.random() * 100;
+                
+                // 随机闪烁动画
+                const duration = Math.random() * 3 + 2;
+                const delay = Math.random() * 5;
+                
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.left = `${left}%`;
+                star.style.top = `${top}%`;
+                star.style.animation = `twinkle ${duration}s ease-in-out ${delay}s infinite alternate`;
+                star.style.opacity = Math.random() * 0.7 + 0.3;
+                
+                starsContainer.appendChild(star);
+            }
+        }
+        
+        // 系统选择逻辑
+        function setupSystemSelection() {
+            const items = document.querySelectorAll('.system-item');
+            let currentIndex = 0;
+            
+            // 初始选中
+            items[currentIndex].classList.add('active');
+            
+            // 键盘控制
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'ArrowUp') {
+                    items[currentIndex].classList.remove('active');
+                    currentIndex = (currentIndex - 1 + items.length) % items.length;
+                    items[currentIndex].classList.add('active');
+                } else if (e.key === 'ArrowDown') {
+                    items[currentIndex].classList.remove('active');
+                    currentIndex = (currentIndex + 1) % items.length;
+                    items[currentIndex].classList.add('active');
+                } else if (e.key === 'Enter') {
+                    const target = items[currentIndex].getAttribute('data-target');
+                    window.location.href = target;
+                }
+            });
+            
+            // 鼠标点击
+            items.forEach(item => {
+                item.addEventListener('click', function() {
+                    items.forEach(i => i.classList.remove('active'));
+                    this.classList.add('active');
+                    currentIndex = Array.from(items).indexOf(this);
+                    
+                    // 模拟回车键
+                    setTimeout(() => {
+                        const target = this.getAttribute('data-target');
+                        window.location.href = target;
+                    }, 300);
+                });
+            });
+        }
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            createStars();
+            setupSystemSelection();
+        });
+    </script>
+</body>
+</html>

@@ -830,7 +830,6 @@ const SettingsManager = {
         const player = document.getElementById('musicPlayer');
         if (!player) return;
 
-        // 恢复上次的贴边隐藏状态
         if (localStorage.getItem('musicPlayerHidden') === '1') {
             player.classList.add('side-hidden');
         }
@@ -845,7 +844,6 @@ const SettingsManager = {
             if (e.target.closest('.control-btn')) return;
             if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-            // 已贴边隐藏时，单击恢复
             if (player.classList.contains('side-hidden')) {
                 player.classList.remove('side-hidden');
                 localStorage.setItem('musicPlayerHidden', '0');
@@ -855,7 +853,6 @@ const SettingsManager = {
                 return;
             }
 
-            // 双击触发贴边隐藏
             const now = Date.now();
             const dx = e.clientX - lastTapX;
             const dy = e.clientY - lastTapY;

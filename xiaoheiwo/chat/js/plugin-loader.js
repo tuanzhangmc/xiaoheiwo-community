@@ -2546,10 +2546,8 @@ class PluginManager {
         const backBtn = document.getElementById('miniprogramNavBack');
         if (backBtn) backBtn.classList.add('hidden');
 
-        // 渲染tabBar
         this.renderMiniprogramTabbar(pluginData);
 
-        // 渲染首页
         this.renderMiniprogramHome(pluginData);
 
         container.classList.add('show');
@@ -2697,7 +2695,6 @@ class PluginManager {
                             try { content(pageEl); } catch (e) { console.error('小程序内容渲染失败:', e); }
                         }
                     }
-                    // 绑定关闭回调
                     if (cfg.onClose) {
                         pageEl._miniprogramOnClose = cfg.onClose;
                     }
@@ -2778,13 +2775,11 @@ class PluginManager {
             item.classList.toggle('active', i === tabIdx);
         });
 
-        // 更新页面显示
         const pages = document.querySelectorAll('#miniprogramPageContainer .miniprogram-page');
         pages.forEach((page, i) => {
             page.classList.toggle('active', i === tabIdx);
         });
 
-        // 更新标题
         const tab = state.tabBarConfig.list[tabIdx];
         if (tab && tab.text) {
             this.setMiniprogramNavTitle(tab.text);
@@ -2902,7 +2897,6 @@ class PluginManager {
         return found || PluginManager.PLUGIN_MARKET_CATS[PluginManager.PLUGIN_MARKET_CATS.length - 1];
     }
 
-    // 打开插件市场
     openPluginMarket() {
         const panel = document.getElementById('pluginMarketPanel');
         if (!panel) return;
@@ -2919,7 +2913,6 @@ class PluginManager {
         if (panel) panel.classList.remove('open');
     }
 
-    // 渲染分类栏
     renderMarketCats() {
         const wrap = document.getElementById('pluginMarketCats');
         if (!wrap) return;
@@ -2999,7 +2992,6 @@ class PluginManager {
         }));
     }
 
-    // 渲染市场列表
     async renderMarketList(filter = '', category = 'all') {
         const list = document.getElementById('pluginMarketList');
         if (!list) return;
@@ -3127,7 +3119,6 @@ class PluginManager {
         });
     }
 
-    // 下载市场插件到本地
     async downloadMarketPlugin(filename) {
         if (!filename) return;
         try {
@@ -3175,7 +3166,6 @@ class PluginManager {
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    // 打开上传弹窗
     openMarketUpload() {
         const modal = document.getElementById('pluginMarketUploadModal');
         if (!modal) return;
@@ -3217,7 +3207,6 @@ class PluginManager {
         if (modal) modal.classList.remove('open');
     }
 
-    // 打开 AI 开发手册教程弹窗
     openAiDocTutorial() {
         const modal = document.getElementById('pluginMarketAiDocModal');
         if (!modal) return;
@@ -3259,7 +3248,6 @@ class PluginManager {
         document.body.removeChild(ta);
     }
 
-    // 渲染上传弹窗内的分类选择
     renderMarketCatSelect() {
         const wrap = document.getElementById('pluginMarketCatSelect');
         if (!wrap) return;
@@ -3277,7 +3265,6 @@ class PluginManager {
         });
     }
 
-    // 提交上传插件到市场
     async submitMarketUpload() {
         const fileInput = document.getElementById('pluginMarketFileInput');
         const file = fileInput && fileInput.files[0];
@@ -4269,7 +4256,6 @@ class PluginManager {
         });
         resultsEl.innerHTML = html;
 
-        // 绑定事件
         resultsEl.querySelectorAll('.command-palette-item').forEach(li => {
             li.addEventListener('click', () => {
                 const idx = parseInt(li.dataset.index, 10);

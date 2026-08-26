@@ -39,8 +39,12 @@
 }
 @media (max-width: 767px) {
     :root {
-        /* 手机端导航栏高度（含刘海屏安全区） */
-        --mobile-navbar-h: calc(52px + env(safe-area-inset-top, 0px));
+        --mobile-navbar-h: 52px;
+    }
+    @supports (padding-top: env(safe-area-inset-top, 0px)) {
+        :root {
+            --mobile-navbar-h: calc(52px + env(safe-area-inset-top, 0px));
+        }
     }
     
     .navbar {
@@ -239,6 +243,7 @@
     }
     
     .emoji-panel .emoji-content {
+        max-height: 30vh;
         max-height: 30dvh;
     }
     
@@ -436,6 +441,7 @@
     .plugin-market-content {
         width: 100vw;
         max-width: none;
+        height: 100vh;
         height: 100dvh;
         max-height: none;
         border-radius: 0;
@@ -479,7 +485,9 @@
     .plugin-market-ai-doc-dialog {
         width: 100vw;
         max-width: none;
+        height: 84vh;
         height: 84dvh;
+        max-height: 84vh;
         max-height: 84dvh;
         border-radius: 16px 16px 0 0;
         margin: 0;
@@ -515,8 +523,33 @@
         max-height: calc(100dvh - 180px);
     }
     .plugin-market-ai-doc-dialog {
+        height: 94vh;
         height: 94dvh;
+        max-height: 94vh;
         max-height: 94dvh;
+    }
+}
+@supports not (height: 1dvh) {
+    @media (max-width: 767px) {
+        .sidebar {
+            height: calc(var(--app-height) - var(--mobile-navbar-h));
+        }
+    }
+    @media (max-width: 479px) {
+        .sidebar {
+            height: calc(var(--app-height) - var(--mobile-navbar-h));
+        }
+    }
+    @media (max-width: 640px) {
+        .plugin-market-content {
+            height: var(--app-height);
+        }
+    }
+    @media (orientation: landscape) and (max-width: 767px) {
+        .sidebar,
+        .chat-area {
+            height: calc(var(--app-height) - var(--mobile-navbar-h));
+        }
     }
 }
 @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {

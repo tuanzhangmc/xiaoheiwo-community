@@ -514,7 +514,6 @@
       html = '还有 <strong>' + remain + '</strong> 题待选择' + (reqRemain > 0 ? '（含 <strong style="color:#e53935">'+reqRemain+'</strong> 题必答）' : '');
     }
     info.innerHTML = html;
-    // 必答全部完成才允许提交
     document.getElementById('btnSubmit').disabled = reqRemain > 0;
   }
 
@@ -648,7 +647,6 @@
     if (e.target.id === 'resultModal') this.classList.remove('show');
   });
 
-  // 主题
   try {
     var t = localStorage.getItem('fan-theme');
     if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);

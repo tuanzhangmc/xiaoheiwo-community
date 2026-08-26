@@ -412,7 +412,6 @@
         }
     }
 
-    // Tab 切换
     function initTabs() {
         var tabs = document.querySelectorAll('.tab');
         tabs.forEach(function(tab) {
@@ -425,7 +424,6 @@
         });
     }
 
-    // 标签筛选条
     function initFilterTags() {
         var container = document.getElementById('filterTags');
         if (!container) return;
@@ -996,7 +994,6 @@
         });
     }
 
-    // 初始化
     function init() {
         initTheme();
         initTabs();

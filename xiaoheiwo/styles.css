@@ -933,7 +933,6 @@ body {
     flex: 1;
 }
 
-/* 按钮样式 */
 .btn {
     padding: 12px;
     border: none;
@@ -989,8 +988,6 @@ body {
         flex-direction: column;
     }
 }
-
-/* 音乐控制按钮 */
 
 
 /* 设置按钮 */

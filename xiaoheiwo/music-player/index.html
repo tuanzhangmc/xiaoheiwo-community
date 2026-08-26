@@ -2146,7 +2146,6 @@
   --transition-normal: 0.2s ease;
   --transition-slow: 0.3s ease;
 
-  /* Z-Index Layer System */
   --z-base: 0;
   --z-above: 1;
   --z-above-2: 2;
@@ -2167,12 +2166,10 @@
 
   --z-fullscreen: 1400;
 
-  /* 仅限基础设施 / 调试工具，业务组件禁止直接使用 */
   --z-max: 9999;
   /* GTM 是全窗口阻塞式系统弹窗，必须覆盖 IDE / Solo Lite 内所有业务浮层 */
   --z-gtm-modal: 2147483647;
 
-  /* Permission Mode Select */
   --permission-trigger-height: 32px;
   --permission-trigger-radius: 8px;
   --permission-trigger-padding: 2px 8px;
@@ -3398,7 +3395,7 @@
 
         <!-- 水面（屏幕最底部） -->
         <div class="water-surface" aria-hidden="true"></div>
-        </div><!-- /.scene -->
+        </div>
     </div>
 
     <!-- 歌单面板（默认列表：罗小黑音乐，由控制栏"歌单"按钮开关） -->

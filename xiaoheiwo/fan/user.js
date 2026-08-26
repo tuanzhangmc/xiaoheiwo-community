@@ -577,7 +577,6 @@
         ].join('');
     }
 
-    // Tab 内容加载
     function loadTabContent(tabName) {
         state.loaded[tabName] = true;
         switch(tabName) {
@@ -1146,7 +1145,6 @@
         return div;
     }
 
-    // 分页加载更多
     function loadMore(type) {
         if (!state.hasMore[type] || state.loading[type]) return;
         state.pages[type]++;
@@ -1369,7 +1367,6 @@
                     FanAuth.saveUser(newMe);
                     state.me = FanAuth.getUser();
                 }
-                // 聊天登录信息
                 if (usernameChanged) {
                     syncChatUserInfo({ username: username, nickname: nickname, signature: bio });
                 }
@@ -1715,7 +1712,6 @@
         }
     });
 
-    // 私信按钮回车
     var msgSendBtn = document.getElementById('msgSendBtn');
     if (msgSendBtn) msgSendBtn.addEventListener('click', sendMsg);
     var msgInputEl = document.getElementById('msgInput');

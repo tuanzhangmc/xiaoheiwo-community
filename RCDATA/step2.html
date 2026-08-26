@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Windows XP Horror Edition - Step 2</title>
+    <style>
+        body {
+            background: #8B0000;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: Tahoma, Geneva, sans-serif;
+            overflow: hidden;
+        }
+        .background {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-image: url('BACKGROUND_RED.png');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: -1;
+        }
+        .header-bar {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 40px;
+            background: linear-gradient(to bottom, #8B0000, #6B0000);
+            border-bottom: 2px solid #FF0000;
+        }
+        .content {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            margin-top: -100px;
+        }
+        .logo { 
+            position: absolute;
+            right: 15%;
+            top: 30%;
+            width: 350px; 
+            height: auto; 
+            margin-top: -50px;
+            margin-left: -100px;
+        }
+        .bottom-bar {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: transparent;
+            padding: 15px;
+            text-align: center;
+        }
+        .percents { width: 550px; height: auto; }
+        .text-container {
+            text-align: center;
+            color: white;
+            margin-top: 10px;
+        }
+        .warning-text { font-size: 16px; opacity: 0.9; }
+        .fullscreen-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; 
+            height: 100vh;
+            z-index: 100;
+            margin: 0;
+            padding: 0;
+        }
+        .fullscreen-overlay.show {
+            display: block;
+        }
+        .fullscreen-gif {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            margin: 0;
+            padding: 0;
+        }
+        .welcome-screen {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; 
+            height: 100vh;
+            z-index: 200;
+            background-image: url('BACKGROUND_RED.png');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .welcome-screen.show {
+            display: flex;
+        }
+        .welcome-logo {
+            width: 400px;
+            height: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="header-bar"></div>
+    <div class="background" id="background"></div>
+    <div class="content" id="content">
+        <img src="LOGO_HORROR.gif" class="logo" alt="Horror Logo">
+        <div class="bottom-bar">
+            <img src="PERCENTS_RED.gif" class="percents" alt="Progress" loop="0">
+            <div class="text-container">
+                <div class="warning-text">Do not turn off or unplug your computer.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="fullscreen-overlay" id="shutdownOverlay">
+        <img src="SHUTDOWN.gif" class="fullscreen-gif" alt="Shutdown" loop="0">
+    </div>
+
+    <div class="fullscreen-overlay" id="bootOverlay">
+        <img src="BOOT.gif" class="fullscreen-gif" alt="Boot" loop="0">
+    </div>
+
+    <div class="welcome-screen" id="welcomeScreen">
+        <img src="LOGO_WELCOME.gif" class="welcome-logo" alt="Welcome" loop="0">
+    </div>
+
+    <audio id="bgMusic" src="66%.mp3" loop="false">
+    <audio id="shutdownSound" src="SHUTDOWN.MP3" loop="false">
+    <audio id="bootSound" src="BOOT.mp3" loop="false">
+
+    <script>
+        const bgMusic = document.getElementById('bgMusic');
+        const shutdownSound = document.getElementById('shutdownSound');
+        const bootSound = document.getElementById('bootSound');
+        const shutdownOverlay = document.getElementById('shutdownOverlay');
+        const bootOverlay = document.getElementById('bootOverlay');
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const content = document.getElementById('content');
+        const background = document.getElementById('background');
+
+        bgMusic.volume = 0.5;
+        shutdownSound.volume = 0.5;
+        bootSound.volume = 0.5;
+
+        bgMusic.play();
+
+        setTimeout(() => {
+            bgMusic.pause();
+            content.style.display = 'none';
+            background.style.display = 'none';
+            shutdownOverlay.classList.add('show');
+            shutdownSound.play();
+
+            setTimeout(() => {
+                shutdownSound.pause();
+                shutdownOverlay.classList.remove('show');
+                bootOverlay.classList.add('show');
+                bootSound.play();
+
+                setTimeout(() => {
+                    bootSound.pause();
+                    bootOverlay.classList.remove('show');
+                    welcomeScreen.classList.add('show');
+
+                    setTimeout(() => {
+                        window.location.href = 'step3.html';
+                    }, 2000);
+                }, 4000);
+            }, 3000);
+        }, 12000);
+    </script>
+</body>
+</html>

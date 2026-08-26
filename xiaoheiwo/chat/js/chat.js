@@ -47,7 +47,6 @@ const ChatManager = {
         
         this.renderRoomList();
         
-        // 引用条关闭按钮
         const quoteBarCloseBtn = document.getElementById('quoteBarClose');
         if (quoteBarCloseBtn) {
             quoteBarCloseBtn.addEventListener('click', () => { this.clearQuote('public'); });
@@ -185,7 +184,6 @@ const ChatManager = {
         });
     },
     
-    // 设置引用（回复）目标并显示输入区引用条
     setQuote(mode, message) {
         if (!message) return;
         const senderName = (message.sender && (message.sender.nickname || message.sender.username)) || '';
@@ -200,13 +198,11 @@ const ChatManager = {
         if (input) input.focus();
     },
     
-    // 清除引用
     clearQuote(mode) {
         this.quoteTargets[mode] = null;
         this.updateQuoteBar(mode);
     },
     
-    // 更新输入区上方的引用预览条
     updateQuoteBar(mode) {
         const target = this.quoteTargets[mode];
         const bar = document.getElementById(mode === 'public' ? 'quoteBar' : 'privateQuoteBar');
@@ -226,7 +222,6 @@ const ChatManager = {
         bar.style.display = 'flex';
     },
     
-    // 生成消息内的引用块 HTML（微信/QQ 风格）
     buildQuoteHtml(replyTo) {
         if (!replyTo) return '';
         const name = String(replyTo.senderName || '').replace(/<[^>]*>/g, '');
@@ -237,7 +232,6 @@ const ChatManager = {
     },
     
     
-    // 提取消息的纯文本用于复制
     getMessageCopyText(message) {
         if (!message) return '';
         const content = message.content || '';
@@ -405,7 +399,6 @@ const ChatManager = {
         WebSocketManager.joinRoom(this.currentRoom);
 
         
-        // 请求服务器拉取最近 100 条历史
         if (typeof WebSocketManager.sendGetHistory === 'function') {
             WebSocketManager.sendGetHistory(this.currentRoom, 100);
         }
@@ -473,7 +466,6 @@ const ChatManager = {
         
         this.clearInput();
         
-        // 发送后清除引用
         this.clearQuote('public');
     },
 
@@ -1419,7 +1411,6 @@ const ChatManager = {
             console.log('[私聊调试] 清除输入框');
         }
         
-        // 发送后清除私聊引用
         this.clearQuote('private');
         
         console.log('[私聊调试] sendPrivateMessage 完成');
@@ -1586,7 +1577,6 @@ const MentionManager = {
     _userMenuDocHandler: null,
     suppressClickUntil: 0,
 
-    // 收集在线用户与好友作为提及候选
     getKnownUsers() {
         const map = new Map();
         const add = (u) => {
@@ -1617,7 +1607,6 @@ const MentionManager = {
         return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     },
 
-    // 判断消息是否 @ 提及了当前用户
     isMentioningMe(message) {
         if (!message || !message.content || (message.type && message.type !== 'text')) return false;
         let me = null;
@@ -1635,7 +1624,6 @@ const MentionManager = {
         });
     },
 
-    // 高亮消息内容
     highlightMentions(messageElement) {
         if (!messageElement || typeof document === 'undefined') return;
         const knownNames = [];
@@ -1691,7 +1679,6 @@ const MentionManager = {
         return !!(this.popup && this.popup.style.display !== 'none');
     },
 
-    // 提取光标前的 @ 提及关键字
     getMentionKeyword(input) {
         const value = input.value;
         const pos = input.selectionStart;
@@ -1811,14 +1798,12 @@ const MentionManager = {
         el.dataset.mentionMenuBound = '1';
         if (!user.id && !user.username) return;
 
-        // 桌面端右键
         el.addEventListener('contextmenu', (e) => {
             e.preventDefault();
             e.stopPropagation();
             this.openMentionUserMenu(user, e.clientX, e.clientY);
         });
 
-        // 移动端长按
         let longPressTimer = null;
         const touchStart = (e) => {
             const touch = e.touches && e.touches[0];
@@ -1850,7 +1835,6 @@ const MentionManager = {
         return menu;
     },
 
-    // 弹出头像 @TA 菜单
     openMentionUserMenu(user, x, y) {
         if (!user) return;
         this.closeUserMenu();
@@ -1907,7 +1891,6 @@ const MentionManager = {
         }
     },
 
-    // 向昵称输入框插入 @提及文本
     insertMention(user) {
         if (!user) return;
         let input = document.getElementById('messageInput');
@@ -1930,7 +1913,6 @@ const MentionManager = {
         const newPos = pos + insert.length;
         input.selectionStart = input.selectionEnd = newPos;
         setTimeout(() => input.focus(), 50);
-        // 重新打开浮层，高亮刚选中的用户名
         this.openPopup(input, name);
     },
 
@@ -1947,7 +1929,6 @@ const MentionManager = {
         };
         bind(document.getElementById('messageInput'));
         bind(document.getElementById('privateChatInput'));
-        // 点击浮层外部区域时关闭浮层
         document.addEventListener('click', (e) => {
             if (this.popup && !this.popup.contains(e.target)) {
                 this.closePopup();

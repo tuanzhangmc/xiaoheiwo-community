@@ -1145,7 +1145,6 @@ const ForumManager = {
         // 活动列表
         const listHtml = data.activities.map(act => this.renderActivityItem(act)).join('');
         modal.render(statsHtml + '<div class="forum-activity-detail-list">' + listHtml + '</div>');
-        // 绑定跳转事件
         const body = modal.body;
         body.querySelectorAll('[data-activity-action]').forEach(el => {
             el.addEventListener('click', () => {

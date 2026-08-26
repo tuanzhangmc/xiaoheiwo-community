@@ -503,7 +503,6 @@
                 applyStateToUI();
                 markDirty();
             });
-            // 双击重命名
             item.querySelector('.page-thumb-name').addEventListener('dblclick', function(e) {
                 e.stopPropagation();
                 var cur = pg.title;
@@ -1210,7 +1209,6 @@
                 // 图层名：存储在 name 属性；若不存在可扩展 el.name
                 // 本版简化：不改 el，仅重绘时按类型+索引
             });
-            // 拖拽排序图层
             item.addEventListener('dragstart', function(e) {
                 this.classList.add('dragging');
                 e.dataTransfer.effectAllowed = 'move';
@@ -1776,7 +1774,6 @@
         });
         if (current.length) lines.push(current);
 
-        // 行折行：按最大宽度 w
         var wrapped = [];
         lines.forEach(function(line) {
             var cur = [], curW = 0;
@@ -2264,7 +2261,6 @@
                 $('imgSizeControls').style.display = 'none';
             }
         });
-        // 自动保存
         var autosave = debounce(function() {
             saveDraftLocal();
             dirty = false;
@@ -2302,7 +2298,6 @@
     /* 预览模式 */
     function openPreview() {
         if (State.mode !== 'prose') { toast('预览仅小说模式可用', 'info'); return; }
-        // 保存当前
         syncProseContent(false);
         $('previewTitle').textContent = State.title || '作品预览';
         var list = $('previewChapterList');

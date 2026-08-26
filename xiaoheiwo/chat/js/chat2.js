@@ -971,7 +971,6 @@ const ChatManager = {
             if (settings.messagePreview) {
                 document.title = `(${message.sender.nickname}) ${message.content.substring(0, 20)}... - 罗小黑聊天室`;
                 
-                // 3 秒后恢复原标题
                 setTimeout(() => {
                     document.title = '罗小黑聊天室';
                 }, 3000);

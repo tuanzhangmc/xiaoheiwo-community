@@ -1,6 +1,5 @@
 /* image-grid.css - 论坛图片九宫格（朋友圈样式） */
 
-/* 九宫格容器：间距 4px，每张图圆角 6px */
 .ig-grid {
     display: grid;
     gap: 4px;

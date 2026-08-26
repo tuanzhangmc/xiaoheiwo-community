@@ -41,8 +41,6 @@
         return null;
     }
 
-    // 模块保护
-    // 修复超时重试
     let ssoLoginPending = false;
 
     // 聊天室SSO登录（带重试）
@@ -222,7 +220,6 @@
     function showSsoBadge(nickname) {
         let badge = document.getElementById('sso-badge');
         if (!badge) {
-            // 添加样式
             if (!document.getElementById('sso-badge-style')) {
                 const style = document.createElement('style');
                 style.id = 'sso-badge-style';
@@ -256,7 +253,6 @@
             badge.title = '点击返回妖灵社区';
             document.body.appendChild(badge);
 
-            // 点击关闭按钮
             badge.addEventListener('click', function(e) {
                 if (e.target.classList && e.target.classList.contains('sso-close')) {
                     e.stopPropagation();
@@ -315,7 +311,6 @@
         }
         console.log('[SSO] 通行证用户:', passUser.username, 'ID:', passUser.id);
 
-        // 保存用户信息
         try { localStorage.setItem(SSO_USER_KEY, JSON.stringify(passUser)); } catch {}
 
         // 聊天室SSO登录

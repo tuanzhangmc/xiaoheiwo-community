@@ -51,9 +51,9 @@ function tableFor(filePath) {
   if (f.endsWith('/fan/data/tags.json')) return { table: 'fan_tags', objKey: true };
   if (f.endsWith('/fan/data/relations.json')) return { table: 'fan_relations', objKey: true };
   if (f.endsWith('/fan/data/users.json')) return { table: 'fan_users', idKey: 'id' };
-  if (f.endsWith('/yaoling-data/yaoling-users.json')) return { table: 'sso_users', objKey: true };
-  if (f.endsWith('/yaoling-data/yaoling-tokens.json')) return { table: 'sso_tokens', objKey: true };
-  if (f.endsWith('/yaoling-data/yaoling-sites.json')) return { table: 'sso_sites', objKey: true };
+  if (f.endsWith('/yaoling-data/yaoling-users.json')) return { table: 'sso_users', objKey: true, col: 'id' };
+  if (f.endsWith('/yaoling-data/yaoling-tokens.json')) return { table: 'sso_tokens', objKey: true, col: 'token' };
+  if (f.endsWith('/yaoling-data/yaoling-sites.json')) return { table: 'sso_sites', idKey: 'id' };
   const m = f.match(/\/chat\/old_data\/messages_(.+)\.json$/);
   if (m) return { table: 'room_history', roomId: m[1] };
   return null;
@@ -81,19 +81,16 @@ const ROOT = path.resolve(__dirname);
 
 async function preload() {
   const suffixes = [
-    '/chat/data/users.json',
-    '/chat/data/rooms.json',
-    '/chat/data/forum.json',
-    '/chat/plugins/market-meta.json',
-    '/fan/data/works.json',
-    '/fan/data/comments.json',
-    '/fan/data/interactions.json',
-    '/fan/data/tags.json',
-    '/fan/data/relations.json',
-    '/fan/data/users.json',
-    '/yaoling-data/yaoling-users.json',
-    '/yaoling-data/yaoling-tokens.json',
-    '/yaoling-data/yaoling-sites.json'
+    '/xiaoheiwo/chat/data/users.json',
+    '/xiaoheiwo/chat/data/rooms.json',
+    '/xiaoheiwo/chat/data/forum.json',
+    '/xiaoheiwo/chat/plugins/market-meta.json',
+    '/xiaoheiwo/fan/data/works.json',
+    '/xiaoheiwo/fan/data/comments.json',
+    '/xiaoheiwo/fan/data/interactions.json',
+    '/xiaoheiwo/fan/data/tags.json',
+    '/xiaoheiwo/fan/data/relations.json',
+    '/xiaoheiwo/fan/data/users.json'
   ];
   for (const suffix of suffixes) {
     try {
@@ -102,6 +99,17 @@ async function preload() {
       if (data !== undefined) cache.set(fp, data);
     } catch (e) {
       console.error('[db] 预加载失败:', suffix, e.message);
+    }
+  }
+  // SSO 通行证数据位于 htdocs 上一级的 yaoling-data
+  const ssoDir = path.resolve(ROOT, '..', 'yaoling-data');
+  for (const name of ['yaoling-users.json', 'yaoling-tokens.json', 'yaoling-sites.json']) {
+    try {
+      const fp = path.join(ssoDir, name);
+      const data = await loadFromDB(fp);
+      if (data !== undefined) cache.set(fp, data);
+    } catch (e) {
+      console.error('[db] 预加载 SSO 数据失败:', name, e.message);
     }
   }
   // 房间聊天历史（无法枚举文件，直接整表载入缓存）
@@ -136,7 +144,7 @@ async function loadFromDB(filePath) {
   if (def.objKey) {
     const obj = {};
     for (const r of rows) {
-      obj[r.k] = JSON.parse(r.data);
+      obj[r[def.col || 'k']] = JSON.parse(r.data);
     }
     return obj;
   }
@@ -169,11 +177,34 @@ function has(filePath) {
   return cache.has(filePath);
 }
 
+// 写入队列：同一文件的落库串行执行，避免并发事务死锁
+const writeQueues = new Map();
+
+function enqueue(filePath, task) {
+  const prev = writeQueues.get(filePath) || Promise.resolve();
+  const next = prev.then(task).catch(e => console.error('[db] 落库失败:', filePath, e.message));
+  writeQueues.set(filePath, next);
+  return next;
+}
+
 // 写入：更新缓存 + 异步落库（JSON 同步备份由调用方负责）
 function write(filePath, data) {
   cache.set(filePath, data);
   if (!dbEnabled) return;
-  saveToDB(filePath, data).catch(e => console.error('[db] 落库失败:', filePath, e.message));
+  enqueue(filePath, () => saveToDB(filePath, data));
+}
+
+// 立即落库（迁移/退出前 flush 用），等待本文件之前的写队列完成
+function saveNow(filePath, data) {
+  cache.set(filePath, data);
+  if (!dbEnabled) return Promise.resolve();
+  return enqueue(filePath, () => saveToDB(filePath, data));
+}
+
+async function drain() {
+  const queues = Array.from(writeQueues.values());
+  writeQueues.clear();
+  await Promise.all(queues);
 }
 
 // 删除：更新缓存 + 异步删库
@@ -212,7 +243,7 @@ async function saveToDB(filePath, data) {
     } else if (def.objKey) {
       await conn.query('DELETE FROM ' + def.table);
       for (const k of Object.keys(data || {})) {
-        await conn.query('INSERT INTO ' + def.table + ' (k, data) VALUES (?, ?)', [String(k), JSON.stringify(data[k])]);
+        await conn.query('INSERT INTO ' + def.table + ' (' + (def.col || 'k') + ', data) VALUES (?, ?)', [String(k), JSON.stringify(data[k])]);
       }
     }
     await conn.query('COMMIT');
@@ -253,9 +284,10 @@ async function saveForum(data) {
 }
 
 async function shutdown() {
+  await drain();
   if (pool) {
     try { await pool.end(); } catch (e) { /* 忽略 */ }
   }
 }
 
-module.exports = { init, isEnabled, read, has, write, remove, shutdown, saveNow: saveToDB };
+module.exports = { init, isEnabled, read, has, write, remove, saveNow, drain, shutdown };

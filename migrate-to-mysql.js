@@ -19,11 +19,11 @@ const FILES = [
   'xiaoheiwo/fan/data/interactions.json',
   'xiaoheiwo/fan/data/tags.json',
   'xiaoheiwo/fan/data/relations.json',
-  'xiaoheiwo/fan/data/users.json',
-  'yaoling-data/yaoling-users.json',
-  'yaoling-data/yaoling-tokens.json',
-  'yaoling-data/yaoling-sites.json'
+  'xiaoheiwo/fan/data/users.json'
 ];
+
+// SSO 通行证数据位于 htdocs 上一级的 yaoling-data
+const SSO_FILES = ['yaoling-users.json', 'yaoling-tokens.json', 'yaoling-sites.json'];
 
 (async () => {
   await db.init();
@@ -41,12 +41,29 @@ const FILES = [
     }
     try {
       const data = JSON.parse(fs.readFileSync(fp, 'utf-8'));
-      db.write(fp, data);
       await db.saveNow(fp, data);
       console.log('已迁移:', rel);
       ok++;
     } catch (e) {
       console.error('迁移失败:', rel, e.message);
+    }
+  }
+  // SSO 通行证数据
+  const ssoDir = path.resolve(ROOT, '..', 'yaoling-data');
+  for (const name of SSO_FILES) {
+    const fp = path.join(ssoDir, name);
+    if (!fs.existsSync(fp)) {
+      console.log('跳过（本地不存在）:', name);
+      skip++;
+      continue;
+    }
+    try {
+      const data = JSON.parse(fs.readFileSync(fp, 'utf-8'));
+      await db.saveNow(fp, data);
+      console.log('已迁移:', name);
+      ok++;
+    } catch (e) {
+      console.error('迁移失败:', name, e.message);
     }
   }
   // 聊天历史（messages_*.json）
