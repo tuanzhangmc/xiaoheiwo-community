@@ -35,7 +35,7 @@
 
 各模块不是孤立的，靠几套公共机制串在一起：
 
-- **通行证 SSO 贯穿全站**：`chat/pass-server.js` 提供统一账号体系（注册、登录、头像）。`chat/` 聊天室、`fan/` 同人创作（`auth.js` 校验登录）都走同一套登录；站点根目录的 `sso-auto-login.js` 让首页等静态页面也能自动识别登录态。
+- **通行证 SSO 贯穿全站**：`server/pass-server.js` 提供统一账号体系（注册、登录、头像）。`chat/` 聊天室、`fan/` 同人创作（`auth.js` 校验登录）都走同一套登录；站点根目录的 `sso-auto-login.js` 让首页等静态页面也能自动识别登录态。
 - **聊天室是社区核心**：`chat/` 内的同人创作入口与 `fan/` 共用同一内容生态；`chatroom/index.html` 只是聊天室的独立入口页；根目录 `emoji-system.js` 的表情体系与聊天室表情（`chat/assets/emoji/`）同源。
 - **桌宠的版本关系**：`luo-lv2d/` 是桌宠的本体（网页 + Windows 桌面版），`luo-lv2d-toy/` 下的 `biliblitoy/`、`toy/`、`toy-release/` 是同一网页版的三个发行副本（B 站版 / 开发版 / 发布版），结构与 `luo-lv2d/pages/` 同构。
 - **互动页的发行版**：`luoxiaohe-game-song-happy/` 主目录是开发目录，`新建文件夹/` 是整理后的发行版（含独立 README 与资源），`old data/` 是历史版本备份。
@@ -77,7 +77,7 @@ chat/
 ├── index.html           # 主页面（聊天 + 论坛 + 笔记 + 插件市场）
 ├── websocket-server.js  # 后端服务（WS 8080 + HTTP 8081）
 ├── client-api.js        # 客户端 SDK API（/api/client/*）
-├── pass-server.js       # 通行证 SSO 服务
+├── pass-server.js       # 通行证 SSO 服务（现位于站点根目录 server/）
 ├── generate-toolkit.js / hash-passwords.js   # 工具脚本
 ├── ig-demo.html         # 图片画廊演示
 ├── manifest.json / package.json
@@ -210,7 +210,7 @@ chatroom/
 - 后端：Node.js，`ws` 模块（WebSocket）+ 原生 `http` 模块（REST API），仅聊天室需要
 - 前端：原生 HTML/CSS/JS，无构建步骤，静态文件可直接托管
 - 桌宠：Live2D（Cubism）+ PixiJS + MediaPipe 表情追踪
-- 数据存储：MySQL / MariaDB 为主 + JSON 文件同步备份（双写兼容），由站点根目录 `db.js` 存储层统一读写；`chat/data/` 与 `fan/data/` 仍保留 JSON 副本
+- 数据存储：MySQL / MariaDB 为主 + JSON 文件同步备份（双写兼容），由站点根目录 `server/db.js` 存储层统一读写；`chat/data/` 与 `fan/data/` 仍保留 JSON 副本
 
 ## 运行
 
@@ -230,9 +230,9 @@ npm start        # 或 node websocket-server.js
 
 ## 数据说明
 
-- 主存储为 MySQL / MariaDB（数据库 `xiaoheiwo`，表结构见站点根目录 `schema.sql`），`chat/data/` 与 `fan/data/` 的 JSON 文件为同步备份（双写），MySQL 不可用时自动降级为纯 JSON
-- 连接配置：站点根目录 `db.config.json`（可选）或环境变量 `DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME`，默认 `127.0.0.1:3306`、用户 `xiaoheiwo`
-- 已有 JSON 数据可用站点根目录 `migrate-to-mysql.js` 一键迁入 MySQL
+- 主存储为 MySQL / MariaDB（数据库 `xiaoheiwo`，表结构见站点根目录 `server/schema.sql`），`chat/data/` 与 `fan/data/` 的 JSON 文件为同步备份（双写），MySQL 不可用时自动降级为纯 JSON
+- 连接配置：`server/db.config.json`（可选）或环境变量 `DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME`，默认 `127.0.0.1:3306`、用户 `xiaoheiwo`
+- 已有 JSON 数据可用站点根目录 `server/migrate-to-mysql.js` 一键迁入 MySQL
 - 上传文件不入库：聊天室在 `chat/uploads/`，同人创作在 `fan/uploads/`
 - 同步 / 备份时切勿覆盖线上运行数据，否则会丢失用户数据
 

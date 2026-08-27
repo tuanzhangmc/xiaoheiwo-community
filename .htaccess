@@ -20,7 +20,7 @@ RewriteRule ^ - [F,L]
 RewriteCond %{QUERY_STRING} \.\./ [NC]
 RewriteRule ^ - [F,L]
 
-RewriteRule ^(config|data|tools)/ - [F,L]
+RewriteRule ^(config|data|tools|server)/ - [F,L]
 RewriteRule ^\.git/ - [F,L]
 RewriteRule \.(bak|backup|sql|zip|rar|7z|tar|gz)$ - [F,L]
 

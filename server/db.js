@@ -1,10 +1,6 @@
 #!/usr/bin/env node
-// 小黑窝 · 妖灵社区 —— 数据存储层
-// 策略：MySQL / MariaDB 为主（异步落库），JSON 文件同步备份（双写兼容）
-// 未配置或连接失败时自动降级为纯 JSON 文件存储
-//
-// 连接配置优先级：环境变量 DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME
-//                 > db.config.json（本目录）> 内置默认值
+// 数据存储层：MySQL 为主 + JSON 双写，连接失败自动降级为纯 JSON
+// 连接配置：环境变量 DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME > db.config.json > 默认值
 
 const mysql = require('mysql2/promise');
 const path = require('path');
@@ -77,7 +73,7 @@ async function init() {
   }
 }
 
-const ROOT = path.resolve(__dirname);
+const ROOT = path.resolve(__dirname, '..');
 
 async function preload() {
   const suffixes = [

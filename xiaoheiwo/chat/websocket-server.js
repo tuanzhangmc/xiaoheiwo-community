@@ -19,7 +19,7 @@ try {
 const clientApi = require('./client-api');
 
 // 数据库存储层（MySQL 为主 + JSON 双写，连接失败自动降级为纯文件）
-const db = require('../../db.js');
+const db = require('../../server/db.js');
 db.init();
 
 const httpServer = http.createServer(handleHttpRequest);

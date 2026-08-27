@@ -9,8 +9,8 @@ const nodemailer = require('nodemailer');
 const db = require('./db.js');
 db.init();
 
-const HTDOCS_ROOT = path.resolve(__dirname, '..');
-const PASS_DATA_DIR = path.join(HTDOCS_ROOT, 'yaoling-data');
+const SITE_ROOT = path.resolve(__dirname, '..', '..');
+const PASS_DATA_DIR = path.join(SITE_ROOT, 'yaoling-data');
 if (!fs.existsSync(PASS_DATA_DIR)) fs.mkdirSync(PASS_DATA_DIR, { recursive: true });
 
 // 通行证用户
@@ -238,10 +238,10 @@ function serveStatic(req, res, urlPath) {
   } catch (e) {
     res.writeHead(400); res.end('Bad Request'); return;
   }
-  let filePath = path.join(HTDOCS_ROOT, decodedPath);
+  let filePath = path.join(SITE_ROOT, decodedPath);
   const normalized = path.normalize(filePath);
   // 越界防护:使用 relative 判断,避免 startsWith 前缀绕过
-  const rel = path.relative(HTDOCS_ROOT, normalized);
+  const rel = path.relative(SITE_ROOT, normalized);
   if (rel.startsWith('..') || path.isAbsolute(rel)) {
     res.writeHead(403); res.end('Forbidden'); return;
   }
@@ -752,7 +752,7 @@ function handleServeAvatar(req, res, pathname) {
 
 // 默认头像
 function serveDefaultAvatar(res) {
-  const defaultAvatar = path.join(HTDOCS_ROOT, 'htdocs/xiaoheiwo/chat/assets/images/lxh.png');
+  const defaultAvatar = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/chat/assets/images/lxh.png');
   fs.readFile(defaultAvatar, (err, data) => {
     if (err) { res.writeHead(404); res.end('Not Found'); return; }
     res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' });
@@ -762,7 +762,7 @@ function serveDefaultAvatar(res) {
 
 // 从聊天室用户
 function tryChatAvatar(userId, ssoUsername, res, onMiss) {
-  const chatUsersFile = path.join(HTDOCS_ROOT, 'htdocs/xiaoheiwo/chat/data/users.json');
+  const chatUsersFile = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/chat/data/users.json');
   try {
     if (!fs.existsSync(chatUsersFile)) { onMiss(); return false; }
     const chatUsers = JSON.parse(fs.readFileSync(chatUsersFile, 'utf8'));
@@ -775,11 +775,11 @@ function tryChatAvatar(userId, ssoUsername, res, onMiss) {
     if (cu && cu.avatar) {
       let filePath = null;
       if (cu.avatar.startsWith('/uploads/avatars/')) {
-        filePath = path.join(HTDOCS_ROOT, 'htdocs/xiaoheiwo/chat/uploads/avatars', path.basename(cu.avatar));
+        filePath = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/chat/uploads/avatars', path.basename(cu.avatar));
       } else if (cu.avatar.startsWith('/fan/uploads/')) {
-        filePath = path.join(HTDOCS_ROOT, 'htdocs/xiaoheiwo/fan/uploads', cu.avatar.replace('/fan/uploads/', ''));
+        filePath = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/fan/uploads', cu.avatar.replace('/fan/uploads/', ''));
       } else if (/^avatar[1-4]$/.test(cu.avatar)) {
-        filePath = path.join(HTDOCS_ROOT, 'htdocs/xiaoheiwo/chat/assets/images', cu.avatar + '.png');
+        filePath = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/chat/assets/images', cu.avatar + '.png');
       }
       if (filePath && fs.existsSync(filePath)) {
         const data = fs.readFileSync(filePath);

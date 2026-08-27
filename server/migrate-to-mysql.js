@@ -1,14 +1,12 @@
 #!/usr/bin/env node
-// 小黑窝 · 妖灵社区 —— JSON 数据迁移到 MySQL
+// 把现有 JSON 数据（聊天室/论坛/同人/插件市场/SSO/聊天历史）迁入 MySQL。
 // 用法: node migrate-to-mysql.js
-// 说明: 把现有 JSON 文件（聊天室/论坛/同人/插件市场/SSO/聊天历史）写入 MySQL。
-//       只迁移本地存在的文件；服务器上独有数据（如 yaoling-data）在服务器上执行本脚本即可。
 
 const db = require('./db.js');
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.resolve(__dirname);
+const ROOT = path.resolve(__dirname, '..');
 const FILES = [
   'xiaoheiwo/chat/data/users.json',
   'xiaoheiwo/chat/data/rooms.json',
