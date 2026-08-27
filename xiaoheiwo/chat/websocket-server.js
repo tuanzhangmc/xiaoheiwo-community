@@ -4458,6 +4458,28 @@ function handleSsoLogin(ws, data) {
         userActivities.set(userId, []);
     }
 
+    // 从通行证同步最新资料（昵称/签名/邮箱/头像）
+    try {
+        const passUsersFile = path.join(PASS_DATA_DIR, 'yaoling-users.json');
+        if (fs.existsSync(passUsersFile)) {
+            const passUsers = JSON.parse(fs.readFileSync(passUsersFile, 'utf-8'));
+            const passUserData = passUsers[username];
+            if (passUserData) {
+                userInfo.nickname = passUserData.nickname || userInfo.nickname;
+                if (passUserData.signature) userInfo.signature = passUserData.signature;
+                if (passUserData.email) userInfo.email = passUserData.email;
+                userInfo.ssoPassId = passUserData.id;
+                // 头像：聊天室自定义头像优先，否则跟随通行证头像
+                const passAvatar = passUserData.avatar ? '/api/yaoLing/avatar/' + passUserData.id : '';
+                const hasCustomAvatar = userInfo.avatar && !String(userInfo.avatar).startsWith('/api/yaoLing/avatar/');
+                userInfo.avatar = hasCustomAvatar ? userInfo.avatar : passAvatar;
+            }
+        }
+    } catch (e) {
+        console.error('[Chat] 同步通行证资料失败:', e.message);
+    }
+    saveUsersData();
+
     const oldId = ws.clientData.id;
 
     ws.clientData = {
