@@ -27,6 +27,8 @@
     }
 
     // 通行证用户
+    let lastPassToken = null;
+
     async function getPassUser() {
         try {
             console.log('[SSO] fetch /api/yaoLing/user ...');
@@ -34,7 +36,10 @@
             console.log('[SSO] API响应状态:', res.status);
             const data = await res.json();
             console.log('[SSO] API响应数据:', data);
-            if (data && data.success && data.user) return data.user;
+            if (data && data.success && data.user) {
+                if (data.token) lastPassToken = data.token;
+                return data.user;
+            }
         } catch (e) {
             console.warn('[SSO] 获取通行证信息失败:', e.message);
         }
@@ -100,6 +105,7 @@
                             passId: passUser.id,
                             username: passUser.username,
                             nickname: passUser.nickname,
+                            passToken: lastPassToken || '',
                             timestamp: Date.now()
                         }
                     };

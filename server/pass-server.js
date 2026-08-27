@@ -573,6 +573,8 @@ function handleGetUser(req, res) {
   const { user } = auth;
   sendJSON(res, 200, {
     success: true,
+    // 返回通行证令牌，供聊天室 WebSocket sso_login 凭证校验使用
+    token: getCookie(req, 'yaoling_token'),
     user: {
       id: user.id, username: user.username, nickname: user.nickname,
       email: user.email, loginCount: user.loginCount,

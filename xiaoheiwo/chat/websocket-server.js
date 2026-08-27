@@ -43,8 +43,8 @@ const usersDataFile = path.join(dataDir, 'users.json');
 const roomsDataFile = path.join(dataDir, 'rooms.json');
 const forumDataFile = path.join(dataDir, 'forum.json');
 
-// 通行证数据
-const PASS_DATA_DIR = path.resolve(__dirname, '../../yaoling-data');
+// 通行证数据（与 server/pass-server.js 同目录，均在项目根 yaoling-data）
+const PASS_DATA_DIR = path.resolve(__dirname, '../../../yaoling-data');
 const PASS_TOKENS_FILE = path.join(PASS_DATA_DIR, 'yaoling-tokens.json');
 
 // 校验通行证令牌/站点令牌:返回 { username, userId, site, type } 或 null
