@@ -55,6 +55,49 @@ const oauthCodes = new Map();
 // OAuth access_token 缓存：key = token, value = { username, clientId, expiresAt }
 const oauthAccessTokens = new Map();
 
+// === OAuth2 标准协议（浏览器重定向，供 Gitea 等第三方平台登录） ===
+const OAUTH2_CLIENTS = {
+    'gitmkc': {
+        secret: 'gitmkc_sso_secret_2026',
+        name: 'Gitmkc 代码托管',
+        redirectUris: [
+            'http://localhost:3000/user/oauth2/yaoling-sso/callback',
+            'https://gitmkc.xiaoheiwo.cn/user/oauth2/yaoling-sso/callback'
+        ]
+    }
+};
+const oauth2Codes = new Map();
+const oauth2AccessTokens = new Map();
+
+// 外部平台需要数字用户ID（如 Gitea），由用户名稳定派生
+function oauth2NumericId(username) {
+    const h = crypto.createHash('sha256').update('gitmkc-sso:' + username).digest();
+    return Number(h.readBigUInt64BE(0) % BigInt(Number.MAX_SAFE_INTEGER));
+}
+
+function redirect302(res, location) {
+    res.writeHead(302, { Location: location });
+    res.end();
+}
+
+function readForm(req) {
+    return new Promise((resolve, reject) => {
+        const chunks = [];
+        req.on('data', c => chunks.push(c));
+        req.on('end', () => {
+            const params = new URLSearchParams(Buffer.concat(chunks).toString('utf-8'));
+            const out = {};
+            for (const [k, v] of params) out[k] = v;
+            resolve(out);
+        });
+        req.on('error', reject);
+    });
+}
+
+function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function hashPassword(password, salt) {
   const s = salt || 'yaoling_default_salt_2026';
   return crypto.createHash('sha256').update(s + password).digest('hex');
@@ -385,6 +428,23 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/api/yaoLing/oauth/userinfo' && req.method === 'POST') {
       return handleOAuthUserinfo(req, res);
+    }
+
+    // === OAuth2 标准协议（浏览器重定向） ===
+    if (pathname === '/api/yaoLing/oauth2/authorize' && req.method === 'GET') {
+      return handleOAuth2Authorize(req, res, new URL(req.url, 'http://local'));
+    }
+    if (pathname === '/api/yaoLing/oauth2/login' && req.method === 'GET') {
+      return handleOAuth2LoginPage(req, res, new URL(req.url, 'http://local'));
+    }
+    if (pathname === '/api/yaoLing/oauth2/login' && req.method === 'POST') {
+      return handleOAuth2LoginSubmit(req, res);
+    }
+    if (pathname === '/api/yaoLing/oauth2/token' && req.method === 'POST') {
+      return handleOAuth2Token(req, res);
+    }
+    if (pathname === '/api/yaoLing/oauth2/userinfo' && req.method === 'GET') {
+      return handleOAuth2Userinfo(req, res);
     }
 
     // === SSO 使用说明 ===
@@ -1434,6 +1494,138 @@ async function handleOAuthUserinfo(req, res) {
   } catch (e) {
     sendJSON(res, 500, { success: false, error: e.message });
   }
+}
+
+// === OAuth2 标准协议处理器 ===
+function handleOAuth2Authorize(req, res, url) {
+  const params = url.searchParams;
+  const clientId = params.get('client_id');
+  const redirectUri = params.get('redirect_uri');
+  const state = params.get('state') || '';
+  const client = OAUTH2_CLIENTS[clientId];
+  const deny = (msg) => {
+    console.log('[OAuth2] 拒绝:', clientId, msg);
+    if (redirectUri) {
+      redirect302(res, redirectUri + (redirectUri.includes('?') ? '&' : '?') + 'error=' + encodeURIComponent(msg) + '&state=' + encodeURIComponent(state));
+    } else {
+      sendJSON(res, 400, { success: false, error: msg });
+    }
+  };
+  if (!client || !client.redirectUris.includes(redirectUri)) return deny('redirect_uri 不在白名单');
+  if (params.get('response_type') !== 'code') return deny('仅支持授权码模式');
+  const auth = verifyAuth(req);
+  if (!auth) {
+    const returnTo = '/api/yaoLing/oauth2/authorize?' + url.search.slice(1);
+    return redirect302(res, '/api/yaoLing/oauth2/login?return_to=' + encodeURIComponent(returnTo));
+  }
+  const code = crypto.randomBytes(24).toString('hex');
+  oauth2Codes.set(code, {
+    username: auth.user.username,
+    clientId,
+    redirectUri,
+    expiresAt: Date.now() + 10 * 60 * 1000
+  });
+  console.log('[OAuth2] 授权码签发:', auth.user.username, '→', clientId);
+  redirect302(res, redirectUri + (redirectUri.includes('?') ? '&' : '?') + 'code=' + code + '&state=' + encodeURIComponent(state));
+}
+
+function handleOAuth2LoginPage(req, res, url) {
+  const returnTo = url.searchParams.get('return_to') || '/api/yaoLing/oauth2/authorize';
+  const html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>妖灵通行证登录</title>' +
+    '<style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f5f2ec;font-family:system-ui,sans-serif}.card{background:#fff;padding:40px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.08);width:320px}h1{font-size:20px;margin:0 0 24px;color:#333;text-align:center}input{width:100%;box-sizing:border-box;margin-bottom:12px;padding:10px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px}button{width:100%;padding:10px;background:#2d6a4f;color:#fff;border:none;border-radius:6px;font-size:15px;cursor:pointer}.tip{font-size:12px;color:#888;margin-top:14px;text-align:center}.err{color:#c0392b;font-size:13px;text-align:center;margin-bottom:8px}</style>' +
+    '</head><body><div class="card"><h1>妖灵通行证</h1>' +
+    '<form method="post" action="/api/yaoLing/oauth2/login">' +
+    '<input type="hidden" name="return_to" value="' + escapeHtml(returnTo) + '">' +
+    '<input name="username" placeholder="账号" autocomplete="username" required>' +
+    '<input name="password" type="password" placeholder="密码" autocomplete="current-password" required>' +
+    '<button type="submit">登录并授权</button></form>' +
+    '<p class="tip">没有账号？请先在小黑窝聊天室注册通行证</p></div></body></html>';
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(html);
+}
+
+async function handleOAuth2LoginSubmit(req, res) {
+  try {
+    const body = await readForm(req);
+    const { username, password, return_to } = body;
+    if (!username || !password) return sendJSON(res, 400, { success: false, error: '请输入账号和密码' });
+    const users = getUsers();
+    const user = users[username];
+    if (!user) return sendJSON(res, 400, { success: false, error: '账号不存在' });
+    if (hashPassword(password) !== user.passwordHash) return sendJSON(res, 400, { success: false, error: '密码错误' });
+    if (isBanned(user)) return sendJSON(res, 403, { success: false, error: '该账号已被封禁，请联系管理员' });
+    const token = generateToken();
+    const tokens = getTokens();
+    tokens[token] = {
+      username,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + PASS_TOKEN_TTL,
+      type: 'pass'
+    };
+    for (const t in tokens) {
+      if (tokens[t].expiresAt < Date.now()) delete tokens[t];
+    }
+    saveTokens(tokens);
+    user.loginCount = (user.loginCount || 0) + 1;
+    user.lastLoginAt = Date.now();
+    saveUsers(users);
+    setCookie(res, 'yaoling_token', token, { maxAge: Math.floor(PASS_TOKEN_TTL / 1000), sameSite: 'lax' });
+    console.log('[OAuth2] 通行证登录:', username);
+    redirect302(res, return_to || '/api/yaoLing/oauth2/authorize');
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
+async function handleOAuth2Token(req, res) {
+  try {
+    const body = await readForm(req);
+    const { grant_type, code, redirect_uri, client_id, client_secret } = body;
+    const client = OAUTH2_CLIENTS[client_id];
+    if (!client || client.secret !== client_secret) return sendJSON(res, 401, { error: 'invalid_client' });
+    if (grant_type !== 'authorization_code') return sendJSON(res, 400, { error: 'unsupported_grant_type' });
+    const entry = oauth2Codes.get(code);
+    if (!entry || entry.expiresAt < Date.now() || entry.clientId !== client_id || entry.redirectUri !== redirect_uri) {
+      return sendJSON(res, 400, { error: 'invalid_grant' });
+    }
+    oauth2Codes.delete(code);
+    const accessToken = crypto.randomBytes(32).toString('hex');
+    oauth2AccessTokens.set(accessToken, {
+      username: entry.username,
+      clientId: client_id,
+      expiresAt: Date.now() + 24 * 60 * 60 * 1000
+    });
+    console.log('[OAuth2] Access Token 签发:', entry.username, '→', client_id);
+    sendJSON(res, 200, {
+      access_token: accessToken,
+      token_type: 'Bearer',
+      expires_in: 86400,
+      scope: 'openid profile email'
+    });
+  } catch (e) {
+    sendJSON(res, 500, { error: 'server_error' });
+  }
+}
+
+function handleOAuth2Userinfo(req, res) {
+  const h = req.headers.authorization || '';
+  const m = h.match(/^Bearer\s+(.+)$/i);
+  const accessToken = m ? m[1] : null;
+  if (!accessToken) return sendJSON(res, 401, { error: 'invalid_token' });
+  const entry = oauth2AccessTokens.get(accessToken);
+  if (!entry || entry.expiresAt < Date.now()) return sendJSON(res, 401, { error: 'invalid_token' });
+  const users = getUsers();
+  const user = users[entry.username];
+  if (!user) return sendJSON(res, 401, { error: 'invalid_token' });
+  sendJSON(res, 200, {
+    id: oauth2NumericId(user.username),
+    login: user.username,
+    name: user.nickname || user.username,
+    email: user.email || user.username + '@yaoling.local',
+    avatar_url: getAvatarUrl(user)
+  });
 }
 
 // === API: SSO 使用说明 ===
