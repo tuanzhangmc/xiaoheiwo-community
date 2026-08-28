@@ -62,7 +62,7 @@ const OAUTH2_CLIENTS = {
         name: 'Gitmkc 代码托管',
         redirectUris: [
             'http://localhost:3000/user/oauth2/yaoling-sso/callback',
-            'https://gitmkc.xiaoheiwo.cn/user/oauth2/yaoling-sso/callback'
+            'https://xiaoheiwo.cn/gitmkc/user/oauth2/yaoling-sso/callback'
         ]
     }
 };
