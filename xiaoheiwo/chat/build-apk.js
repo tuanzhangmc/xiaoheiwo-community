@@ -109,11 +109,22 @@ console.log('\n[3/4] cap sync ...');
 run(`"${capCli}" sync`, '同步 web 资源到 android 平台');
 
 // --- 步骤 3：构建 ---
+// 用 gradlew 直接跑 assemble，避开 `cap build` 在 debug 类型下
+// 仍错误地要求 signing 配置的 CLI bug（Capacitor 7 已知问题）。
+const gradlew = process.platform === 'win32'
+    ? path.join(ANDROID_DIR, 'gradlew.bat')
+    : path.join(ANDROID_DIR, 'gradlew');
+const gradleTask = buildType === 'release' ? 'assembleRelease' : 'assembleDebug';
+
 const apkRelPath = buildType === 'release'
     ? 'android/app/build/outputs/apk/release/app-release.apk'
     : 'android/app/build/outputs/apk/debug/app-debug.apk';
 
 console.log(`\n[4/4] 构建 ${buildType} APK ...`);
-run(`"${capCli}" build android -- --type=${buildType}`, `构建 ${buildType} APK`);
+run(`"${gradlew}" -p "${ANDROID_DIR}" ${gradleTask}`, `构建 ${buildType} APK`);
 
-console.log(`\n完成。APK 位置: ${apkRelPath}`);
+if (!fs.existsSync(apkRelPath)) {
+    throw new Error(`APK 未找到: ${apkRelPath}`);
+}
+const sizeMB = (fs.statSync(apkRelPath).size / 1024 / 1024).toFixed(2);
+console.log(`\n完成。APK 位置: ${apkRelPath}  (${sizeMB} MB)`);
