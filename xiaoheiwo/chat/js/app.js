@@ -470,8 +470,10 @@ const App = {
         Storage.init();
         UserManager.init();
         
-        const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${wsProtocol}//${location.host}/xiaoheiwo/chat/ws`;
+        // Capacitor native 环境下 host 是 localhost，需强制使用线上域名
+        const isCapacitor = typeof window.Capacitor !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
+        const wsHost = isCapacitor ? 'xiaoheiwo.cn' : location.host;
+        const wsUrl = `wss://${wsHost}/xiaoheiwo/chat/ws`;
         WebSocketManager.init(wsUrl);
         
         WebSocketManager.connect();

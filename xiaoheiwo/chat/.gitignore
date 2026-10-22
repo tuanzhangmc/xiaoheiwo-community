@@ -1,0 +1,6 @@
+# Capacitor 平台产物（体积大、可重建，不入仓库）
+android/
+ios/
+
+# Node
+node_modules/
