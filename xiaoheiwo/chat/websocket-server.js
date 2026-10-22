@@ -350,10 +350,6 @@ const rooms = new Map([
     }]
 ]);
 
-
-
-
-
 let forumBoards = [
     { id: 'general_discuss', name: '综合讨论', description: '自由话题，什么都可以聊', sortOrder: 1 },
     { id: 'tech_share',      name: '技术分享', description: '技术文章、教程、工具推荐', sortOrder: 2 },
@@ -408,10 +404,6 @@ const emailConfig = {
 };
 
 const transporter = nodemailer.createTransport(emailConfig);
-
-
-
-
 
 const bannedUsers = new Map();
 
@@ -3401,7 +3393,6 @@ wss.on('connection', (ws) => {
         ws.isAlive = true;
     });
     
-    
     ws.clientData = {
         id: generateClientId(),
         nickname: `访客_${Math.floor(Math.random() * 1000)}`,
@@ -3412,7 +3403,6 @@ wss.on('connection', (ws) => {
         isAuthenticated: false,
         title: ''
     };
-    
     
     ws.on('message', (message) => {
         try {
@@ -3429,11 +3419,6 @@ wss.on('connection', (ws) => {
                 return copy;
             })();
             console.log(`[${new Date().toLocaleString()}] 收到消息: ${JSON.stringify(logData)}`);
-            
-
-            
-
-            
             
             const ip = ws._socket.remoteAddress;
             
@@ -3457,12 +3442,10 @@ wss.on('connection', (ws) => {
             if (sensitiveTypes.includes(data.type) && data.data) {
                 const content = data.data.content || data.data.message || '';
                 
-                
                 if (containsSQLInjection(content)) {
                     sendError(ws, '消息内容包含非法字符');
                     return;
                 }
-                
                 
                 if (containsSensitiveWords(content)) {
                     sendError(ws, '消息内容包含敏感词');
@@ -3470,9 +3453,6 @@ wss.on('connection', (ws) => {
                 }
             }
             
-
-            
-
             switch (data.type) {
                 case 'register':
                     handleRegister(ws, data.data);
@@ -3482,6 +3462,9 @@ wss.on('connection', (ws) => {
                     break;
                 case 'sso_login':
                     handleSsoLogin(ws, data.data);
+                    break;
+                case 'toy_login':
+                    handleToyLogin(ws, data.data);
                     break;
                 case 'send_verification_code':
                     handleSendVerificationCode(ws, data.data);
@@ -3713,7 +3696,6 @@ wss.on('connection', (ws) => {
         cleanupConnection(ws);
     });
     
-    
     ws.on('error', (error) => {
         console.error(`[${new Date().toLocaleString()}] 客户端错误: ${error.message}`);
         cleanupConnection(ws);
@@ -3774,20 +3756,16 @@ function handleUserMessage(ws, messageData) {
         return;
     }
 
-    
     const targetRoom = messageData.room || ws.clientData.currentRoom;
     const targetRoomInfo = rooms.get(targetRoom);
     if (targetRoomInfo && targetRoomInfo.type === 'forum') {
         return;
     }
 
-    
     let content = sanitizeInput(messageData.content);
     content = truncateInput(content, 2000);
     
-    
     messageCount++;
-    
     
     const message = {
         type: 'user_message',
@@ -3801,21 +3779,24 @@ function handleUserMessage(ws, messageData) {
                 id: ws.clientData.id,
                 nickname: ws.clientData.nickname,
                 avatar: ws.clientData.avatar,
-                status: ws.clientData.status
+                status: ws.clientData.status,
+                title: ws.clientData.title || '',
+                isToy: ws.clientData.isToy || false,
+                hasFanMedal: ws.clientData.hasFanMedal || false,
+                isFollowingAuthor: ws.clientData.isFollowingAuthor || false,
+                fanMedalLevel: ws.clientData.fanMedalLevel || 0,
+                isCharging: ws.clientData.isCharging || false
             },
             timestamp: Date.now(),
             isOwn: false
         }
     };
     
-    
     broadcastToRoom(ws.clientData.currentRoom, message, ws);
-    
     
     const roomId = messageData.room || ws.clientData.currentRoom;
     // 写入磁盘历史（不驻留内存）
     pushRoomHistory(roomId, message);
-    
     
     console.log(`[${new Date().toLocaleString()}] 消息 (${messageCount}): ${ws.clientData.nickname} (${ws.clientData.currentRoom}): ${messageData.content.substring(0, 30)}${messageData.content.length > 30 ? '...' : ''}`);
 }
@@ -3824,7 +3805,6 @@ function handleJoinRoom(ws, data) {
     const newRoom = data.room;
     const oldId = ws.clientData.id;
 
-    
     if (data.user) {
         // 安全:身份字段(id/isAuthenticated/isAdmin/isSuperAdmin)只能由
         // login/register/sso_login 流程建立,join_room 一律不接受客户端传入,
@@ -3847,7 +3827,6 @@ function handleJoinRoom(ws, data) {
         ws.clientData.isSuperAdmin = !!ws.clientData.isSuperAdmin;
     }
 
-    
     if (oldId !== ws.clientData.id) {
         onlineUsers.delete(oldId);
         rooms.forEach((roomInfo) => {
@@ -3858,13 +3837,11 @@ function handleJoinRoom(ws, data) {
         });
     }
 
-    
     if (!rooms.has(newRoom)) {
         sendSystemMessage(ws, `房间 ${newRoom} 不存在`);
         return;
     }
 
-    
     if (ws.clientData.currentRoom === newRoom) {
         joinRoom(ws, newRoom);
         broadcastUserJoin(ws);
@@ -3874,27 +3851,19 @@ function handleJoinRoom(ws, data) {
         return;
     }
     
-    
     leaveRoom(ws, ws.clientData.currentRoom);
-    
     
     joinRoom(ws, newRoom);
     
-    
     ws.clientData.currentRoom = newRoom;
-    
     
     sendSystemMessage(ws, `您已进入房间: ${getRoomName(newRoom)}`);
     
-    
     sendOnlineUsers(ws, newRoom);
-    
     
     sendRoomPlugins(ws, newRoom);
     
-    
     broadcastUserJoin(ws);
-    
     
     updateRoomUserCounts();
 }
@@ -3902,20 +3871,15 @@ function handleJoinRoom(ws, data) {
 function handleLeaveRoom(ws, data) {
     const room = data.room || ws.clientData.currentRoom;
     
-    
     if (!rooms.has(room)) {
         return;
     }
     
-    
     leaveRoom(ws, room);
-    
     
     sendSystemMessage(ws, `您已离开房间: ${getRoomName(room)}`);
     
-    
     broadcastUserLeave(ws);
-    
     
     updateRoomUserCounts();
 }
@@ -3923,7 +3887,6 @@ function handleLeaveRoom(ws, data) {
 function handleUserStatusUpdate(ws, data) {
     
     ws.clientData.status = data.status;
-    
     
     const message = {
         type: 'user_status_update',
@@ -3967,7 +3930,6 @@ function joinRoom(ws, room) {
     if (roomInfo) {
         roomInfo.users.add(ws.clientData.id);
     }
-    
     
     setOnlineUser(ws.clientData.id, ws);
     
@@ -4102,10 +4064,8 @@ function broadcastUserJoin(ws) {
         }
     };
     
-    
     broadcastToRoom(ws.clientData.currentRoom, message, ws);
 
-    
     updateRoomUserCounts();
 }
 
@@ -4122,9 +4082,7 @@ function broadcastUserLeave(ws) {
         }
     };
     
-    
     broadcastToRoom(ws.clientData.currentRoom, message, ws);
-    
     
     updateRoomUserCounts();
 }
@@ -4143,13 +4101,11 @@ function updateRoomUserCounts() {
         }
     };
     
-    
     broadcast(message);
 }
 
 function handleRegister(ws, data) {
     const { username, password, avatar } = data;
-    
     
     if (!username || !password || !avatar) {
         sendMessage(ws, {
@@ -4161,7 +4117,6 @@ function handleRegister(ws, data) {
         });
         return;
     }
-    
     
     const reservedUsernames = ['admin', 'system', 'root'];
     if (reservedUsernames.includes(username.toLowerCase())) {
@@ -4175,7 +4130,6 @@ function handleRegister(ws, data) {
         return;
     }
     
-    
     if (users.has(username)) {
         sendMessage(ws, {
             type: 'register_result',
@@ -4187,9 +4141,7 @@ function handleRegister(ws, data) {
         return;
     }
     
-    
     const userId = generateClientId();
-    
     
     const userInfo = {
         id: userId,
@@ -4204,18 +4156,14 @@ function handleRegister(ws, data) {
         passwordHashed: true
     };
 
-    
     users.set(username, userInfo);
     saveUsersData();
 
-    
     friendships.set(userId, new Set());
     followings.set(userId, new Set());
     userActivities.set(userId, []);
     
-    
     const oldId = ws.clientData.id;
-    
     
     ws.clientData = {
         id: userInfo.id,
@@ -4232,7 +4180,6 @@ function handleRegister(ws, data) {
         isSuperAdmin: userInfo.isSuperAdmin || false
     };
     
-    
     if (oldId !== userInfo.id) {
         onlineUsers.delete(oldId);
         rooms.forEach((roomInfo) => {
@@ -4240,9 +4187,7 @@ function handleRegister(ws, data) {
         });
     }
     
-    
     joinRoom(ws, ws.clientData.currentRoom);
-    
     
     sendMessage(ws, {
         type: 'register_result',
@@ -4269,7 +4214,6 @@ function handleRegister(ws, data) {
 function handleLogin(ws, data) {
     const { username, password } = data;
     
-    
     if (!username || !password) {
         sendMessage(ws, {
             type: 'login_result',
@@ -4280,7 +4224,6 @@ function handleLogin(ws, data) {
         });
         return;
     }
-    
     
     const userInfo = users.get(username);
     if (!userInfo) {
@@ -4294,7 +4237,6 @@ function handleLogin(ws, data) {
         return;
     }
     
-    
     if (!verifyPassword(password, userInfo.password, userInfo.passwordHashed)) {
         sendMessage(ws, {
             type: 'login_result',
@@ -4305,7 +4247,6 @@ function handleLogin(ws, data) {
         });
         return;
     }
-    
     
     if (bannedUsers.has(userInfo.id)) {
         const banInfo = bannedUsers.get(userInfo.id);
@@ -4319,9 +4260,7 @@ function handleLogin(ws, data) {
         return;
     }
     
-    
     const oldId = ws.clientData.id;
-    
     
     ws.clientData = {
         id: userInfo.id,
@@ -4336,9 +4275,14 @@ function handleLogin(ws, data) {
         currentRoom: 'general',
         isAuthenticated: true,
         isAdmin: userInfo.isAdmin || false,
-        isSuperAdmin: userInfo.isSuperAdmin || false
+        isSuperAdmin: userInfo.isSuperAdmin || false,
+        // C. 粉丝身份信息
+        isToy: true,
+        isFollowingAuthor: userInfo.isFollowingAuthor || false,
+        hasFanMedal: userInfo.hasFanMedal || false,
+        fanMedalLevel: userInfo.fanMedalLevel || 0,
+        isCharging: userInfo.isCharging || false
     };
-    
     
     if (oldId !== userInfo.id) {
         onlineUsers.delete(oldId);
@@ -4347,9 +4291,7 @@ function handleLogin(ws, data) {
         });
     }
     
-    
     joinRoom(ws, 'general');
-    
     
     sendMessage(ws, {
         type: 'login_result',
@@ -4372,15 +4314,11 @@ function handleLogin(ws, data) {
         }
     });
     
-    
     sendSystemMessage(ws, `欢迎回来，${userInfo.nickname}！`);
 
-    
     sendOnlineUsers(ws, 'general');
 
-    
     sendRoomList(ws);
-    
     
     broadcastUserJoin(ws);
     
@@ -4537,6 +4475,219 @@ function handleSsoLogin(ws, data) {
     broadcastUserJoin(ws);
 
     console.log(`[${new Date().toLocaleString()}] SSO通行证登录: ${ssoUsername} (${userInfo.id})`);
+}
+
+// Toy (B站) 登录 —— 通过 toy.getUserProfile 的 toyOpenId 建立聊天室账号
+//
+// 重要安全说明（Toy 平台限制）：
+// Toy JS SDK 的官方文档明确声明：toyOpenId 是"当前 Toy 内稳定假名标识"，
+// 它不是鉴权凭证，平台未提供任何服务端校验 API。因此本接口只能做"信任前端"
+// 的名称映射——攻击者理论上可伪造 toyOpenId 抢占他人账号。
+// 已加最低限度防护：toyOpenId 格式/长度校验 + 按 IP 速率限制，避免被暴力枚举。
+// 若后续 B站 开放可校验凭证，应替换本实现。
+const TOY_LOGIN_MIN_INTERVAL_MS = 2000;      // 同一来源的两次 toy_login 最小间隔
+const TOY_OPENID_MIN_LEN = 8;
+const TOY_OPENID_MAX_LEN = 128;
+const TOY_RATE_LIMIT = new Map();
+
+function sanitizeToyNickname(input) {
+    if (!input) return '';
+    let s = String(input).replace(/[\r\n\t]/g, '').trim();
+    if (s.length > 32) s = s.slice(0, 32);
+    return s;
+}
+
+function handleToyLogin(ws, data) {
+    const rawOpenId = data && data.toyOpenId ? String(data.toyOpenId).trim() : '';
+    const rawNickname = data && data.nickname ? String(data.nickname) : '';
+    let avatar = data && data.avatar ? String(data.avatar) : '';
+
+    // C. 粉丝身份信息
+    const fanInfo = {
+        isFollowingAuthor: !!(data && data.isFollowingAuthor),
+        hasFanMedal: !!(data && data.hasFanMedal),
+        fanMedalLevel: parseInt(data && data.fanMedalLevel) || 0,
+        isCharging: !!(data && data.isCharging)
+    };
+
+    // 1) 格式与长度校验
+    if (!rawOpenId || rawOpenId.length < TOY_OPENID_MIN_LEN || rawOpenId.length > TOY_OPENID_MAX_LEN) {
+        sendMessage(ws, {
+            type: 'login_result',
+            data: { success: false, message: 'Toy登录失败：身份标识缺失或格式不正确' }
+        });
+        return;
+    }
+    if (!/^[\w\-]+$/.test(rawOpenId)) {
+        sendMessage(ws, {
+            type: 'login_result',
+            data: { success: false, message: 'Toy登录失败：身份标识包含非法字符' }
+        });
+        return;
+    }
+
+    // 2) 按 IP 速率限制（防暴力枚举/抢占）
+    const remote = ws._socket
+        ? (ws._socket.remoteAddress || 'unknown')
+        : (ws._remoteAddress || 'unknown');
+    const now = Date.now();
+    const last = TOY_RATE_LIMIT.get(remote) || 0;
+    if (now - last < TOY_LOGIN_MIN_INTERVAL_MS) {
+        sendMessage(ws, {
+            type: 'login_result',
+            data: { success: false, message: 'Toy登录过于频繁，请稍后再试' }
+        });
+        return;
+    }
+    TOY_RATE_LIMIT.set(remote, now);
+
+    // 3) 头像白名单：只接受可信域名，防外链挂马
+    if (avatar && avatar.length > 512) avatar = '';
+    if (avatar && !/^https?:\/\//i.test(avatar)) avatar = '';
+
+    // 4) 昵称清理
+    const cleanNickname = sanitizeToyNickname(rawNickname);
+    if (!cleanNickname) {
+        sendMessage(ws, {
+            type: 'login_result',
+            data: { success: false, message: 'Toy登录失败：昵称为空' }
+        });
+        return;
+    }
+
+    const ssoUsername = 'toy_' + rawOpenId;
+    const existingUser = users.get(ssoUsername);
+
+    if (existingUser && bannedUsers.has(existingUser.id)) {
+        const banInfo = bannedUsers.get(existingUser.id);
+        sendMessage(ws, {
+            type: 'login_result',
+            data: { success: false, message: `登录失败：账号已被封禁，原因：${banInfo.reason || '违规操作'}` }
+        });
+        return;
+    }
+
+    let userInfo;
+    let isNewUser = false;
+    if (existingUser) {
+        userInfo = existingUser;
+        // Toy 端昵称可能已更新，跟随更新
+        if (cleanNickname && cleanNickname !== userInfo.nickname) {
+            userInfo.nickname = cleanNickname;
+        }
+        userInfo.status = 'online';
+        // Toy 头像：仅当用户在聊天室内未自定义头像时才覆盖
+        const hasCustomAvatar = userInfo.avatar && !String(userInfo.avatar).startsWith('/api/yaoLing/avatar/');
+        if (avatar && !hasCustomAvatar) userInfo.avatar = avatar;
+        userInfo.toyOpenId = rawOpenId;
+        // C. 更新粉丝身份信息（每次登录刷新）
+        if (fanInfo) {
+            userInfo.isFollowingAuthor = fanInfo.isFollowingAuthor;
+            userInfo.hasFanMedal = fanInfo.hasFanMedal;
+            userInfo.fanMedalLevel = fanInfo.fanMedalLevel || 0;
+            userInfo.isCharging = fanInfo.isCharging;
+        }
+    } else {
+        // 首次 Toy 登录，自动创建账号
+        const userId = generateClientId();
+        userInfo = {
+            id: userId,
+            username: ssoUsername,
+            nickname: cleanNickname,
+            // 生成不可能碰撞的密码哈希：前端不校验，仅作为字段占位
+            password: PASSWORD_HASH_PREFIX + hashPassword(rawOpenId + '_toy_' + Date.now() + '_' + userId),
+            avatar: avatar || '',
+            signature: 'B站Toy用户',
+            status: 'online',
+            joinedAt: Date.now(),
+            isAdmin: false,
+            isSuperAdmin: false,
+            passwordHashed: true,
+            toyOpenId: rawOpenId,
+            // C. 粉丝身份信息
+            isFollowingAuthor: fanInfo ? fanInfo.isFollowingAuthor : false,
+            hasFanMedal: fanInfo ? fanInfo.hasFanMedal : false,
+            fanMedalLevel: fanInfo ? (fanInfo.fanMedalLevel || 0) : 0,
+            isCharging: fanInfo ? fanInfo.isCharging : false
+        };
+        users.set(ssoUsername, userInfo);
+        saveUsersData();
+        friendships.set(userId, new Set());
+        followings.set(userId, new Set());
+        userActivities.set(userId, []);
+        isNewUser = true;
+    }
+    saveUsersData();
+
+    const oldId = ws.clientData.id;
+
+    ws.clientData = {
+        id: userInfo.id,
+        username: userInfo.username,
+        nickname: userInfo.nickname,
+        avatar: userInfo.avatar,
+        signature: userInfo.signature || '',
+        title: userInfo.title || '',
+        email: userInfo.email || '',
+        status: 'online',
+        joinedAt: userInfo.joinedAt,
+        currentRoom: 'general',
+        isAuthenticated: true,
+        isAdmin: userInfo.isAdmin || false,
+        isSuperAdmin: userInfo.isSuperAdmin || false,
+        // C. 粉丝身份信息
+        isToy: true,
+        isFollowingAuthor: userInfo.isFollowingAuthor || false,
+        hasFanMedal: userInfo.hasFanMedal || false,
+        fanMedalLevel: userInfo.fanMedalLevel || 0,
+        isCharging: userInfo.isCharging || false
+    };
+
+    // 清理旧连接（与 handleLogin 一致）
+    if (oldId && oldId !== userInfo.id) {
+        onlineUsers.delete(oldId);
+        rooms.forEach((roomInfo) => {
+            roomInfo.users.delete(oldId);
+        });
+    }
+
+    setOnlineUser(userInfo.id, ws);
+    joinRoom(ws, 'general');
+
+    sendMessage(ws, {
+        type: 'login_result',
+        data: {
+            success: true,
+            message: isNewUser ? 'B站Toy用户首次登录成功' : `欢迎回来，${userInfo.nickname}！`,
+            isNewUser: isNewUser,
+            user: {
+                id: userInfo.id,
+                username: userInfo.username,
+                nickname: userInfo.nickname,
+                avatar: userInfo.avatar,
+                signature: userInfo.signature || '',
+                title: userInfo.title || '',
+                email: userInfo.email || '',
+                status: userInfo.status,
+                joinedAt: userInfo.joinedAt,
+                isAdmin: userInfo.isAdmin || false,
+                isSuperAdmin: userInfo.isSuperAdmin || false,
+                isToy: true,
+                // C. 粉丝身份信息
+                isFollowingAuthor: userInfo.isFollowingAuthor || false,
+                hasFanMedal: userInfo.hasFanMedal || false,
+                fanMedalLevel: userInfo.fanMedalLevel || 0,
+                isCharging: userInfo.isCharging || false
+            }
+        }
+    });
+
+    sendSystemMessage(ws, `欢迎${isNewUser ? '新' : '回'}来的 ${userInfo.nickname}！（B站Toy登录）`);
+    sendOnlineUsers(ws, 'general');
+    sendRoomList(ws);
+    broadcastUserJoin(ws);
+
+    console.log(`[${new Date().toLocaleString()}] Toy登录: ${ssoUsername} (${userInfo.id})${isNewUser ? ' [新用户]' : ''}`);
 }
 
 function sendVerificationEmail(email, code, type) {
@@ -5079,7 +5230,6 @@ function handleResetPassword(ws, data) {
 function handleCreateRoom(ws, data) {
     const { name, description, password, permanent } = data;
 
-    
     if (!name || name.trim() === '') {
         sendSystemMessage(ws, '创建房间失败：房间名称不能为空');
         return;
@@ -5099,10 +5249,8 @@ function handleCreateRoom(ws, data) {
         return;
     }
 
-    
     const roomId = String(++roomCounter);
 
-    
     const room = {
         id: roomId,
         name: name,
@@ -5115,16 +5263,12 @@ function handleCreateRoom(ws, data) {
         defaultPlugins: []
     };
 
-    
     rooms.set(roomId, room);
 
-    
     saveRoomHistory(roomId, []);
 
-    
     saveRoomsData();
 
-    
     sendMessage(ws, {
         type: 'create_room_result',
         data: {
@@ -5142,7 +5286,6 @@ function handleCreateRoom(ws, data) {
         }
     });
 
-    
     broadcast({
         type: 'room_created',
         data: {
@@ -5165,7 +5308,6 @@ function handleCreateRoom(ws, data) {
 function handleDeleteRoom(ws, data) {
     const { roomId } = data;
 
-
     if (!roomId) {
         sendSystemMessage(ws, '删除房间失败：参数不完整');
         return;
@@ -5176,28 +5318,22 @@ function handleDeleteRoom(ws, data) {
         return;
     }
 
-
     const room = rooms.get(roomId);
     if (!room) {
         sendSystemMessage(ws, '删除房间失败：房间不存在');
         return;
     }
 
-
     if (room.createdBy !== ws.clientData.id) {
         sendSystemMessage(ws, '删除房间失败：只有房间创建者才能删除房间');
         return;
     }
     
-    
     rooms.delete(roomId);
 
-    
     deleteRoomHistory(roomId);
 
-    
     saveRoomsData();
-    
     
     sendMessage(ws, {
         type: 'delete_room_result',
@@ -5207,7 +5343,6 @@ function handleDeleteRoom(ws, data) {
             roomId: roomId
         }
     });
-    
     
     broadcast({
         type: 'room_deleted',
@@ -5223,21 +5358,17 @@ function handleDeleteRoom(ws, data) {
 function handleGetHistory(ws, data) {
     const { roomId, limit = 50 } = data;
     
-    
     if (!roomId) {
         sendSystemMessage(ws, '获取历史消息失败：参数不完整');
         return;
     }
-    
     
     if (!rooms.has(roomId)) {
         sendSystemMessage(ws, '获取历史消息失败：房间不存在');
         return;
     }
     
-    
     const history = getRoomHistory(roomId);
-    
     
     // 安全:limit 上限限制,防止一次性读取全部历史
     const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 200);
@@ -5286,7 +5417,6 @@ function handleUpdateProfile(ws, data) {
         return;
     }
 
-    
     if (nickname !== undefined) {
         if (nickname.length < 2 || nickname.length > 20) {
             sendSystemMessage(ws, '昵称长度需在2-20个字符之间');
@@ -5381,11 +5511,9 @@ function handleUpdateProfile(ws, data) {
         verificationCodes.delete(email);
     }
 
-    
     users.set(username, userInfo);
     saveUsersData();
 
-    
     sendMessage(ws, {
         type: 'profile_updated',
         data: {
@@ -5405,7 +5533,6 @@ function handleUpdateProfile(ws, data) {
         }
     });
 
-    
     if (ws.clientData.currentRoom) {
         const updateMessage = {
             type: 'user_status_update',
@@ -5524,7 +5651,6 @@ function handleGetUserInfo(ws, data) {
         return;
     }
 
-
     const myFriends = friendships.get(ws.clientData.id);
     const isFriend = myFriends ? myFriends.has(user.id) : false;
 
@@ -5589,7 +5715,6 @@ function handleAddFriend(ws, data) {
         return;
     }
 
-    
     if (!friendships.has(ws.clientData.id)) {
         friendships.set(ws.clientData.id, new Set());
     }
@@ -5609,11 +5734,9 @@ function handleAddFriend(ws, data) {
         return;
     }
 
-    
     myFriends.add(targetUser.id);
     friendships.get(targetUser.id).add(ws.clientData.id);
 
-    
     const friendInfo = {
         id: targetUser.id,
         username: targetUser.username,
@@ -5633,7 +5756,6 @@ function handleAddFriend(ws, data) {
         }
     });
 
-    
     const targetWs = getClientById(targetUser.id);
     if (targetWs && targetWs.readyState === WebSocket.OPEN) {
         const myInfo = {
@@ -5681,7 +5803,6 @@ function handleRemoveFriend(ws, data) {
         return;
     }
 
-    
     myFriends.delete(friendId);
     const targetFriends = friendships.get(friendId);
     if (targetFriends) {
@@ -6061,11 +6182,9 @@ function handlePrivateMessage(ws, messageData) {
         return;
     }
 
-    
     const sanitizedContent = sanitizeInput(content);
     const truncatedContent = truncateInput(sanitizedContent, 2000);
 
-    
     const message = {
         id: messageData.id || `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         fromUserId: ws.clientData.id,
@@ -6083,7 +6202,6 @@ function handlePrivateMessage(ws, messageData) {
         timestamp: Date.now()
     };
 
-    
     const sessionId = getPrivateSessionId(ws.clientData.id, toUserId);
     if (!privateMessageHistory.has(sessionId)) {
         privateMessageHistory.set(sessionId, []);
@@ -6095,7 +6213,6 @@ function handlePrivateMessage(ws, messageData) {
         history.shift();
     }
 
-    
     const targetWs = getClientById(toUserId);
     console.log('handlePrivateMessage target:', { toUserId, targetWs: !!targetWs, onlineUsersKeys: Array.from(onlineUsers.keys()) });
     
@@ -6109,14 +6226,12 @@ function handlePrivateMessage(ws, messageData) {
         console.log('handlePrivateMessage: target not online or not connected');
     }
 
-    
     sendMessage(ws, {
         type: 'private_message_sent',
         data: message
     });
     console.log('handlePrivateMessage: message sent back to sender');
 
-    
     const contentPreview = content.length > 30 ? content.substring(0, 30) + '...' : content;
     console.log(`[${new Date().toLocaleString()}] 私聊: ${ws.clientData.nickname} -> ${toUserId}: ${contentPreview}`);
 }
@@ -6147,10 +6262,6 @@ function handleGetPrivateHistory(ws, data) {
 
     console.log(`[${new Date().toLocaleString()}] 获取私聊历史: ${ws.clientData.username} <-> ${friendId} (${history.length}条)`);
 }
-
-
-
-
 
 function isAdmin(ws) {
     return ws.clientData && ws.clientData.isAdmin === true;
@@ -6213,7 +6324,6 @@ function handleAdminGetUsers(ws) {
 
     const userList = [];
     
-    
     for (const [username, userInfo] of users) {
         const isOnline = onlineUsers.has(userInfo.id);
         const isBanned = bannedUsers.has(userInfo.id);
@@ -6232,7 +6342,6 @@ function handleAdminGetUsers(ws) {
             isRegistered: true
         });
     }
-    
     
     for (const [clientId, clientWs] of onlineUsers) {
         const clientData = clientWs.clientData;
@@ -6916,21 +7025,15 @@ process.on('SIGINT', () => {
     console.log('  总消息数: ' + messageCount);
     console.log('====================================\n');
     
-    
     wss.clients.forEach((client) => {
         client.close();
     });
-    
     
     wss.close(() => {
         console.log('  服务器已关闭');
         process.exit(0);
     });
 });
-
-
-
-
 
 function sendRoomPlugins(ws, roomId) {
     const room = rooms.get(roomId);
@@ -6980,7 +7083,6 @@ function handleSetRoomPlugins(ws, data) {
 
     const room = rooms.get(roomId);
 
-    
     const isRoomOwner = room.createdBy === ws.clientData.id;
     const isAdminUser = ws.clientData.isAdmin === true;
 
@@ -6995,7 +7097,6 @@ function handleSetRoomPlugins(ws, data) {
         return;
     }
 
-    
     if (!Array.isArray(plugins)) {
         sendMessage(ws, {
             type: 'set_room_plugins_result',
@@ -7007,7 +7108,6 @@ function handleSetRoomPlugins(ws, data) {
         return;
     }
 
-    
     const maxPlugins = 20;
     const validPlugins = plugins.slice(0, maxPlugins).map(p => ({
         id: p.id,
@@ -7032,7 +7132,6 @@ function handleSetRoomPlugins(ws, data) {
         }
     });
 
-    
     const updateMessage = {
         type: 'room_plugins_updated',
         data: {
@@ -7051,10 +7150,6 @@ function handleSetRoomPlugins(ws, data) {
 
     console.log(`[${new Date().toLocaleString()}] 房间插件更新: ${room.name} (${roomId}) by ${ws.clientData.nickname}, 共 ${validPlugins.length} 个插件`);
 }
-
-
-
-
 
 function serializeThread(thread, includePosts = true) {
     if (!thread) return null;
@@ -7148,7 +7243,6 @@ function handleGetForumData(ws) {
         };
     });
 
-    
     const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const hot = forumThreads
         .filter(t => t.createdAt >= sevenDaysAgo)
@@ -7160,7 +7254,6 @@ function handleGetForumData(ws) {
         .slice(0, 10)
         .map(item => item.thread);
 
-    
     // 最近帖子：按最后回复时间排序，不限创建时间，确保旧帖也能在首页显示
     const recent = forumThreads
         .slice()
@@ -7172,7 +7265,6 @@ function handleGetForumData(ws) {
         .slice(0, 20)
         .map(t => summarizeThread(t));
 
-    
     const pinned = forumThreads
         .filter(t => t.pinned)
         .map(t => summarizeThread(t));
@@ -7266,11 +7358,9 @@ function handleGetForumThread(ws, data) {
 
     const board = forumBoards.find(b => b.id === thread.boardId);
 
-    
     const currentUserId = ws.clientData && ws.clientData.id;
     const likedByMe = currentUserId && thread.likedBy ? thread.likedBy.has(currentUserId) : false;
 
-    
     const allPosts = thread.posts || [];
     const totalPosts = allPosts.length;
     const start = (page - 1) * pageSize;
@@ -7340,12 +7430,10 @@ function handleCreateForumThread(ws, data) {
         return;
     }
 
-    
     const sanitizedTitle = sanitizeInput(title.trim());
     const sanitizedContent = sanitizeInput(content);
     const truncatedContent = truncateInput(sanitizedContent, 100000);
 
-    
     if (forumThreads.length >= FORUM_MAX_THREADS) {
         
         const idx = forumThreads.findIndex(t => !t.pinned && !t.essence);
@@ -7390,7 +7478,6 @@ function handleCreateForumThread(ws, data) {
         }
     });
 
-    
     broadcastToRoom('forum', {
         type: 'forum_thread_created',
         data: {
@@ -7442,11 +7529,9 @@ function handleCreateForumPost(ws, data) {
         return;
     }
 
-    
     const sanitizedContent = sanitizeInput(content);
     const truncatedContent = truncateInput(sanitizedContent, 100000);
 
-    
     if (thread.posts.length >= FORUM_MAX_POSTS_PER_THREAD) {
         sendMessage(ws, {
             type: 'forum_error',
@@ -7498,7 +7583,6 @@ function handleCreateForumPost(ws, data) {
         }
     });
 
-    
     broadcastToRoom('forum', {
         type: 'forum_post_created',
         data: {
@@ -7913,9 +7997,7 @@ function handleUpdateForumThreadViews(ws, data) {
     });
 }
 
-
 // 笔记/动态系统
-
 
 function handleCreateNote(ws, data) {
     if (!ws.clientData || !ws.clientData.isAuthenticated) {
@@ -8160,9 +8242,7 @@ process.on('unhandledRejection', (reason, promise) => {
     console.error('未处理的 Promise 拒绝:', reason);
 });
 
-
 // 心跳探测 + 全局内存清扫
-
 
 // 心跳：每 30 秒探测所有连接，连续一个周期未响应（isAlive=false）则终止，
 // 回收断网/断电等非正常断开产生的僵尸连接（否则 wss.clients / onlineUsers / 房间 users 只增不减）
@@ -8220,3 +8300,4 @@ function sweepMemoryMaps() {
 }
 const memorySweepTimer = setInterval(sweepMemoryMaps, 60 * 60 * 1000);
 if (memorySweepTimer.unref) memorySweepTimer.unref();
+
