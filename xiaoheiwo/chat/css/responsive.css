@@ -105,11 +105,9 @@
         height: 44px;
     }
     
-    
     .main-content {
         flex-direction: column;
     }
-    
     
     .sidebar {
         position: fixed;
@@ -138,7 +136,6 @@
         transform: translateX(-280px);
     }
     
-    
     .navbar {
         padding: env(safe-area-inset-top, 0px) var(--spacing-md);
     }
@@ -154,7 +151,6 @@
     .user-info span {
         display: none;
     }
-    
     
     .messages {
         padding: var(--spacing-md);
@@ -195,7 +191,6 @@
         font-size: 14px;
     }
     
-    
     .input-area {
         padding: var(--spacing-md);
         padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom));
@@ -206,7 +201,6 @@
         justify-content: center;
     }
     
-    
     .modal-content {
         width: 100%;
         max-width: 400px;
@@ -214,7 +208,6 @@
         max-height: calc(100vh - 24px);
         max-height: calc(100dvh - 24px);
     }
-    
     
     .emoji-panel {
         position: static;
@@ -266,7 +259,6 @@
         grid-template-columns: repeat(6, 1fr);
     }
     
-    
     .sidebar-toggle {
         display: flex;
         align-items: center;
@@ -295,7 +287,6 @@
         background-color: #333333;
     }
     
-    
     .online-count-mobile {
         display: inline-block;
         background-color: var(--primary-color);
@@ -305,7 +296,6 @@
         border-radius: 10px;
         margin-left: var(--spacing-xs);
     }
-    
     
     .system-info p {
         font-size: var(--font-size-xs);
@@ -661,3 +651,4 @@
         color: black;
     }
 }
+

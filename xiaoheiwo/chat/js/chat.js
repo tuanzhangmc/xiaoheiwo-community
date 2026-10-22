@@ -2,9 +2,7 @@ const ChatManager = {
     
     currentRoom: 'general',
 
-    
     messages: new Map(),
-    
     
     privateMessages: new Map(),
     
@@ -13,7 +11,6 @@ const ChatManager = {
         public: null,
         private: null
     },
-    
     
     rooms: new Map([
         ['general', {
@@ -27,24 +24,18 @@ const ChatManager = {
         }]
     ]),
 
-    
     init() {
         
         this.loadAllMessages();
         
-        
         this.setupWebSocketListeners();
 
-        
         this.initMessageContextMenu();
 
-        
         this.initRoomContextMenu();
 
-        
         this.initRoomSearch();
 
-        
         this.renderRoomList();
         
         const quoteBarCloseBtn = document.getElementById('quoteBarClose');
@@ -57,7 +48,6 @@ const ChatManager = {
         }
     },
 
-    
     initMessageContextMenu() {
         const contextMenu = document.getElementById('messageContextMenu');
         const quoteMessageBtn = document.getElementById('quoteMessage');
@@ -231,7 +221,6 @@ const ChatManager = {
         return `<div class="message-quote"><span class="message-quote-name">${name}</span><span class="message-quote-content">${text}</span></div>`;
     },
     
-    
     getMessageCopyText(message) {
         if (!message) return '';
         const content = message.content || '';
@@ -257,7 +246,6 @@ const ChatManager = {
         }
     },
     
-    
     getMessageById(messageId) {
         for (const [room, messages] of this.messages) {
             const message = messages.find(msg => msg.id === messageId);
@@ -278,7 +266,6 @@ const ChatManager = {
         return false;
     },
     
-    
     setupWebSocketListeners() {
         
         if (this._listenersSetup) {
@@ -290,51 +277,41 @@ const ChatManager = {
             this.handleNewMessage(messageData);
         });
         
-        
         WebSocketManager.on('systemMessage', (messageData) => {
             this.handleSystemMessage(messageData);
         });
-        
         
         WebSocketManager.on('onlineUsers', (data) => {
             this.handleOnlineUsersUpdate(data);
         });
         
-        
         WebSocketManager.on('userJoin', (userData) => {
             this.handleUserJoin(userData);
         });
-        
         
         WebSocketManager.on('userLeave', (userData) => {
             this.handleUserLeave(userData);
         });
         
-        
         WebSocketManager.on('userStatusUpdate', (data) => {
             this.handleUserStatusUpdate(data);
         });
-        
         
         WebSocketManager.on('createRoomResult', (data) => {
             this.handleCreateRoomResult(data);
         });
         
-        
         WebSocketManager.on('roomCreated', (data) => {
             this.handleRoomCreated(data);
         });
-        
         
         WebSocketManager.on('roomDeleted', (data) => {
             this.handleRoomDeleted(data);
         });
         
-        
         WebSocketManager.on('roomList', (data) => {
             this.handleRoomListUpdate(data);
         });
-        
         
         WebSocketManager.on('roomCounts', (data) => {
             this.handleRoomCountsUpdate(data);
@@ -356,7 +333,6 @@ const ChatManager = {
         });
     },
 
-    
     loadAllMessages() {
         const allMessages = Storage.getAllMessages();
         
@@ -381,37 +357,29 @@ const ChatManager = {
         }
     },
 
-    
     switchRoom(room) {
         
         const oldRoom = this.currentRoom;
         WebSocketManager.leaveRoom(this.currentRoom);
 
-        
         if (window.PluginManager && oldRoom && oldRoom !== room) {
             window.PluginManager.uninstallRoomPlugins(oldRoom);
         }
 
-        
         this.currentRoom = room;
 
-        
         WebSocketManager.joinRoom(this.currentRoom);
 
-        
         if (typeof WebSocketManager.sendGetHistory === 'function') {
             WebSocketManager.sendGetHistory(this.currentRoom, 100);
         }
 
-        
         this.loadRoomMessages(room);
         this.renderMessages(room);
 
-        
         this.updateCurrentRoomName();
     },
 
-    
     loadRoomMessages(room) {
         if (!this.messages.has(room)) {
             const messages = Storage.getMessages(room);
@@ -419,24 +387,19 @@ const ChatManager = {
         }
     },
 
-    
     getMessages(room) {
         return this.messages.get(room) || [];
     },
 
-    
     getCurrentRoomMessages() {
         return this.getMessages(this.currentRoom);
     },
 
-    
     sendMessage(content, type = 'text') {
         
         if (!content || (type === 'text' && content.trim() === '')) {
             return;
         }
-        
-        
         
         let safeContent;
         if (type === 'text') {
@@ -444,7 +407,6 @@ const ChatManager = {
         } else {
             safeContent = content;
         }
-        
         
         const message = {
             id: Utils.generateId(),
@@ -457,19 +419,15 @@ const ChatManager = {
             isOwn: true
         };
         
-        
         this.addMessage(this.currentRoom, message);
         
-        
         WebSocketManager.sendUserMessage(this.currentRoom, safeContent, type, message.id, message.replyTo);
-        
         
         this.clearInput();
         
         this.clearQuote('public');
     },
 
-    
     addMessage(room, message) {
         
         const messageWithDefaults = {
@@ -482,7 +440,6 @@ const ChatManager = {
             timestamp: message.timestamp || Date.now(),
             isOwn: message.isOwn || false
         };
-        
         
         let roomMessages = this.getMessages(room);
         
@@ -534,7 +491,6 @@ const ChatManager = {
         return true; // 消息添加成功
     },
 
-    
     handleNewMessage(messageData) {
         
         const currentUserId = UserManager.getCurrentUser()?.id;
@@ -567,7 +523,6 @@ const ChatManager = {
         }
     },
 
-    
     handleSystemMessage(messageData) {
         
         const systemMessage = {
@@ -580,11 +535,9 @@ const ChatManager = {
             isOwn: false
         };
         
-        
         this.addMessage(systemMessage.room, systemMessage);
     },
 
-    
     handleUserJoin(userData) {
         
         this.handleSystemMessage({
@@ -593,13 +546,11 @@ const ChatManager = {
             timestamp: Date.now()
         });
         
-        
         UserManager.addOnlineUser(userData.user);
         
         UIManager.renderOnlineUsers();
     },
 
-    
     handleUserLeave(userData) {
         
         this.handleSystemMessage({
@@ -608,56 +559,44 @@ const ChatManager = {
             timestamp: Date.now()
         });
         
-        
         UserManager.removeOnlineUser(userData.user.id);
         
         UIManager.renderOnlineUsers();
     },
     
-    
     handleOnlineUsersUpdate(data) {
         
         UserManager.onlineUsers.clear();
-        
         
         data.users.forEach(user => {
             UserManager.addOnlineUser(user);
         });
         
-        
         UIManager.renderOnlineUsers();
     },
-    
     
     handleUserStatusUpdate(data) {
         
         UserManager.updateOnlineUser(data.user);
         
-        
         UIManager.renderOnlineUsers();
     },
 
-    
     renderMessages(room) {
         const messagesContainer = document.getElementById('messages');
         if (!messagesContainer) return;
         
-        
         messagesContainer.innerHTML = '';
         
-        
         const messages = this.getMessages(room);
-        
         
         messages.forEach(message => {
             this.renderMessage(message, false);
         });
         
-        
         this.scrollToBottom();
     },
 
-    
     renderMessage(message, animate = true, container = null) {
         const messagesContainer = container || document.getElementById('messages');
         if (!messagesContainer) return;
@@ -667,7 +606,6 @@ const ChatManager = {
         const messageElement = document.createElement('div');
         messageElement.className = `message ${message.isOwn ? 'own' : ''} ${message.type}`;
         messageElement.dataset.messageId = message.id; 
-        
         
         let messageContent = '';
         
@@ -781,12 +719,10 @@ const ChatManager = {
         }
     },
 
-    
     renderCurrentRoomMessages() {
         this.renderMessages(this.currentRoom);
     },
 
-    
     scrollToBottom() {
         const messagesContainer = document.getElementById('messages');
         if (messagesContainer) {
@@ -794,7 +730,6 @@ const ChatManager = {
         }
     },
 
-    
     clearInput() {
         const messageInput = document.getElementById('messageInput');
         if (messageInput) {
@@ -805,7 +740,6 @@ const ChatManager = {
         }
     },
 
-    
     createRoom(name, description, password = null, permanent = false) {
         
         const currentUser = UserManager.getCurrentUser();
@@ -815,20 +749,17 @@ const ChatManager = {
             return null;
         }
 
-        
         WebSocketManager.sendCreateRoom(name, description, password, permanent);
 
         return 'pending';
     },
 
-    
     renderRoomList() {
         const roomsList = document.getElementById('rooms');
         if (!roomsList) return;
 
         const searchTerm = (this._roomSearchTerm || '').toLowerCase().trim();
 
-        
         const generalRoom = roomsList.querySelector('[data-room="general"]');
         roomsList.innerHTML = '';
         if (generalRoom) {
@@ -838,11 +769,9 @@ const ChatManager = {
             }
         }
 
-        
         this.rooms.forEach((room, roomId) => {
             if (roomId === 'general') return;
 
-            
             if (searchTerm) {
                 const matchId = roomId.toLowerCase().includes(searchTerm);
                 const matchName = (room.name || '').toLowerCase().includes(searchTerm);
@@ -893,12 +822,10 @@ const ChatManager = {
         }
     },
 
-    
     // 房间切换事件委托在 renderRoomList 里
     setupRoomSwitchListeners() {
     },
 
-    
     initRoomSearch() {
         const searchInput = document.getElementById('roomSearchInput');
         if (!searchInput) return;
@@ -912,7 +839,6 @@ const ChatManager = {
         });
     },
 
-    
     updateCurrentRoomName() {
         const roomNameElement = document.getElementById('currentRoomName');
         if (roomNameElement) {
@@ -921,7 +847,6 @@ const ChatManager = {
         }
     },
 
-    
     showNotification(message, opts = {}) {
         if (!message || !message.sender) return;
         
@@ -953,7 +878,6 @@ const ChatManager = {
         }
     },
 
-    
     searchMessages(keyword, room = this.currentRoom) {
         const messages = this.getMessages(room);
         const lowerKeyword = keyword.toLowerCase();
@@ -964,43 +888,35 @@ const ChatManager = {
         });
     },
 
-    
     clearMessages(room) {
         
         this.messages.set(room, []);
         
-        
         Storage.clearMessages(room);
-        
         
         if (room === this.currentRoom) {
             this.renderMessages(room);
         }
     },
 
-    
     clearCurrentRoomMessages() {
         this.clearMessages(this.currentRoom);
     },
 
-    
     exportMessages(room = this.currentRoom) {
         const messages = this.getMessages(room);
         const roomNames = {
             'general': '默认房间'
         };
         
-        
         let exportContent = `罗小黑聊天室 - ${roomNames[room] || room} 聊天记录\n`;
         exportContent += `导出时间: ${Utils.formatDateTime(Date.now())}\n`;
         exportContent += `总消息数: ${messages.length}\n\n`;
-        
         
         messages.forEach(message => {
             const time = Utils.formatDateTime(message.timestamp);
             exportContent += `${time} ${message.sender.nickname}: ${message.content}\n`;
         });
-        
         
         const blob = new Blob([exportContent], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -1013,24 +929,20 @@ const ChatManager = {
         URL.revokeObjectURL(url);
     },
 
-    
     getUserMessages(userId, room = this.currentRoom) {
         const messages = this.getMessages(room);
         return messages.filter(message => message.sender.id === userId);
     },
 
-    
     getCurrentRoomMessageCount() {
         return this.getCurrentRoomMessages().length;
     },
 
-    
     reset() {
         this.currentRoom = 'general';
         this.messages.clear();
         Storage.clearAllMessages();
     },
-    
     
     deleteMessage(messageId) {
         const message = this.getMessageById(messageId);
@@ -1046,13 +958,11 @@ const ChatManager = {
                 }
             }
             
-            
             if (message.room === this.currentRoom) {
                 this.renderCurrentRoomMessages();
             }
         }
     },
-    
     
     recallMessage(messageId) {
         const message = this.getMessageById(messageId);
@@ -1074,13 +984,11 @@ const ChatManager = {
                     }
                 }
                 
-                
                 this.handleSystemMessage({
                     room: message.room,
                     content: `${message.sender.nickname} 撤回了一条消息`,
                     timestamp: now
                 });
-                
                 
                 if (message.room === this.currentRoom) {
                     this.renderCurrentRoomMessages();
@@ -1090,7 +998,6 @@ const ChatManager = {
             }
         }
     },
-    
     
     initRoomContextMenu() {
         const contextMenu = document.getElementById('roomContextMenu');
@@ -1111,10 +1018,8 @@ const ChatManager = {
             selectedRoomId = null;
         };
         
-        
         const showContextMenu = (e, roomId) => {
             e.preventDefault();
-            
             
             const room = this.rooms.get(roomId);
             const currentUser = UserManager.getCurrentUser();
@@ -1127,9 +1032,7 @@ const ChatManager = {
             }
         };
         
-        
         document.addEventListener('click', closeContextMenu);
-        
         
         document.addEventListener('contextmenu', (e) => {
             const roomItem = e.target.closest('.room-item');
@@ -1140,7 +1043,6 @@ const ChatManager = {
                 }
             }
         });
-        
         
         document.addEventListener('touchstart', (e) => {
             const roomItem = e.target.closest('.room-item');
@@ -1179,7 +1081,6 @@ const ChatManager = {
             }
         });
         
-        
         deleteRoomBtn.addEventListener('click', () => {
             if (selectedRoomId) {
                 this.deleteRoom(selectedRoomId);
@@ -1188,14 +1089,12 @@ const ChatManager = {
         });
     },
     
-    
     deleteRoom(roomId) {
         
         if (roomId === 'general') {
             console.error('无法删除默认房间');
             return false;
         }
-        
         
         const room = this.rooms.get(roomId);
         const currentUser = UserManager.getCurrentUser();
@@ -1206,28 +1105,22 @@ const ChatManager = {
             return false;
         }
         
-        
         if (!confirm(`确定要删除房间 "${room.name}" 吗？`)) {
             return false;
         }
-        
         
         if (this.currentRoom === roomId) {
             this.switchRoom('general');
         }
         
-        
         this.rooms.delete(roomId);
         
-        
         this.renderRoomList();
-        
         
         WebSocketManager.sendDeleteRoom(roomId);
         
         return true;
     },
-    
     
     handleCreateRoomResult(data) {
         if (data.success && data.room) {
@@ -1237,17 +1130,14 @@ const ChatManager = {
                 users: new Set()
             });
 
-            
             this.renderRoomList();
 
-            
             this.switchRoom(data.room.id);
         } else {
             alert(data.message || '创建房间失败');
         }
     },
 
-    
     handleRoomCreated(data) {
         if (data.room && !this.rooms.has(data.room.id)) {
             this.rooms.set(data.room.id, {
@@ -1257,7 +1147,6 @@ const ChatManager = {
             this.renderRoomList();
         }
     },
-    
     
     handleRoomDeleted(data) {
         if (data.roomId && this.rooms.has(data.roomId)) {
@@ -1270,7 +1159,6 @@ const ChatManager = {
             this.renderRoomList();
         }
     },
-    
     
     handleRoomListUpdate(data) {
         if (data.rooms) {
@@ -1302,7 +1190,6 @@ const ChatManager = {
             this.renderRoomList();
         }
     },
-    
     
     handleRoomCountsUpdate(data) {
         if (data.counts) {
@@ -1950,3 +1837,4 @@ if (typeof module !== 'undefined' && module.exports) {
     window.ChatManager = ChatManager;
     window.MentionManager = MentionManager;
 }
+

@@ -35,7 +35,6 @@ const ForumManager = {
     timelinePage: 1,
     currentTimeline: 'local',
 
-    
     init() {
         if (this._initialized) return;
         this._initialized = true;
@@ -46,7 +45,6 @@ const ForumManager = {
         this.initProfileImageFeatures();
         this._installKeyboardGuard();
 
-        
         if (window.ChatManager && typeof window.ChatManager.switchRoom === 'function') {
             const origSwitchRoom = window.ChatManager.switchRoom.bind(window.ChatManager);
             const self = this;
@@ -70,7 +68,6 @@ const ForumManager = {
             };
         }
 
-        
         if (window.WebSocketManager) {
             window.WebSocketManager.on('roomList', (data) => {
                 this.patchForumRoomItem(data);
@@ -119,7 +116,6 @@ const ForumManager = {
         return !!(this._kbGuardUntil && Date.now() < this._kbGuardUntil);
     },
 
-    
     patchForumRoomItem(data) {
         if (!data || !data.rooms) return;
         const forumRoom = data.rooms.find(r => r.id === this.FORUM_ROOM_ID || r.type === 'forum');
@@ -238,7 +234,6 @@ const ForumManager = {
             forumNickname.addEventListener('click', () => this.goProfile());
         }
 
-
         // HTML中存在多个 forumBackToChatBtn（header 内 + 浮动按钮），需全部绑定
         document.querySelectorAll('#forumBackToChatBtn').forEach(backBtn => {
             backBtn.addEventListener('click', () => {
@@ -252,13 +247,11 @@ const ForumManager = {
             });
         });
 
-        
         const homeBtn = $('forumHomeBtn');
         if (homeBtn) {
             homeBtn.addEventListener('click', () => this.goHome());
         }
 
-        
         const menuBtn = $('forumMenuBtn');
         if (menuBtn) {
             menuBtn.addEventListener('click', () => {
@@ -331,19 +324,16 @@ const ForumManager = {
             });
         });
 
-        
         const newThreadBtn = $('forumNewThreadBtn');
         if (newThreadBtn) {
             newThreadBtn.addEventListener('click', () => this.openEditor(null));
         }
 
-        
         const boardNewBtn = $('forumBoardNewThreadBtn');
         if (boardNewBtn) {
             boardNewBtn.addEventListener('click', () => this.openEditor(this.currentBoardId));
         }
 
-        
         const searchBtn = $('forumSearchBtn');
         const searchInput = $('forumSearchInput');
         if (searchBtn) {
@@ -366,7 +356,6 @@ const ForumManager = {
             });
         }
 
-        
         const breadcrumb = $('forumBreadcrumb');
         if (breadcrumb) {
             breadcrumb.addEventListener('click', (e) => {
@@ -378,7 +367,6 @@ const ForumManager = {
             });
         }
 
-        
         const editorSubmit = $('forumEditorSubmitBtn');
         const editorCancel = $('forumEditorCancelBtn');
         const editorContent = $('forumEditorContent');
@@ -443,7 +431,6 @@ const ForumManager = {
             });
         }
 
-        
         const editorTools = document.querySelector('.forum-editor-tools');
         if (editorTools) {
             editorTools.addEventListener('click', (e) => {
@@ -455,7 +442,6 @@ const ForumManager = {
 
         this.initForumEmojiPanel();
 
-        
         const replySubmit = $('forumReplySubmitBtn');
         const replyContent = $('forumReplyContent');
         const replyCount = $('forumReplyCount');
@@ -475,7 +461,6 @@ const ForumManager = {
                 }
             });
         }
-
 
         const categoryTabs = $('forumCategoryTabs');
         if (categoryTabs) {
@@ -606,9 +591,7 @@ const ForumManager = {
         if (app) app.style.display = 'none';
         if (forumApp) forumApp.style.display = 'flex';
 
-
         this.updateUserInfo();
-
 
         if (window.PluginManager && window.PluginManager.API) {
             window.PluginManager.API.emit('roomChange', { room: this.FORUM_ROOM_ID, type: 'forum' });
@@ -628,13 +611,11 @@ const ForumManager = {
         if (forumApp) forumApp.style.display = 'none';
         if (app) app.style.display = '';
 
-        
         if (window.PluginManager && window.PluginManager.API) {
             window.PluginManager.API.emit('roomChange', { room: 'general', type: 'chat' });
         }
     },
 
-    
     updateUserInfo() {
         const user = window.UserManager && window.UserManager.getCurrentUser();
         const avatarEl = document.getElementById('forumUserAvatar');
@@ -669,12 +650,10 @@ const ForumManager = {
         const view = document.getElementById('forumView' + viewName.charAt(0).toUpperCase() + viewName.slice(1));
         if (view) view.classList.add('active');
 
-        
         if (window.PluginManager && window.PluginManager.API) {
             window.PluginManager.API.emit('forumPageChange', { view: viewName, boardId: this.currentBoardId, threadId: this.currentThreadId });
         }
 
-        
         const main = document.querySelector('.forum-main');
         if (main) main.scrollTop = 0;
     },
@@ -2510,7 +2489,6 @@ const ForumManager = {
             }
         }
 
-        
         const postsList = document.getElementById('forumPostsList');
         if (postsList) {
             const posts = data.posts || [];
@@ -2523,7 +2501,6 @@ const ForumManager = {
         }
         this.renderPager('forumPostsPager', data.page, data.pageSize, data.totalPosts, (p) => this.goThread(thread.id, p));
 
-        
         const replyBox = document.querySelector('.forum-reply-box');
         if (replyBox) {
             if (thread.locked) {
@@ -3488,9 +3465,7 @@ const ForumManager = {
         setTimeout(() => t.remove(), 2800);
     },
 
-
     // 动态时间线
-
 
     initTimeline() {
         // 发布按钮
@@ -3882,9 +3857,7 @@ const ForumManager = {
             .replace(/'/g, '&#39;');
     },
 
-
     // 图片预览 & 上传进度
-
 
     initProfileImageFeatures() {
         // 头像点击预览
@@ -4152,3 +4125,4 @@ window.ForumManager = ForumManager;
         document.addEventListener('DOMContentLoaded', boot);
     }
 })();
+

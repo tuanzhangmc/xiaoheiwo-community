@@ -23,7 +23,6 @@ const passTokenCache = new Map();
 // 依赖注入容器
 let ctx = null;
 
-
 //  初始化：接收 websocket-server.js 传入的依赖
 
 function init(deps) {
@@ -39,7 +38,6 @@ function init(deps) {
         }
     }, 60 * 60 * 1000);
 }
-
 
 //  工具函数
 
@@ -92,7 +90,6 @@ function parseIntParam(url, key, defVal) {
     return isNaN(n) ? defVal : n;
 }
 
-
 //  通行证 Token 验证（读取 pass-server 的数据文件）
 
 function verifyPassToken(passToken) {
@@ -132,7 +129,6 @@ function verifyPassToken(passToken) {
         return null;
     }
 }
-
 
 //  会话认证：从 HTTP 请求中验证 sessionToken，返回聊天室用户信息
 
@@ -196,7 +192,6 @@ function requireAdmin(req, res) {
     return auth;
 }
 
-
 //  序列化辅助
 
 function serializeUserBrief(userInfo) {
@@ -254,7 +249,6 @@ function serializeNote(note) {
         visibility: note.visibility || 'public'
     };
 }
-
 
 // 路由函数
 
@@ -485,9 +479,7 @@ async function handleRequest(req, res, url, pathname, parts) {
     }
 }
 
-
 //  认证 API
-
 
 // POST /api/client/auth/sso-login
 // 请求：{ passToken } 或 Header: Authorization: Bearer <passToken>
@@ -601,9 +593,7 @@ function handleAuthMe(req, res) {
     });
 }
 
-
 //  用户 API
-
 
 // GET /api/client/user/me
 function handleGetMe(req, res) {
@@ -758,9 +748,7 @@ async function handleUpdateUsername(req, res) {
     sendJSON(res, 200, { success: true, username: trimmed, message: '用户名修改成功' });
 }
 
-
 //  好友 API
-
 
 // GET /api/client/friends
 function handleGetFriends(req, res) {
@@ -857,9 +845,7 @@ function handleRemoveFriend(req, res, friendId) {
     sendJSON(res, 200, { success: true, message: '删除好友成功', friendId: friendId });
 }
 
-
 //  关注 API
-
 
 // GET /api/client/follow/stats/:userId
 function handleGetFollowStats(req, res, userId) {
@@ -1057,9 +1043,7 @@ function handleUnfollowUser(req, res, userId) {
     });
 }
 
-
 //  房间 / 聊天 API
-
 
 // GET /api/client/rooms
 function handleGetRooms(req, res) {
@@ -1208,9 +1192,7 @@ async function handleSetRoomPlugins(req, res, roomId) {
     sendJSON(res, 200, { success: true, message: '房间插件设置成功', plugins: validPlugins });
 }
 
-
 //  私聊 API
-
 
 // GET /api/client/messages/sessions
 function handleGetMessageSessions(req, res) {
@@ -1313,9 +1295,7 @@ async function handleSendPrivateMessage(req, res, toUserId) {
     sendJSON(res, 200, { success: true, message: message });
 }
 
-
 //  论坛 API
-
 
 // GET /api/client/forum
 function handleGetForumData(req, res) {
@@ -1863,9 +1843,7 @@ async function handleLockThread(req, res, threadId) {
     sendJSON(res, 200, { success: true, threadId: thread.id, locked: thread.locked });
 }
 
-
 //  笔记 / Timeline API
-
 
 // GET /api/client/notes/timeline?page=1&userId=&timeline=all|following
 function handleGetTimeline(req, res, url) {
@@ -2008,9 +1986,7 @@ async function handleRenote(req, res, noteId) {
     sendJSON(res, 201, { success: true, note: serializeNote(note), message: content ? '引用成功' : '转帖成功' });
 }
 
-
 //  管理后台 API
-
 
 // GET /api/client/admin/stats
 function handleAdminStats(req, res) {
@@ -2349,7 +2325,6 @@ function handleAdminDeleteMessage(req, res, messageId, url) {
     sendJSON(res, 200, { success: true, message: '消息已删除', messageId: messageId });
 }
 
-
 //  API 文档
 
 function handleDocs(req, res) {
@@ -2452,7 +2427,7 @@ function handleDocs(req, res) {
     });
 }
 
-
 //  导出
 
 module.exports = { init, handleRequest, authenticate };
+

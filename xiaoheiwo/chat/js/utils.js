@@ -2,12 +2,28 @@ const Utils = {
     
     formatTime(timestamp) {
         const date = new Date(timestamp);
+        const now = new Date();
         const hours = date.getHours().toString().padStart(2, '0');
         const minutes = date.getMinutes().toString().padStart(2, '0');
-        return `${hours}:${minutes}`;
+        const time = `${hours}:${minutes}`;
+
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const msgDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const diffDays = Math.round((today - msgDate) / 86400000);
+
+        const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+        if (diffDays === 0) {
+            return `${weekdays[date.getDay()]} ${time}`;
+        } else if (diffDays === 1) {
+            return `昨天 ${time}`;
+        } else if (diffDays < 7) {
+            return `${weekdays[date.getDay()]} ${time}`;
+        } else {
+            return `${date.getMonth() + 1}/${date.getDate()} ${time}`;
+        }
     },
 
-    
     formatDateTime(timestamp) {
         const date = new Date(timestamp);
         const year = date.getFullYear();
@@ -18,12 +34,10 @@ const Utils = {
         return `${year}-${month}-${day} ${hours}:${minutes}`;
     },
 
-    
     generateId() {
         return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     },
 
-    
     debounce(func, delay) {
         let timeoutId;
         return function(...args) {
@@ -32,7 +46,6 @@ const Utils = {
         };
     },
 
-    
     throttle(func, limit) {
         let inThrottle;
         return function(...args) {
@@ -44,7 +57,6 @@ const Utils = {
         };
     },
 
-    
     escapeHtml(text) {
         const div = document.createElement('div');
         div.textContent = text;
@@ -57,14 +69,12 @@ const Utils = {
         return '<span class="user-title-badge">' + this.escapeHtml(String(title)) + '</span>';
     },
 
-    
     unescapeHtml(html) {
         const div = document.createElement('div');
         div.innerHTML = html;
         return div.textContent || div.innerText || '';
     },
 
-    
     deepClone(obj) {
         if (obj === null || typeof obj !== 'object') {
             return obj;
@@ -86,12 +96,10 @@ const Utils = {
         }
     },
 
-    
     isEmptyObject(obj) {
         return Object.keys(obj).length === 0 && obj.constructor === Object;
     },
 
-    
     getRandomColor() {
         const letters = '0123456789ABCDEF';
         let color = '#';
@@ -101,12 +109,10 @@ const Utils = {
         return color;
     },
 
-    
     isMobileDevice() {
         return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
     },
 
-    
     playNotificationSound() {
         try {
             // 复用单个 Audio 实例，避免每次通知都新建 Audio 元素
@@ -122,7 +128,6 @@ const Utils = {
         }
     },
 
-    
     showDesktopNotification(title, body) {
         if (!('Notification' in window)) {
             return;
@@ -145,12 +150,10 @@ const Utils = {
         }
     },
 
-    
     getFileExtension(filename) {
         return filename.slice((filename.lastIndexOf('.') - 1 >>> 0) + 2);
     },
 
-    
     getFileIcon(filename) {
         const ext = this.getFileExtension(filename).toLowerCase();
         const iconMap = {
@@ -180,7 +183,6 @@ const Utils = {
         return iconMap[ext] || 'fas fa-file';
     },
 
-    
     formatFileSize(bytes) {
         if (bytes === 0) return '0 Bytes';
         const k = 1024;
@@ -189,12 +191,10 @@ const Utils = {
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
     },
 
-    
     isWebSocketSupported() {
         return 'WebSocket' in window || 'MozWebSocket' in window;
     },
 
-    
     isLocalStorageSupported() {
         try {
             const item = '__localStorage_test__';
@@ -212,3 +212,4 @@ if (typeof module !== 'undefined' && module.exports) {
 } else {
     window.Utils = Utils;
 }
+

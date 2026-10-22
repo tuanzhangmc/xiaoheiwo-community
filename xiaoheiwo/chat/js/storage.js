@@ -15,11 +15,9 @@ const Storage = {
     _pendingMessages: null,
     _cleanupTimer: null,
 
-    
     init() {
         
         console.log('存储模块已初始化');
-        
         
         this.cleanupExpiredData();
         
@@ -28,12 +26,10 @@ const Storage = {
         this._cleanupTimer = setInterval(() => this.cleanupExpiredData(), 60 * 60 * 1000);
     },
 
-    
     isSupported() {
         return Utils.isLocalStorageSupported();
     },
 
-    
     saveUserInfo(userInfo) {
         if (!this.isSupported()) return;
         
@@ -44,7 +40,6 @@ const Storage = {
         }
     },
 
-    
     getUserInfo() {
         if (!this.isSupported()) return null;
         
@@ -57,7 +52,6 @@ const Storage = {
         }
     },
 
-    
     removeUserInfo() {
         if (!this.isSupported()) return;
         
@@ -67,7 +61,6 @@ const Storage = {
             console.error('删除用户信息失败:', error);
         }
     },
-    
     
     getAllUsers() {
         if (!this.isSupported()) return {};
@@ -80,7 +73,6 @@ const Storage = {
             return {};
         }
     },
-    
     
     saveAllUsers(users) {
         if (!this.isSupported()) return;
@@ -101,7 +93,6 @@ const Storage = {
         return message.content.length > 300 * 1024;
     },
 
-    
     saveMessages(room, messages) {
         if (!this.isSupported()) return;
         
@@ -117,7 +108,6 @@ const Storage = {
         this._saveTimer = setTimeout(() => this.flushSave(), 800);
     },
 
-    
     flushSave() {
         this._saveTimer = null;
         if (this._pendingRoom == null) return;
@@ -140,7 +130,6 @@ const Storage = {
         }
     },
 
-    
     getMessages(room) {
         if (!this.isSupported()) return [];
         
@@ -153,7 +142,6 @@ const Storage = {
         }
     },
 
-    
     getAllMessages() {
         if (!this.isSupported()) return {};
         
@@ -166,7 +154,6 @@ const Storage = {
         }
     },
 
-    
     addMessage(room, message) {
         if (!this.isSupported()) return;
         
@@ -194,7 +181,6 @@ const Storage = {
         }
     },
 
-    
     clearMessages(room) {
         if (!this.isSupported()) return;
         
@@ -207,7 +193,6 @@ const Storage = {
         }
     },
 
-    
     clearAllMessages() {
         if (!this.isSupported()) return;
         
@@ -218,7 +203,6 @@ const Storage = {
         }
     },
 
-    
     saveSettings(settings) {
         if (!this.isSupported()) return;
         
@@ -229,7 +213,6 @@ const Storage = {
         }
     },
 
-    
     getSettings() {
         if (!this.isSupported()) return this.getDefaultSettings();
         
@@ -242,7 +225,6 @@ const Storage = {
         }
     },
 
-    
     getDefaultSettings() {
         return {
             theme: 'light',
@@ -260,7 +242,6 @@ const Storage = {
         };
     },
 
-    
     updateSettings(partialSettings) {
         if (!this.isSupported()) return;
         
@@ -273,7 +254,6 @@ const Storage = {
         }
     },
 
-    
     saveOnboardingStatus(completed) {
         if (!this.isSupported()) return;
         
@@ -284,7 +264,6 @@ const Storage = {
         }
     },
 
-    
     getOnboardingStatus() {
         if (!this.isSupported()) return false;
         
@@ -297,7 +276,6 @@ const Storage = {
         }
     },
 
-    
     saveLastActiveTime(timestamp = Date.now()) {
         if (!this.isSupported()) return;
         
@@ -308,7 +286,6 @@ const Storage = {
         }
     },
 
-    
     getLastActiveTime() {
         if (!this.isSupported()) return Date.now();
         
@@ -321,7 +298,6 @@ const Storage = {
         }
     },
 
-    
     cleanupExpiredData(maxAge = 7 * 24 * 60 * 60 * 1000) {
         if (!this.isSupported()) return;
         
@@ -329,7 +305,6 @@ const Storage = {
             const allMessages = this.getAllMessages();
             const now = Date.now();
             let hasChanges = false;
-            
             
             for (const room in allMessages) {
                 const messages = allMessages[room];
@@ -353,20 +328,17 @@ const Storage = {
         }
     },
 
-    
     getStorageUsage() {
         if (!this.isSupported()) return { used: 0, total: 0, percentage: 0 };
         
         try {
             let totalSize = 0;
             
-            
             for (let i = 0; i < localStorage.length; i++) {
                 const key = localStorage.key(i);
                 const value = localStorage.getItem(key);
                 totalSize += key.length + value.length;
             }
-            
             
             const totalCapacity = 5 * 1024 * 1024;
             const percentage = (totalSize / totalCapacity) * 100;
@@ -382,7 +354,6 @@ const Storage = {
         }
     },
 
-    
     clearAll() {
         if (!this.isSupported()) return;
         
@@ -415,3 +386,4 @@ if (typeof window !== 'undefined') {
     window.addEventListener('beforeunload', _flushStorage);
     window.addEventListener('pagehide', _flushStorage);
 }
+

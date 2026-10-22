@@ -158,3 +158,4 @@
 
     global.ImageGrid = { render: render, bind: bind, open: open };
 })(window);
+

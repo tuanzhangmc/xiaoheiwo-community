@@ -28,3 +28,4 @@ plugin.protocol = { v: 1, sig: sig };
 fs.writeFileSync('plugins/xiaohe-toolkit.ctpark', JSON.stringify(plugin));
 console.log('工具箱插件文件已重新生成');
 console.log('签名:', sig);
+

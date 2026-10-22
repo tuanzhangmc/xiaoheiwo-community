@@ -8,7 +8,6 @@ const WebSocketManager = {
         RECONNECTING: 'reconnecting'
     },
 
-    
     MESSAGE_TYPES: {
         
         SYSTEM: 'system',
@@ -158,43 +157,31 @@ const WebSocketManager = {
         RESET_PASSWORD_RESULT: 'reset_password_result'
     },
 
-    
     ws: null,
 
-    
     status: null,
 
-    
     url: null,
 
-    
     reconnectAttempts: 0,
 
-    
     maxReconnectAttempts: 5,
 
-    
     reconnectInterval: 3000,
 
-    
     heartbeatInterval: 30000,
 
-    
     heartbeatTimer: null,
 
-    
     reconnectTimer: null,
 
-    
     eventListeners: new Map(),
 
-    
     init(url) {
         this.url = url;
         this.status = this.STATUS.CLOSED;
     },
 
-    
     connect() {
         
         if (!Utils.isWebSocketSupported()) {
@@ -204,7 +191,6 @@ const WebSocketManager = {
             return;
         }
 
-        
         if (this.status === this.STATUS.OPEN || this.status === this.STATUS.CONNECTING) {
             return;
         }
@@ -214,14 +200,12 @@ const WebSocketManager = {
         this.tryConnect();
     },
     
-    
     tryConnect() {
         try {
             
             this.status = this.STATUS.CONNECTING;
             this.ws = new WebSocket(this.url);
 
-            
             this.ws.onopen = this.handleOpen.bind(this);
             this.ws.onmessage = this.handleMessage.bind(this);
             this.ws.onclose = this.handleClose.bind(this);
@@ -233,7 +217,6 @@ const WebSocketManager = {
         }
     },
 
-    
     disconnect() {
         // 手动关闭：置标志防止 close 事件触发自动重连
         this.manuallyClosed = true;
@@ -246,7 +229,6 @@ const WebSocketManager = {
         }
     },
 
-    
     send(message) {
         
         if (this.status !== this.STATUS.OPEN) {
@@ -268,7 +250,6 @@ const WebSocketManager = {
         }
     },
 
-    
     sendUserMessage(room, content, type = 'text', messageId = null, replyTo = null) {
         const message = {
             type: this.MESSAGE_TYPES.USER_MESSAGE,
@@ -286,7 +267,6 @@ const WebSocketManager = {
         this.send(message);
     },
 
-    
     joinRoom(room) {
         const message = {
             type: this.MESSAGE_TYPES.JOIN_ROOM,
@@ -300,7 +280,6 @@ const WebSocketManager = {
         this.send(message);
     },
 
-    
     leaveRoom(room) {
         const message = {
             type: this.MESSAGE_TYPES.LEAVE_ROOM,
@@ -314,7 +293,6 @@ const WebSocketManager = {
         this.send(message);
     },
 
-    
     sendRegister(username, password, avatar) {
         const message = {
             type: this.MESSAGE_TYPES.REGISTER,
@@ -329,7 +307,6 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    
     sendLogin(username, password) {
         const message = {
             type: this.MESSAGE_TYPES.LOGIN,
@@ -343,7 +320,6 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    
     sendLoginWithEmail(email, code) {
         const message = {
             type: this.MESSAGE_TYPES.LOGIN_WITH_EMAIL,
@@ -357,7 +333,6 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    
     sendVerificationCode(email, type) {
         const message = {
             type: this.MESSAGE_TYPES.SEND_VERIFICATION_CODE,
@@ -371,7 +346,6 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    
     sendRegisterWithEmail(username, password, email, code, avatar) {
         const message = {
             type: this.MESSAGE_TYPES.REGISTER_WITH_EMAIL,
@@ -388,7 +362,6 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    
     sendResetPassword(email, code, newPassword) {
         const message = {
             type: this.MESSAGE_TYPES.RESET_PASSWORD,
@@ -403,7 +376,6 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    
     sendCreateRoom(name, description, password = null, permanent = false) {
         const message = {
             type: this.MESSAGE_TYPES.CREATE_ROOM,
@@ -419,7 +391,6 @@ const WebSocketManager = {
         this.send(message);
     },
 
-    
     sendGetRoomList() {
         const message = {
             type: 'get_room_list',
@@ -428,7 +399,6 @@ const WebSocketManager = {
         this.send(message);
     },
 
-    
     sendDeleteRoom(roomId) {
         const message = {
             type: this.MESSAGE_TYPES.DELETE_ROOM,
@@ -441,7 +411,6 @@ const WebSocketManager = {
         this.send(message);
     },
 
-    
     sendGetHistory(roomId, limit = 50) {
         const message = {
             type: this.MESSAGE_TYPES.GET_HISTORY,
@@ -455,7 +424,6 @@ const WebSocketManager = {
         this.send(message);
     },
 
-    
     sendUpdateProfile(profile) {
         const message = {
             type: this.MESSAGE_TYPES.UPDATE_PROFILE,
@@ -464,7 +432,6 @@ const WebSocketManager = {
         this.send(message);
     },
 
-    
     sendGetUserInfo(identifier) {
         const message = {
             type: this.MESSAGE_TYPES.GET_USER_INFO,
@@ -473,7 +440,6 @@ const WebSocketManager = {
         this.send(message);
     },
 
-    
     sendAddFriend(identifier) {
         const message = {
             type: this.MESSAGE_TYPES.ADD_FRIEND,
@@ -482,7 +448,6 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    
     sendRemoveFriend(friendId) {
         const message = {
             type: this.MESSAGE_TYPES.REMOVE_FRIEND,
@@ -491,7 +456,6 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    
     sendGetFriends() {
         const message = {
             type: this.MESSAGE_TYPES.GET_FRIENDS,
@@ -500,7 +464,6 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    
     sendPrivateMessage(toUserId, content, type = 'text', replyTo = null) {
         const message = {
             type: this.MESSAGE_TYPES.PRIVATE_MESSAGE,
@@ -517,7 +480,6 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    
     sendGetPrivateHistory(friendId, limit = 50) {
         const message = {
             type: this.MESSAGE_TYPES.GET_PRIVATE_HISTORY,
@@ -528,7 +490,6 @@ const WebSocketManager = {
 
     // 管理员方法
 
-    
     ensureSend(message) {
         if (this.isConnected()) {
             this.send(message);
@@ -544,17 +505,14 @@ const WebSocketManager = {
         }
     },
 
-    
     adminGetStats() {
         this.ensureSend({ type: this.MESSAGE_TYPES.ADMIN_GET_STATS });
     },
 
-    
     adminGetUsers() {
         this.ensureSend({ type: this.MESSAGE_TYPES.ADMIN_GET_USERS });
     },
 
-    
     adminBanUser(userId, reason = '违规操作') {
         this.ensureSend({
             type: this.MESSAGE_TYPES.ADMIN_BAN_USER,
@@ -562,7 +520,6 @@ const WebSocketManager = {
         });
     },
 
-    
     adminUnbanUser(userId) {
         this.ensureSend({
             type: this.MESSAGE_TYPES.ADMIN_UNBAN_USER,
@@ -570,7 +527,6 @@ const WebSocketManager = {
         });
     },
 
-    
     adminDeleteUser(userId) {
         this.ensureSend({
             type: this.MESSAGE_TYPES.ADMIN_DELETE_USER,
@@ -578,7 +534,6 @@ const WebSocketManager = {
         });
     },
 
-    
     adminSetAdmin(userId, isAdmin) {
         this.ensureSend({
             type: this.MESSAGE_TYPES.ADMIN_SET_ADMIN,
@@ -586,7 +541,6 @@ const WebSocketManager = {
         });
     },
 
-    
     adminSetSuperAdmin(userId, isSuperAdmin) {
         this.ensureSend({
             type: 'admin_set_super_admin',
@@ -594,12 +548,10 @@ const WebSocketManager = {
         });
     },
 
-    
     adminGetRooms() {
         this.ensureSend({ type: this.MESSAGE_TYPES.ADMIN_GET_ROOMS });
     },
 
-    
     adminDeleteRoom(roomId) {
         this.ensureSend({
             type: this.MESSAGE_TYPES.ADMIN_DELETE_ROOM,
@@ -607,7 +559,6 @@ const WebSocketManager = {
         });
     },
 
-    
     adminCreateRoom(data) {
         this.ensureSend({
             type: this.MESSAGE_TYPES.ADMIN_CREATE_ROOM,
@@ -615,7 +566,6 @@ const WebSocketManager = {
         });
     },
 
-    
     adminSendAnnouncement(content, target = 'all', roomId = null) {
         this.ensureSend({
             type: this.MESSAGE_TYPES.ADMIN_SEND_ANNOUNCEMENT,
@@ -623,7 +573,6 @@ const WebSocketManager = {
         });
     },
 
-    
     adminGetMessages(roomId = 'general', limit = 100) {
         this.ensureSend({
             type: this.MESSAGE_TYPES.ADMIN_GET_MESSAGES,
@@ -631,7 +580,6 @@ const WebSocketManager = {
         });
     },
 
-    
     adminDeleteMessage(roomId, messageId) {
         this.ensureSend({
             type: this.MESSAGE_TYPES.ADMIN_DELETE_MESSAGE,
@@ -639,7 +587,6 @@ const WebSocketManager = {
         });
     },
 
-    
     sendPing() {
         const message = {
             type: this.MESSAGE_TYPES.PING,
@@ -651,7 +598,6 @@ const WebSocketManager = {
         this.send(message);
     },
 
-    
     handleOpen(event) {
         console.log('WebSocket连接已打开');
         this.status = this.STATUS.OPEN;
@@ -669,12 +615,10 @@ const WebSocketManager = {
         }
     },
 
-    
     handleMessage(event) {
         try {
             
             const message = JSON.parse(event.data);
-            
             
             switch (message.type) {
                 case this.MESSAGE_TYPES.PONG:
@@ -994,7 +938,6 @@ const WebSocketManager = {
         }
     },
 
-    
     handleClose(event) {
         // 关闭时不重连
         if (this.manuallyClosed) {
@@ -1004,25 +947,19 @@ const WebSocketManager = {
         console.log('WebSocket连接已关闭');
         this.status = this.STATUS.CLOSED;
         
-        
         this.clearTimers();
         
-        
         this.emit('close', event);
-        
         
         this.attemptReconnect();
     },
 
-    
     handleError(event) {
         console.error('WebSocket错误:', event, '连接地址:', this.url);
-        
         
         this.emit('error', event);
     },
 
-    
     attemptReconnect() {
         
         if (this.reconnectAttempts >= this.maxReconnectAttempts) {
@@ -1030,26 +967,21 @@ const WebSocketManager = {
             return;
         }
         
-        
         this.reconnectAttempts++;
         this.status = this.STATUS.RECONNECTING;
         
         console.log(`WebSocket尝试重连，第${this.reconnectAttempts}次`);
         
-        
         this.emit('reconnecting', { attempt: this.reconnectAttempts });
-        
         
         this.reconnectTimer = setTimeout(() => {
             this.connect();
         }, this.reconnectInterval);
     },
 
-    
     startHeartbeat() {
         
         this.clearHeartbeatTimer();
-        
         
         this.heartbeatTimer = setInterval(() => {
             if (this.status === this.STATUS.OPEN) {
@@ -1058,7 +990,6 @@ const WebSocketManager = {
         }, this.heartbeatInterval);
     },
 
-    
     clearHeartbeatTimer() {
         if (this.heartbeatTimer) {
             clearInterval(this.heartbeatTimer);
@@ -1066,7 +997,6 @@ const WebSocketManager = {
         }
     },
 
-    
     clearReconnectTimer() {
         if (this.reconnectTimer) {
             clearTimeout(this.reconnectTimer);
@@ -1074,13 +1004,11 @@ const WebSocketManager = {
         }
     },
 
-    
     clearTimers() {
         this.clearHeartbeatTimer();
         this.clearReconnectTimer();
     },
 
-    
     on(eventName, listener) {
         if (!this.eventListeners.has(eventName)) {
             this.eventListeners.set(eventName, []);
@@ -1089,7 +1017,6 @@ const WebSocketManager = {
         this.eventListeners.get(eventName).push(listener);
     },
 
-    
     once(eventName, listener) {
         const onceWrapper = (data) => {
             this.off(eventName, onceWrapper);
@@ -1098,7 +1025,6 @@ const WebSocketManager = {
         this.on(eventName, onceWrapper);
     },
 
-    
     off(eventName, listener) {
         if (this.eventListeners.has(eventName)) {
             const listeners = this.eventListeners.get(eventName);
@@ -1110,7 +1036,6 @@ const WebSocketManager = {
         }
     },
 
-    
     emit(eventName, data) {
         if (this.eventListeners.has(eventName)) {
             const listeners = this.eventListeners.get(eventName);
@@ -1125,32 +1050,25 @@ const WebSocketManager = {
         }
     },
 
-    
     getStatus() {
         return this.status;
     },
 
-    
     isConnected() {
         return this.status === this.STATUS.OPEN;
     },
 
-    
     isReconnecting() {
         return this.status === this.STATUS.RECONNECTING;
     },
 
-    
     useMockWebSocket() {
         console.log('使用浏览器模拟WebSocket模式');
         
-        
         this.status = this.STATUS.OPEN;
-        
         
         setTimeout(() => {
             this.emit('open');
-            
             
             setTimeout(() => {
                 this.emit('onlineUsers', {
@@ -1182,12 +1100,10 @@ const WebSocketManager = {
             }, 100);
         }, 100);
         
-        
         this.ws = {
             send: (data) => {
                 try {
                     const message = JSON.parse(data);
-                    
                     
                     if (message.type === this.MESSAGE_TYPES.USER_MESSAGE) {
                         
@@ -1245,12 +1161,10 @@ const WebSocketManager = {
         };
     },
 
-    
     simulateMessage(message) {
         this.handleMessage({ data: JSON.stringify(message) });
     },
 
-    
     uploadAvatar(fileName, base64Data) {
         return new Promise((resolve) => {
             if (!this.isConnected()) {
@@ -1289,7 +1203,6 @@ const WebSocketManager = {
         });
     },
 
-    
     reset() {
         this.disconnect();
         this.url = null;
@@ -1303,3 +1216,4 @@ if (typeof module !== 'undefined' && module.exports) {
 } else {
     window.WebSocketManager = WebSocketManager;
 }
+

@@ -112,7 +112,6 @@ const UserManager = {
         });
     },
 
-    
     generatePasswordHash(password) {
         
         const salt = 'lxh_chat_salt';
@@ -125,22 +124,18 @@ const UserManager = {
         return `${salt}_${Math.abs(hash)}`;
     },
     
-    
     verifyPassword(password, hash) {
         return this.generatePasswordHash(password) === hash;
     },
-    
     
     getAllUsers() {
         return Storage.getAllUsers() || {};
     },
     
-    
     register(username, password, avatar, callback) {
         
         WebSocketManager.sendRegister(username, password, avatar);
 
-        
         WebSocketManager.once('registerResult', (data) => {
             if (data.success) {
                 
@@ -167,7 +162,6 @@ const UserManager = {
             }
         });
     },
-    
     
     login(username, password, callback) {
         const doLogin = () => {
@@ -215,7 +209,6 @@ const UserManager = {
         }
     },
 
-    
     loginWithEmail(email, code, callback) {
         const doLogin = () => {
             WebSocketManager.sendLoginWithEmail(email, code);
@@ -262,7 +255,6 @@ const UserManager = {
         }
     },
 
-    
     sendVerificationCode(email, type, callback) {
         const doSend = () => {
             WebSocketManager.sendVerificationCode(email, type);
@@ -282,7 +274,6 @@ const UserManager = {
         }
     },
 
-    
     registerWithEmail(username, password, email, code, avatar, callback) {
         const doRegister = () => {
             WebSocketManager.sendRegisterWithEmail(username, password, email, code, avatar);
@@ -322,7 +313,6 @@ const UserManager = {
         }
     },
 
-    
     resetPassword(email, code, newPassword, callback) {
         const doReset = () => {
             WebSocketManager.sendResetPassword(email, code, newPassword);
@@ -342,7 +332,6 @@ const UserManager = {
         }
     },
 
-    
     logout() {
         
         if (this.currentUser) {
@@ -351,56 +340,45 @@ const UserManager = {
             Storage.saveUserInfo(this.currentUser);
         }
         
-        
         this.currentUser = null;
-        
         
         this.onlineUsers.clear();
     },
 
-    
     getCurrentUser() {
         return this.currentUser;
     },
 
-    
     isAdmin() {
         return this.currentUser && this.currentUser.isAdmin === true;
     },
 
-    
     updateCurrentUser(updates) {
         if (!this.currentUser) return;
         
-        
         this.currentUser = { ...this.currentUser, ...updates };
-        
         
         Storage.saveUserInfo(this.currentUser);
     },
 
-    
     updateStatus(status) {
         if (!this.currentUser) return;
         
         this.updateCurrentUser({ status });
     },
 
-    
     updateAvatar(avatar) {
         if (!this.currentUser) return;
         
         this.updateCurrentUser({ avatar });
     },
 
-    
     updateNickname(nickname) {
         if (!this.currentUser) return;
         
         this.updateCurrentUser({ nickname });
     },
 
-    
     getAvatarUrl(avatarId) {
         if (!avatarId) {
             return 'assets/images/lxh.png';
@@ -425,44 +403,36 @@ const UserManager = {
         return `assets/images/${avatarId}.png`;
     },
 
-    
     addOnlineUser(user) {
         this.onlineUsers.set(user.id, user);
     },
 
-    
     removeOnlineUser(userId) {
         this.onlineUsers.delete(userId);
     },
 
-    
     updateOnlineUser(user) {
         if (this.onlineUsers.has(user.id)) {
             this.onlineUsers.set(user.id, user);
         }
     },
 
-    
     getOnlineUsers() {
         return Array.from(this.onlineUsers.values());
     },
 
-    
     getOnlineUserCount() {
         return this.onlineUsers.size;
     },
 
-    
     getOnlineUserById(userId) {
         return this.onlineUsers.get(userId) || null;
     },
 
-    
     isUserOnline(userId) {
         return this.onlineUsers.has(userId);
     },
 
-    
     generateDefaultNickname() {
         const names = ['小明', '小红', '小李', '小王', '小张', '小杨', '小陈', '小周', '小刘', '小吴'];
         const suffixes = ['', '同学', '先生', '女士', '用户'];
@@ -474,25 +444,21 @@ const UserManager = {
         return `${name}${suffix}${number}`;
     },
 
-    
     isValidNickname(nickname) {
         
         return nickname && nickname.length >= 2 && nickname.length <= 20;
     },
 
-    
     isValidAvatar(avatar) {
         return this.AVATARS.includes(avatar);
     },
 
-    
     getMockOnlineUsers() {
         return [];
     },
 
     // 用户资料相关
 
-    
     updateProfile(profile) {
         return new Promise((resolve, reject) => {
             const onSuccess = (data) => {
@@ -515,14 +481,12 @@ const UserManager = {
         });
     },
 
-    
     getUserInfo(identifier) {
         WebSocketManager.sendGetUserInfo(identifier);
     },
 
     // 好友相关
 
-    
     addFriend(identifier) {
         return new Promise((resolve, reject) => {
             const onResult = (data) => {
@@ -538,7 +502,6 @@ const UserManager = {
         });
     },
 
-    
     removeFriend(friendId) {
         return new Promise((resolve, reject) => {
             const onResult = (data) => {
@@ -554,17 +517,14 @@ const UserManager = {
         });
     },
 
-    
     getFriends() {
         WebSocketManager.sendGetFriends();
     },
 
-    
     getFriendsList() {
         return Array.from(this.friends.values());
     },
 
-    
     setFriends(friends) {
         this.friends.clear();
         if (friends) {
@@ -577,7 +537,6 @@ const UserManager = {
         this.saveFriendsToStorage();
     },
 
-    
     addFriendToList(friend) {
         if (friend && friend.id) {
             this.friends.set(friend.id, friend);
@@ -585,7 +544,6 @@ const UserManager = {
         }
     },
 
-    
     handleProfileUpdate(user) {
         if (!user) return;
         
@@ -600,7 +558,6 @@ const UserManager = {
         }
     },
 
-    
     addPrivateMessage(otherUserId, message) {
         if (!this.privateMessages.has(otherUserId)) {
             this.privateMessages.set(otherUserId, []);
@@ -616,17 +573,14 @@ const UserManager = {
         this.savePrivateMessagesToStorage();
     },
 
-    
     getFriendById(friendId) {
         return this.friends.get(friendId) || null;
     },
 
-    
     isFriend(userId) {
         return this.friends.has(userId);
     },
 
-    
     getOnlineFriendCount() {
         let count = 0;
         for (const friend of this.friends.values()) {
@@ -637,7 +591,6 @@ const UserManager = {
         return count;
     },
 
-    
     saveFriendsToStorage() {
         if (!this.currentUser) return;
         try {
@@ -648,7 +601,6 @@ const UserManager = {
         }
     },
 
-    
     loadFriendsFromStorage() {
         if (!this.currentUser) return;
         try {
@@ -666,44 +618,36 @@ const UserManager = {
 
     // 私聊相关
 
-    
     sendPrivateMessage(toUserId, content, type = 'text') {
         WebSocketManager.sendPrivateMessage(toUserId, content, type);
     },
 
-    
     getPrivateMessages(friendId) {
         return this.privateMessages.get(friendId) || [];
     },
 
-    
     getPrivateHistory(friendId, limit = 50) {
         WebSocketManager.sendGetPrivateHistory(friendId, limit);
     },
 
-    
     setCurrentPrivateFriend(friendId) {
         this.currentPrivateFriendId = friendId;
         this.emit('currentPrivateFriendChanged', friendId);
     },
 
-    
     getCurrentPrivateFriendId() {
         return this.currentPrivateFriendId;
     },
 
-    
     isPrivateMode() {
         return this.currentPrivateFriendId !== null;
     },
 
-    
     clearCurrentPrivateFriend() {
         this.currentPrivateFriendId = null;
         this.emit('currentPrivateFriendChanged', null);
     },
 
-    
     savePrivateMessagesToStorage() {
         if (!this.currentUser) return;
         try {
@@ -718,7 +662,6 @@ const UserManager = {
         }
     },
 
-    
     loadPrivateMessagesFromStorage() {
         if (!this.currentUser) return;
         try {
@@ -738,10 +681,8 @@ const UserManager = {
 
     // 事件系统
 
-    
     eventListeners: new Map(),
 
-    
     on(eventName, listener) {
         if (!this.eventListeners.has(eventName)) {
             this.eventListeners.set(eventName, []);
@@ -749,7 +690,6 @@ const UserManager = {
         this.eventListeners.get(eventName).push(listener);
     },
 
-    
     off(eventName, listener) {
         if (this.eventListeners.has(eventName)) {
             const listeners = this.eventListeners.get(eventName);
@@ -760,7 +700,6 @@ const UserManager = {
         }
     },
 
-    
     emit(eventName, data) {
         if (this.eventListeners.has(eventName)) {
             const listeners = this.eventListeners.get(eventName);
@@ -774,7 +713,6 @@ const UserManager = {
         }
     },
 
-    
     reset() {
         this.currentUser = null;
         this.onlineUsers.clear();
@@ -790,3 +728,4 @@ if (typeof module !== 'undefined' && module.exports) {
 } else {
     window.UserManager = UserManager;
 }
+

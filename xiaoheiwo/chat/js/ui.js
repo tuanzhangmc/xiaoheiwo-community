@@ -4,47 +4,33 @@ const UIManager = {
 
         this.initTheme();
 
-
         this.setupEventListeners();
-
 
         this.setupViewportHandling();
 
-
         this.initModals();
-
 
         this.initSettingsPanel();
 
-
         this.initEmojiPanel();
-
 
         this.initRooms();
 
-
         this.bindSidebarTabs();
-
 
         this.bindSettingsTabs();
 
-
         this.bindProfileEvents();
-
 
         this.bindFriendEvents();
 
-
         this.bindPrivateChatEvents();
 
-
         this.bindAdminPanelEvents();
-
 
         this.hideLoading();
     },
 
-    
     setupEventListeners() {
 
         document.addEventListener('click', (event) => {
@@ -57,13 +43,11 @@ const UIManager = {
                 this.closeSettingsPanel();
             }
 
-
             const closeModalBtn = event.target.closest('.modal-close[data-modal]');
             if (closeModalBtn) {
                 this.closeModal(closeModalBtn.dataset.modal);
                 return;
             }
-
 
             const emojiPanel = document.getElementById('emojiPanel');
             if (emojiPanel && emojiPanel.classList.contains('open')) {
@@ -96,11 +80,9 @@ const UIManager = {
             }
         });
         
-        
         window.addEventListener('resize', Utils.debounce(() => {
             this.handleWindowResize();
         }, 250));
-        
         
         window.addEventListener('scroll', Utils.throttle(() => {
             this.handleScroll();
@@ -135,16 +117,13 @@ const UIManager = {
         this._updateAppHeight = updateAppHeight;
     },
 
-    
     initTheme() {
         const settings = Storage.getSettings();
         this.applyTheme(settings.theme);
     },
 
-    
     applyTheme(theme) {
         const root = document.documentElement;
-        
         
         Storage.updateSettings({ theme });
         
@@ -155,12 +134,10 @@ const UIManager = {
             root.setAttribute('data-theme', theme);
         }
         
-        
         const themeChangeEvent = new CustomEvent('themeChange', {
             detail: { theme: theme }
         });
         document.dispatchEvent(themeChangeEvent);
-        
         
         this.updateSystemAvatars();
     },
@@ -175,7 +152,6 @@ const UIManager = {
         });
     },
 
-    
     initModals() {
         const loginModal = document.getElementById('loginModal');
         if (loginModal) {
@@ -309,7 +285,6 @@ const UIManager = {
             });
         }
         
-        
         const createRoomModal = document.getElementById('createRoomModal');
         if (createRoomModal) {
             
@@ -319,7 +294,6 @@ const UIManager = {
                     this.closeModal('createRoomModal');
                 });
             }
-            
             
             const createRoomForm = document.getElementById('createRoomForm');
             if (createRoomForm) {
@@ -331,7 +305,6 @@ const UIManager = {
         }
     },
 
-    
     initSettingsPanel() {
 
         const forumBtn = document.getElementById('forumBtn');
@@ -386,7 +359,6 @@ const UIManager = {
             navNickname.addEventListener('click', goProfile);
         }
 
-
         const closeSettingsBtn = document.getElementById('closeSettings');
         if (closeSettingsBtn) {
             closeSettingsBtn.addEventListener('click', () => {
@@ -399,7 +371,6 @@ const UIManager = {
 
         this.initSidebarToggle();
         
-        
         const themeOptions = document.querySelectorAll('input[name="theme"]');
         themeOptions.forEach(option => {
             option.addEventListener('change', (event) => {
@@ -407,9 +378,7 @@ const UIManager = {
             });
         });
         
-        
         const settings = Storage.getSettings();
-        
         
         const notificationSound = document.getElementById('notificationSound');
         if (notificationSound) {
@@ -419,7 +388,6 @@ const UIManager = {
             });
         }
         
-        
         const desktopNotification = document.getElementById('desktopNotification');
         if (desktopNotification) {
             desktopNotification.checked = settings.desktopNotification;
@@ -427,7 +395,6 @@ const UIManager = {
                 Storage.updateSettings({ desktopNotification: event.target.checked });
             });
         }
-        
         
         const messagePreview = document.getElementById('messagePreview');
         if (messagePreview) {
@@ -437,7 +404,6 @@ const UIManager = {
             });
         }
         
-        
         const saveHistory = document.getElementById('saveHistory');
         if (saveHistory) {
             saveHistory.checked = settings.saveHistory;
@@ -445,7 +411,6 @@ const UIManager = {
                 Storage.updateSettings({ saveHistory: event.target.checked });
             });
         }
-        
         
         const showTimestamps = document.getElementById('showTimestamps');
         if (showTimestamps) {
@@ -456,7 +421,6 @@ const UIManager = {
         }
     },
 
-    
     initEmojiPanel() {
 
         const emojiBtn = document.getElementById('emojiBtn');
@@ -565,17 +529,14 @@ const UIManager = {
         }
     },
 
-    
     showLoginModal() {
         this.showModal('loginModal');
     },
 
-    
     showCreateRoomModal() {
         this.showModal('createRoomModal');
     },
 
-    
     showModal(modalId) {
         const modal = document.getElementById(modalId);
         if (modal) {
@@ -584,7 +545,6 @@ const UIManager = {
         }
     },
 
-    
     closeModal(modalId) {
         const modal = document.getElementById(modalId);
         if (modal) {
@@ -593,7 +553,6 @@ const UIManager = {
         }
     },
 
-    
     toggleSettingsPanel() {
         const settingsPanel = document.getElementById('settingsPanel');
         if (settingsPanel) {
@@ -601,7 +560,6 @@ const UIManager = {
         }
     },
 
-    
     openSettingsPanel() {
         const settingsPanel = document.getElementById('settingsPanel');
         if (settingsPanel) {
@@ -610,14 +568,12 @@ const UIManager = {
         this.updateUserInfo();
     },
 
-    
     closeSettingsPanel() {
         const settingsPanel = document.getElementById('settingsPanel');
         if (settingsPanel) {
             settingsPanel.classList.remove('open');
         }
     },
-
 
     positionEmojiPanel() {
         const emojiPanel = document.getElementById('emojiPanel');
@@ -729,7 +685,6 @@ const UIManager = {
         }
     },
 
-    
     openEmojiPanel() {
         const emojiPanel = document.getElementById('emojiPanel');
         if (emojiPanel) {
@@ -740,7 +695,6 @@ const UIManager = {
         }
     },
 
-    
     closeEmojiPanel() {
         const emojiPanel = document.getElementById('emojiPanel');
         if (emojiPanel) {
@@ -753,7 +707,6 @@ const UIManager = {
         this._syncEmojiOpenClass(false);
     },
 
-    
     hideLoading() {
         const loading = document.getElementById('loading');
         if (loading) {
@@ -763,7 +716,6 @@ const UIManager = {
         }
     },
 
-    
     showLoading() {
         const loading = document.getElementById('loading');
         if (loading) {
@@ -771,7 +723,6 @@ const UIManager = {
         }
     },
 
-    
     handleLoginSubmit(event) {
         event.preventDefault();
         
@@ -855,7 +806,6 @@ const UIManager = {
         }
     },
     
-    
     handleRegisterSubmit(event) {
         event.preventDefault();
         
@@ -920,7 +870,6 @@ const UIManager = {
         });
     },
     
-    
     handleForgotSubmit(event) {
         event.preventDefault();
         
@@ -975,7 +924,6 @@ const UIManager = {
             }
         });
     },
-    
     
     sendVerificationCode(type) {
         let email;
@@ -1032,7 +980,6 @@ const UIManager = {
             }
         });
     },
-    
     
     initHumanVerify(canvasId, containerId) {
         const canvas = document.getElementById(canvasId);
@@ -1140,12 +1087,10 @@ const UIManager = {
         canvas.drawVerify = drawVerify;
     },
     
-    
     isHumanVerified(canvasId) {
         const canvas = document.getElementById(canvasId);
         return canvas && canvas.dataset.verified === 'true';
     },
-    
     
     resetHumanVerify(canvasId) {
         const canvas = document.getElementById(canvasId);
@@ -1160,7 +1105,6 @@ const UIManager = {
         }
     },
     
-    
     handleCreateRoomSubmit(event) {
         const form = event.target;
         const formData = new FormData(form);
@@ -1169,13 +1113,11 @@ const UIManager = {
         const roomPassword = formData.get('roomPassword').trim();
         const roomPermanent = formData.get('roomPermanent') === 'on';
 
-        
         if (!roomName || roomName.length < 2) {
             alert('请输入有效的房间名称（至少2个字符）');
             return;
         }
 
-        
         const result = ChatManager.createRoom(roomName, roomDescription, roomPassword, roomPermanent);
         if (result === 'pending') {
             
@@ -1187,17 +1129,14 @@ const UIManager = {
         }
     },
 
-    
     handleAvatarSelect(option) {
         
         const avatarOptions = document.querySelectorAll('.avatar-option');
         avatarOptions.forEach(opt => opt.classList.remove('active'));
         
-        
         option.classList.add('active');
     },
 
-    
     handleEmojiSelect(emoji) {
         const emojiValue = emoji.dataset.emoji;
         const privateChatPage = document.getElementById('privateChatPage');
@@ -1221,13 +1160,11 @@ const UIManager = {
         }
     },
 
-    
     handleWindowResize() {
 
         this.positionEmojiPanel();
         const emojiPanel = document.getElementById('emojiPanel');
         this._syncEmojiOpenClass(!!(emojiPanel && emojiPanel.classList.contains('open')));
-
 
         const messages = document.getElementById('messages');
         if (messages) {
@@ -1243,12 +1180,10 @@ const UIManager = {
         }
     },
 
-    
     handleScroll() {
         
     },
 
-    
     renderOnlineUsers() {
         const onlineUsersList = document.getElementById('onlineUsers');
         if (!onlineUsersList) return;
@@ -1256,14 +1191,11 @@ const UIManager = {
         const onlineUsers = UserManager.getOnlineUsers();
         const onlineCount = document.getElementById('onlineCount');
         
-        
         if (onlineCount) {
             onlineCount.textContent = onlineUsers.length;
         }
         
-        
         onlineUsersList.innerHTML = '';
-        
         
         onlineUsers.forEach(user => {
             if (user.id === UserManager.getCurrentUser()?.id) return;
@@ -1283,7 +1215,6 @@ const UIManager = {
             `;
             onlineUsersList.appendChild(userItem);
         });
-        
         
         onlineUsersList.querySelectorAll('.online-user-item').forEach(item => {
             // 点击头像 -> 查看个人主页
@@ -1317,30 +1248,25 @@ const UIManager = {
         });
     },
 
-    
     updateUserInfo() {
         const currentUser = UserManager.getCurrentUser();
         if (!currentUser) return;
-        
         
         const userAvatar = document.getElementById('userAvatar');
         if (userAvatar) {
             userAvatar.src = UserManager.getAvatarUrl(currentUser.avatar);
         }
         
-        
         const userNickname = document.getElementById('userNickname');
         if (userNickname) {
             userNickname.textContent = currentUser.nickname || currentUser.username;
         }
-        
         
         const userStatus = document.getElementById('userStatus');
         if (userStatus) {
             userStatus.className = `status ${currentUser.status}`;
         }
 
-        
         const adminGroup = document.getElementById('adminSettingsGroup');
         if (adminGroup) {
             const isAdminOrSuperAdmin = currentUser.isAdmin || currentUser.isSuperAdmin;
@@ -1348,7 +1274,6 @@ const UIManager = {
         }
     },
 
-    
     updateSystemInfo() {
         
         const serverStatus = document.getElementById('serverStatus');
@@ -1356,13 +1281,11 @@ const UIManager = {
             serverStatus.className = `status ${WebSocketManager.isConnected() ? 'online' : 'offline'}`;
         }
         
-        
         const connectionTime = document.getElementById('connectionTime');
         if (connectionTime) {
             
             connectionTime.textContent = Utils.formatTime(Date.now());
         }
-        
         
         const totalMessages = document.getElementById('totalMessages');
         if (totalMessages) {
@@ -1370,21 +1293,17 @@ const UIManager = {
         }
     },
 
-    
     showToast(message, type = 'info', duration = 3000) {
         
         const toast = document.createElement('div');
         toast.className = `toast toast-${type}`;
         toast.textContent = message;
         
-        
         document.body.appendChild(toast);
-        
         
         setTimeout(() => {
             toast.classList.add('show');
         }, 100);
-        
         
         setTimeout(() => {
             toast.classList.remove('show');
@@ -1394,7 +1313,6 @@ const UIManager = {
         }, duration);
     },
 
-    
     fileToBase64(file) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
@@ -1404,27 +1322,22 @@ const UIManager = {
         });
     },
 
-    
     showSuccess(message, duration = 3000) {
         this.showToast(message, 'success', duration);
     },
 
-    
     showError(message, duration = 3000) {
         this.showToast(message, 'error', duration);
     },
 
-    
     showWarning(message, duration = 3000) {
         this.showToast(message, 'warning', duration);
     },
 
-    
     showInfo(message, duration = 3000) {
         this.showToast(message, 'info', duration);
     },
 
-    
     initRooms() {
         
         const createRoomBtn = document.getElementById('createRoomBtn');
@@ -1437,7 +1350,6 @@ const UIManager = {
     
     // 侧边栏标签
     
-    
     bindSidebarTabs() {
         const tabs = document.querySelectorAll('.sidebar-tab');
         tabs.forEach(tab => {
@@ -1447,7 +1359,6 @@ const UIManager = {
             });
         });
     },
-    
     
     switchSidebarTab(tabName) {
         const tabs = document.querySelectorAll('.sidebar-tab');
@@ -1467,7 +1378,6 @@ const UIManager = {
     },
     
     // 手机侧边栏
-    
     
     initSidebarToggle() {
         const toggleLeft = document.getElementById('sidebarToggleLeft');
@@ -1535,7 +1445,6 @@ const UIManager = {
     
     // 面板标签
     
-    
     bindSettingsTabs() {
         const tabs = document.querySelectorAll('.settings-tab');
         tabs.forEach(tab => {
@@ -1545,7 +1454,6 @@ const UIManager = {
             });
         });
     },
-    
     
     switchSettingsTab(tabName) {
         const tabs = document.querySelectorAll('.settings-tab');
@@ -1570,7 +1478,6 @@ const UIManager = {
     },
     
     // 个人资料
-    
     
     fillProfileForm() {
         const user = UserManager.getCurrentUser();
@@ -1603,7 +1510,6 @@ const UIManager = {
             }
         }
     },
-    
     
     bindProfileEvents() {
         const changeAvatarBtn = document.getElementById('changeAvatarBtn');
@@ -1794,7 +1700,6 @@ const UIManager = {
         }
     },
     
-    
     saveProfile() {
         const profileAvatar = document.getElementById('profileAvatar');
         const profileNickname = document.getElementById('profileNickname');
@@ -1861,7 +1766,6 @@ const UIManager = {
     
     // 好友系统
     
-    
     bindFriendEvents() {
         const addFriendBtn = document.getElementById('addFriendBtn');
         const addFriendForm = document.getElementById('addFriendForm');
@@ -1888,7 +1792,6 @@ const UIManager = {
         });
     },
     
-    
     handleAddFriend() {
         const identifierInput = document.getElementById('friendIdentifier');
         const identifier = identifierInput?.value?.trim();
@@ -1908,7 +1811,6 @@ const UIManager = {
             this.showToast('添加失败: ' + (err.message || err));
         });
     },
-    
     
     renderFriendsList() {
         const friendsListEl = document.getElementById('friendsList');
@@ -1975,7 +1877,6 @@ const UIManager = {
         });
     },
     
-    
     confirmRemoveFriend(userId) {
         if (confirm('确定要删除该好友吗？')) {
             UserManager.removeFriend(userId).then(() => {
@@ -1989,7 +1890,6 @@ const UIManager = {
     },
     
     // 私聊功能
-    
     
     startPrivateChat(friendId) {
         let friend = UserManager.getFriendById(friendId);
@@ -2032,7 +1932,6 @@ const UIManager = {
         if (input) input.focus();
     },
     
-    
     backToRoom() {
         UserManager.clearCurrentPrivateFriend();
         
@@ -2052,7 +1951,6 @@ const UIManager = {
             window.PluginManager.closeAllModals();
         }
     },
-    
     
     bindPrivateChatEvents() {
         const backToRoomBtn = document.getElementById('backToRoomBtn');
@@ -2144,7 +2042,6 @@ const UIManager = {
             });
         }
     },
-    
     
     sendPrivateChatMessage() {
         console.log('[私聊调试] sendPrivateChatMessage called');
@@ -2381,7 +2278,6 @@ const UIManager = {
         }
     },
     
-    
     updatePrivateChatStatus() {
         const friendId = UserManager.getCurrentPrivateFriendId();
         if (!friendId) return;
@@ -2395,7 +2291,6 @@ const UIManager = {
     
     // 后台管理面板
 
-    
     bindAdminPanelEvents() {
         const closeBtn = document.getElementById('closeAdminPanel');
         if (closeBtn) {
@@ -2526,7 +2421,6 @@ const UIManager = {
         });
     },
 
-    
     openAdminPanel() {
         const panel = document.getElementById('adminPanel');
         if (!panel) return;
@@ -2537,7 +2431,6 @@ const UIManager = {
         this.populateAdminRoomSelects();
     },
 
-    
     closeAdminPanel() {
         const panel = document.getElementById('adminPanel');
         if (panel) {
@@ -2545,7 +2438,6 @@ const UIManager = {
         }
     },
 
-    
     switchAdminTab(tab) {
         const menuItems = document.querySelectorAll('.admin-menu-item');
         menuItems.forEach(item => {
@@ -2574,12 +2466,10 @@ const UIManager = {
         if (tab === 'messages') this.loadAdminMessages();
     },
 
-    
     loadAdminStats() {
         WebSocketManager.adminGetStats();
     },
 
-    
     renderAdminStats(data) {
         const statMap = {
             statRegisteredUsers: data.registeredUsers,
@@ -2598,15 +2488,12 @@ const UIManager = {
         }
     },
 
-    
     loadAdminUsers() {
         WebSocketManager.adminGetUsers();
     },
 
-    
     _adminUsersCache: [],
 
-    
     renderAdminUsers(users) {
         this._adminUsersCache = users;
         const tbody = document.getElementById('adminUserTableBody');
@@ -2683,14 +2570,12 @@ const UIManager = {
         });
     },
 
-    
     filterAdminUsers(keyword) {
         if (this._adminUsersCache.length > 0) {
             this.renderAdminUsers(this._adminUsersCache);
         }
     },
 
-    
     handleAdminUserAction(action, userId) {
         switch (action) {
             case 'ban':
@@ -2721,12 +2606,10 @@ const UIManager = {
         }
     },
 
-    
     loadAdminRooms() {
         WebSocketManager.adminGetRooms();
     },
 
-    
     renderAdminRooms(rooms) {
         const tbody = document.getElementById('adminRoomTableBody');
         if (!tbody) return;
@@ -2766,7 +2649,6 @@ const UIManager = {
         });
     },
 
-    
     adminCreateRoom() {
         const name = document.getElementById('adminNewRoomName')?.value?.trim();
         const description = document.getElementById('adminNewRoomDesc')?.value?.trim() || '';
@@ -2784,7 +2666,6 @@ const UIManager = {
         document.getElementById('adminNewRoomPassword').value = '';
     },
 
-    
     populateAdminRoomSelects() {
         this.loadAdminRooms();
         const msgSelect = document.getElementById('adminMessageRoomSelect');
@@ -2802,14 +2683,12 @@ const UIManager = {
         }
     },
 
-    
     loadAdminMessages() {
         const roomSelect = document.getElementById('adminMessageRoomSelect');
         const roomId = roomSelect?.value || 'general';
         WebSocketManager.adminGetMessages(roomId, 100);
     },
 
-    
     renderAdminMessages(messages) {
         const list = document.getElementById('adminMessagesList');
         if (!list) return;
@@ -2856,7 +2735,6 @@ const UIManager = {
         });
     },
 
-    
     adminSendAnnouncement() {
         const content = document.getElementById('annContent')?.value?.trim();
         const target = document.querySelector('input[name="annTarget"]:checked')?.value || 'all';
@@ -2879,7 +2757,6 @@ const UIManager = {
 
     // 工具方法
     
-    
     copyToClipboard(text) {
         if (navigator.clipboard) {
             navigator.clipboard.writeText(text);
@@ -2897,11 +2774,9 @@ const UIManager = {
         }
     },
     
-    
     reset() {
         
         this.initTheme();
-        
         
         this.closeModal('loginModal');
         this.closeModal('createRoomModal');
@@ -2911,15 +2786,11 @@ const UIManager = {
         this.closeEmojiPanel();
         this.closeAdminPanel();
         
-        
         this.renderOnlineUsers();
-        
         
         this.updateUserInfo();
         
-        
         this.renderFriendsList();
-        
         
         this.backToRoom();
     }
@@ -2930,3 +2801,4 @@ if (typeof module !== 'undefined' && module.exports) {
 } else {
     window.UIManager = UIManager;
 }
+

@@ -16,7 +16,6 @@ const SettingsManager = {
         bgImage: ''
     },
 
-    
     colorSchemes: {
         light: {
             green: { primary: '#4CAF50', primaryDark: '#388E3C', primaryLight: '#81C784', rgb: '76, 175, 80' },
@@ -40,10 +39,8 @@ const SettingsManager = {
         }
     },
 
-    
     currentSettings: null,
 
-    
     bgMusic: null,
     isPlaying: false,
     currentBGM: 1,
@@ -65,34 +62,25 @@ const SettingsManager = {
         '/xiaoheiwo/music/bgm9.mp3'
     ],
 
-    
     init() {
         
         this.loadSettings();
         
-        
         this.initMusic();
-        
         
         this.initCustomMusic();
         
-        
         this.initCustomColors();
-        
         
         this.initBgImage();
         
-        
         this.setupEventListeners();
         
-        
         this.initDraggable();
-        
         
         this.initPlugins();
     },
 
-    
     initCustomColors() {
         const theme = this.currentSettings.theme;
         const effectiveTheme = theme === 'auto' ? 
@@ -104,7 +92,6 @@ const SettingsManager = {
         this.updateColorUI();
     },
 
-    
     rebuildCustomSchemes() {
         ['light', 'dark'].forEach(theme => {
             const schemeKey = this.currentSettings[theme === 'dark' ? 'customColorDark' : 'customColorLight'];
@@ -126,7 +113,6 @@ const SettingsManager = {
         });
     },
 
-    
     applyCustomColor(theme) {
         const colorKey = theme === 'dark' ? 'customColorDark' : 'customColorLight';
         const schemeKey = this.currentSettings[colorKey];
@@ -145,7 +131,6 @@ const SettingsManager = {
         }
     },
 
-    
     setCustomColor(theme, schemeKey) {
         const colorKey = theme === 'dark' ? 'customColorDark' : 'customColorLight';
         this.setSetting(colorKey, schemeKey);
@@ -160,7 +145,6 @@ const SettingsManager = {
         this.updateColorUI();
     },
 
-    
     updateColorUI() {
         const lightScheme = this.currentSettings.customColorLight;
         const darkScheme = this.currentSettings.customColorDark;
@@ -190,7 +174,6 @@ const SettingsManager = {
         }
     },
 
-    
     applyThemeColor(newTheme) {
         const effectiveTheme = newTheme === 'auto' ? 
             (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : 
@@ -199,24 +182,19 @@ const SettingsManager = {
         this.applyCustomColor(effectiveTheme);
     },
 
-    
     loadSettings() {
         this.currentSettings = { ...this.defaultSettings, ...Storage.getSettings() };
     },
 
-    
     saveSettings(settings) {
         
         this.currentSettings = { ...this.currentSettings, ...settings };
         
-        
         Storage.saveSettings(this.currentSettings);
-        
         
         this.emit('settingsUpdated', this.currentSettings);
     },
 
-    
     getSetting(key) {
         if (key) {
             return this.currentSettings[key];
@@ -224,18 +202,15 @@ const SettingsManager = {
         return this.currentSettings;
     },
 
-    
     setSetting(key, value) {
         const settings = { [key]: value };
         this.saveSettings(settings);
     },
 
-    
     resetSettings() {
         this.saveSettings(this.defaultSettings);
     },
 
-    
     initMusic() {
         this.bgMusic = document.getElementById('bgMusic');
         if (!this.bgMusic) return;
@@ -343,7 +318,6 @@ const SettingsManager = {
         this.switchBGM(nextBGM);
     },
 
-    
     toggleMusic() {
         if (!this.bgMusic) return;
         
@@ -378,7 +352,6 @@ const SettingsManager = {
         }
     },
 
-    
     switchBGM(bgmNumber) {
         if (bgmNumber < 1 || bgmNumber > this.bgmList.length) return;
         
@@ -408,7 +381,6 @@ const SettingsManager = {
         this.updateMusicTime();
     },
 
-    
     updateBGMUI() {
         const bgmItems = document.querySelectorAll('.bgm-item');
         bgmItems.forEach(item => {
@@ -579,7 +551,6 @@ const SettingsManager = {
         this.animationId = requestAnimationFrame(() => this.drawVisualizer());
     },
 
-    
     updateMusicButton() {
         const btn = document.getElementById('bgMusicToggleBtn');
         if (!btn) return;
@@ -623,45 +594,37 @@ const SettingsManager = {
         }
     },
 
-    
     setupEventListeners() {
         
         document.addEventListener('themeChange', (event) => {
             this.setSetting('theme', event.detail.theme);
         });
         
-        
         document.addEventListener('notificationSoundChange', (event) => {
             this.setSetting('notificationSound', event.detail.enabled);
         });
-        
         
         document.addEventListener('desktopNotificationChange', (event) => {
             this.setSetting('desktopNotification', event.detail.enabled);
         });
         
-        
         document.addEventListener('messagePreviewChange', (event) => {
             this.setSetting('messagePreview', event.detail.enabled);
         });
-        
         
         document.addEventListener('saveHistoryChange', (event) => {
             this.setSetting('saveHistory', event.detail.enabled);
         });
         
-        
         document.addEventListener('showTimestampsChange', (event) => {
             this.setSetting('showTimestamps', event.detail.enabled);
         });
-        
         
         document.addEventListener('click', (e) => {
             if (e.target.closest('#bgMusicToggleBtn')) {
                 this.toggleMusic();
             }
         });
-        
         
         document.addEventListener('click', (e) => {
             const bgmItem = e.target.closest('.bgm-item');
@@ -670,7 +633,6 @@ const SettingsManager = {
                 this.switchBGM(bgmNumber);
             }
         });
-        
         
         document.addEventListener('click', (e) => {
             const colorItem = e.target.closest('.color-scheme-item');
@@ -681,13 +643,11 @@ const SettingsManager = {
             }
         });
         
-        
         document.addEventListener('input', (e) => {
             if (e.target.id === 'customColorLight') {
                 this.handleCustomColorInput('light', e.target.value);
             }
         });
-        
         
         document.addEventListener('input', (e) => {
             if (e.target.id === 'customColorDark') {
@@ -695,13 +655,11 @@ const SettingsManager = {
             }
         });
         
-        
         document.addEventListener('themeChange', (event) => {
             this.applyThemeColor(event.detail.theme);
         });
     },
 
-    
     handleCustomColorInput(theme, color) {
         const rgb = this.hexToRgb(color);
         if (!rgb) return;
@@ -724,7 +682,6 @@ const SettingsManager = {
         this.setCustomColor(theme, schemeKey);
     },
 
-    
     hexToRgb(hex) {
         const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
         return result ? {
@@ -734,7 +691,6 @@ const SettingsManager = {
         } : null;
     },
 
-    
     darkenColor(hex, percent) {
         const rgb = this.hexToRgb(hex);
         if (!rgb) return hex;
@@ -743,7 +699,6 @@ const SettingsManager = {
         return `#${Math.round(rgb.r * factor).toString(16).padStart(2, '0')}${Math.round(rgb.g * factor).toString(16).padStart(2, '0')}${Math.round(rgb.b * factor).toString(16).padStart(2, '0')}`;
     },
 
-    
     lightenColor(hex, percent) {
         const rgb = this.hexToRgb(hex);
         if (!rgb) return hex;
@@ -752,12 +707,10 @@ const SettingsManager = {
         return `#${Math.min(255, Math.round(rgb.r * factor)).toString(16).padStart(2, '0')}${Math.min(255, Math.round(rgb.g * factor)).toString(16).padStart(2, '0')}${Math.min(255, Math.round(rgb.b * factor)).toString(16).padStart(2, '0')}`;
     },
 
-    
     exportSettings() {
         return JSON.stringify(this.currentSettings, null, 2);
     },
 
-    
     importSettings(settingsJson) {
         try {
             const settings = JSON.parse(settingsJson);
@@ -769,7 +722,6 @@ const SettingsManager = {
         }
     },
 
-    
     getSupportedLanguages() {
         return [
             { code: 'zh-CN', name: '简体中文' },
@@ -777,20 +729,16 @@ const SettingsManager = {
         ];
     },
 
-    
     getCurrentLanguage() {
         return this.currentSettings.language;
     },
 
-    
     setLanguage(languageCode) {
         this.setSetting('language', languageCode);
     },
 
-    
     eventListeners: new Map(),
 
-    
     on(eventName, listener) {
         if (!this.eventListeners.has(eventName)) {
             this.eventListeners.set(eventName, []);
@@ -799,7 +747,6 @@ const SettingsManager = {
         this.eventListeners.get(eventName).push(listener);
     },
 
-    
     off(eventName, listener) {
         if (this.eventListeners.has(eventName)) {
             const listeners = this.eventListeners.get(eventName);
@@ -811,7 +758,6 @@ const SettingsManager = {
         }
     },
 
-    
     emit(eventName, data) {
         if (this.eventListeners.has(eventName)) {
             const listeners = this.eventListeners.get(eventName);
@@ -1065,3 +1011,4 @@ if (typeof module !== 'undefined' && module.exports) {
     window.SettingsManager = SettingsManager;
     window.settings = SettingsManager;
 }
+

@@ -977,7 +977,6 @@ class PluginManager {
         return mimeTypes[ext] || 'application/octet-stream';
     }
 
-    
     async preparePluginAssets(pluginData) {
         if (pluginData.cssFile && !pluginData.css) {
             try {
@@ -1167,7 +1166,6 @@ class PluginManager {
         this.ensureTouchSupport(btn);
         this.attachToMountPoint(btn, mountPoint);
 
-        
         if (mountPoint === 'floating') {
             const entryId = `static:${pluginData.id}`;
             this.restoreFloatingPosition(btn, entryId);
@@ -1630,7 +1628,6 @@ class PluginManager {
         return { x: parseFloat(pos.x), y: parseFloat(pos.y) };
     }
 
-    
     cleanupPluginResources(pid) {
         this.clearPluginTimers(pid);
         this.themeChangeHandlers.delete(pid);
@@ -1731,7 +1728,6 @@ class PluginManager {
         const closable = cfg.closable !== false;
         const resizable = cfg.resizable === true;
 
-        
         this.closeFloatingCard(id);
 
         const card = document.createElement('div');
@@ -1741,7 +1737,6 @@ class PluginManager {
         card.style.width = width + 'px';
         card.style.height = height + 'px';
 
-        
         if (typeof cfg.x === 'number' && typeof cfg.y === 'number') {
             card.style.left = Math.max(0, Math.min(cfg.x, window.innerWidth - 100)) + 'px';
             card.style.top = Math.max(0, Math.min(cfg.y, window.innerHeight - 60)) + 'px';
@@ -1752,7 +1747,6 @@ class PluginManager {
         }
         this._floatCardCount = (this._floatCardCount || 0) + 1;
 
-        
         const header = document.createElement('div');
         header.className = 'lxh-float-card-header';
         header.innerHTML = `<span class="lxh-float-card-title">${this.escapeHtml(title)}</span>`;
@@ -1764,7 +1758,6 @@ class PluginManager {
             header.appendChild(closeBtn);
         }
 
-        
         const body = document.createElement('div');
         body.className = 'lxh-float-card-body';
 
@@ -1772,7 +1765,6 @@ class PluginManager {
         card.appendChild(body);
         document.body.appendChild(card);
 
-        
         const content = cfg.content;
         if (content) {
             if (typeof content === 'string') {
@@ -1784,10 +1776,8 @@ class PluginManager {
             }
         }
 
-        
         const cleanupDrag = this.makeCardDraggable(card, header);
 
-        
         let cleanupResize = null;
         if (resizable) {
             cleanupResize = this.makeCardResizable(card);
@@ -1803,20 +1793,15 @@ class PluginManager {
             }
         }
 
-        
         card.style.animation = 'floatCardIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both';
 
-        
         this.bringCardToFront(card);
 
-        
         card.addEventListener('pointerdown', () => this.bringCardToFront(card), true);
 
-        
         const onResize = () => this.clampCardPosition(card);
         window.addEventListener('resize', onResize);
 
-        
         if (!this._floatCards) this._floatCards = new Map();
         this._floatCards.set(id, { card, pluginId, onResize, onClose: cfg.onClose, cleanupDrag, cleanupResize });
 
@@ -2069,7 +2054,6 @@ class PluginManager {
         return settings.enabled;
     }
 
-    
     disablePlugin(pluginId) {
         const cssEl = document.getElementById(`plugin-css-${pluginId}`);
         if (cssEl) cssEl.remove();
@@ -2228,7 +2212,6 @@ class PluginManager {
         this.entries.set(entry.id, entry);
     }
 
-    
     registerEntry(config) {
         if (!config || !config.mount) {
             console.warn('registerEntry: 缺少 mount 参数', config);
@@ -2251,7 +2234,6 @@ class PluginManager {
             pluginData: config.pluginData || null
         };
 
-        
         if (this.entries.has(id)) {
             this.removeEntryDom(id);
         }
@@ -2295,7 +2277,6 @@ class PluginManager {
         toRemove.forEach(id => this.removeEntry(id));
     }
 
-    
     mountDynamicEntry(entry) {
         if (entry.mount === 'panel' || entry.mount === 'context-menu') return;
 
@@ -2332,7 +2313,6 @@ class PluginManager {
 
         this.attachToMountPoint(el, entry.mount);
 
-        
         if (entry.mount === 'floating') {
             this.restoreFloatingPosition(el, entry.id);
             this.makeFloatingDraggable(el, entry.id);
@@ -2367,7 +2347,6 @@ class PluginManager {
         this.saveFloatingPositions();
     }
 
-    
     restoreFloatingPosition(el, entryId) {
         const pos = this.floatingPositions[entryId];
         if (!pos) return;
@@ -2380,7 +2359,6 @@ class PluginManager {
         el.dataset.customPosition = '1';
     }
 
-    
     resetFloatingPosition(entryId) {
         delete this.floatingPositions[entryId];
         this.saveFloatingPositions();
@@ -2396,7 +2374,6 @@ class PluginManager {
         }
     }
 
-    
     makeFloatingDraggable(el, entryId) {
         if (el.dataset.draggable === '1') return;
         el.dataset.draggable = '1';
@@ -2473,7 +2450,6 @@ class PluginManager {
         el.addEventListener('pointercancel', onUp);
     }
 
-    
     clampFloatingPositions() {
         let changed = false;
         for (const [entryId, pos] of Object.entries(this.floatingPositions)) {
@@ -2495,7 +2471,6 @@ class PluginManager {
         if (changed) this.saveFloatingPositions();
     }
 
-    
     handleEntryClick(entry) {
         const pluginData = this.plugins.get(entry.ownerPlugin) || entry.pluginData || { id: entry.ownerPlugin, name: entry.label, ui: {} };
         const ctx = this.createContext(pluginData);
@@ -3342,7 +3317,6 @@ class PluginManager {
         }
     }
 
-
     renderPluginCenter(filter = '') {
         const list = document.getElementById('pluginCenterList');
         if (!list) return;
@@ -3406,7 +3380,6 @@ class PluginManager {
 
         list.innerHTML = html || '<div class="plugin-center-empty">未匹配到插件</div>';
 
-        
         list.querySelectorAll('[data-toggle-plugin]').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -3433,7 +3406,6 @@ class PluginManager {
         this._pluginCenterTab = val;
     }
 
-    
     async fetchOnlinePlugins() {
         if (this._onlinePluginCache && Date.now() - this._onlinePluginCacheTime < 60000) {
             return this._onlinePluginCache;
@@ -3482,7 +3454,6 @@ class PluginManager {
         }
     }
 
-    
     async fetchPluginFileList() {
         
         try {
@@ -3727,14 +3698,12 @@ class PluginManager {
         }
     }
 
-
     async refreshOnlinePlugins() {
         this._onlinePluginCache = null;
         this._onlinePluginCacheTime = 0;
         return this.fetchOnlinePlugins();
     }
 
-    
     async renderOnlinePlugins(filter = '') {
         const list = document.getElementById('pluginCenterList');
         if (!list) return;
@@ -3815,7 +3784,6 @@ class PluginManager {
 
         list.innerHTML = html;
 
-        
         list.querySelectorAll('[data-install-plugin]').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.stopPropagation();
@@ -3838,7 +3806,6 @@ class PluginManager {
         });
     }
 
-    
     async installOnlinePlugin(filename) {
         try {
             // 加时间戳参数防止命中缓存
@@ -3883,7 +3850,6 @@ class PluginManager {
         }
     }
 
-    
     switchPluginCenterTab(tab) {
         this.pluginCenterTab = tab;
 
@@ -4391,14 +4357,12 @@ class PluginManager {
         const marketUploadSubmit = document.getElementById('pluginMarketUploadSubmit');
         if (marketUploadSubmit) marketUploadSubmit.addEventListener('click', () => this.submitMarketUpload());
 
-        
         document.querySelectorAll('.plugin-center-tab').forEach(tab => {
             tab.addEventListener('click', () => {
                 this.switchPluginCenterTab(tab.dataset.tab);
             });
         });
 
-        
         const search = document.getElementById('pluginCenterSearch');
         if (search) search.addEventListener('input', (e) => {
             const kw = e.target.value;
@@ -4410,7 +4374,6 @@ class PluginManager {
                 this.renderOnlinePlugins(kw);
             }
         });
-
 
         const refreshBtn = document.getElementById('pluginCenterRefresh');
         if (refreshBtn) refreshBtn.addEventListener('click', () => {
@@ -4426,7 +4389,6 @@ class PluginManager {
             }
         });
 
-        
         const upload = document.getElementById('pluginCenterUploadInput');
         if (upload) {
             upload.addEventListener('change', (e) => {
@@ -4439,7 +4401,6 @@ class PluginManager {
             });
         }
 
-        
         const cmdBtn = document.getElementById('openCommandPaletteBtn');
         if (cmdBtn) cmdBtn.addEventListener('click', () => this.openCommandPalette());
         const cmdInput = document.getElementById('commandPaletteInput');
@@ -4458,7 +4419,6 @@ class PluginManager {
             if (overlay) overlay.addEventListener('click', () => this.closeCommandPalette());
         }
 
-        
         document.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
                 e.preventDefault();
@@ -4476,7 +4436,6 @@ class PluginManager {
             }
         });
 
-        
         document.addEventListener('contextmenu', (e) => {
             const messageEl = e.target.closest && e.target.closest('.message');
             if (messageEl) {
@@ -4491,7 +4450,6 @@ class PluginManager {
             }
         }, true);
 
-        
         const menu = document.getElementById('messageContextMenu');
         if (menu) {
             const observer = new MutationObserver(() => {
@@ -4502,14 +4460,12 @@ class PluginManager {
             observer.observe(menu, { attributes: true, attributeFilter: ['style'] });
         }
 
-        
         let resizeTimer = null;
         window.addEventListener('resize', () => {
             if (resizeTimer) clearTimeout(resizeTimer);
             resizeTimer = setTimeout(() => this.clampFloatingPositions(), 200);
         });
 
-        
         this.bindRoomPluginUI();
     }
 
@@ -4691,7 +4647,6 @@ class PluginManager {
             });
         }
 
-        
         const roomPluginSettingsBtn = document.getElementById('roomPluginSettings');
         if (roomPluginSettingsBtn) {
             roomPluginSettingsBtn.addEventListener('click', (e) => {
@@ -4716,10 +4671,8 @@ class PluginManager {
             });
         }
 
-        
         window.openRoomPluginModal = openRoomPluginModal;
 
-        
         const roomPluginUploadInput = document.getElementById('roomPluginUploadInput');
         const roomPluginUploadBtn = document.getElementById('roomPluginUploadBtn');
         if (roomPluginUploadBtn && roomPluginUploadInput) {
@@ -4840,25 +4793,21 @@ class PluginManager {
             return null;
         },
 
-        
         getCurrentRoomType: () => {
             if (window.ForumManager && window.ForumManager.active) return 'forum';
             return 'chat';
         },
 
-        
         getCurrentRoomId: () => {
             if (window.ForumManager && window.ForumManager.active) return 'forum';
             if (window.ChatManager && window.ChatManager.currentRoom) return window.ChatManager.currentRoom;
             return null;
         },
 
-        
         isForumMode: () => {
             return !!(window.ForumManager && window.ForumManager.active);
         },
 
-        
         getForumState: () => {
             if (!window.ForumManager || !window.ForumManager.active) return null;
             return {
@@ -4885,3 +4834,4 @@ class PluginManager {
 }
 
 window.PluginManager = new PluginManager();
+

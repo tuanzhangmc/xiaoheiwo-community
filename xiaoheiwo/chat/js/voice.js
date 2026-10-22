@@ -2,23 +2,17 @@ const VoiceManager = {
     
     mediaRecorder: null,
     
-    
     audioChunks: [],
-    
     
     isRecording: false,
     
-    
     recordingStartTime: null,
     
-    
     recordingTimer: null,
-    
     
     init() {
         this.setupEventListeners();
     },
-    
     
     setupEventListeners() {
         
@@ -27,7 +21,6 @@ const VoiceManager = {
             voiceBtn.addEventListener('mousedown', () => this.startRecording());
             voiceBtn.addEventListener('mouseup', () => this.stopRecording());
             voiceBtn.addEventListener('mouseleave', () => this.stopRecording());
-            
             
             voiceBtn.addEventListener('touchstart', (e) => {
                 e.preventDefault();
@@ -39,19 +32,16 @@ const VoiceManager = {
             });
         }
         
-        
         const cancelRecordingBtn = document.getElementById('cancelRecordingBtn');
         if (cancelRecordingBtn) {
             cancelRecordingBtn.addEventListener('click', () => this.cancelRecording());
         }
-        
         
         const stopRecordingBtn = document.getElementById('stopRecordingBtn');
         if (stopRecordingBtn) {
             stopRecordingBtn.addEventListener('click', () => this.stopRecording());
         }
     },
-    
     
     async startRecording() {
         if (this.isRecording) return;
@@ -60,10 +50,8 @@ const VoiceManager = {
             
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
             
-            
             this.mediaRecorder = new MediaRecorder(stream);
             this.audioChunks = [];
-            
             
             this.mediaRecorder.ondataavailable = (event) => {
                 if (event.data.size > 0) {
@@ -71,20 +59,16 @@ const VoiceManager = {
                 }
             };
             
-            
             this.mediaRecorder.onstop = () => {
                 
                 stream.getTracks().forEach(track => track.stop());
             };
             
-            
             this.mediaRecorder.start();
             this.isRecording = true;
             this.recordingStartTime = Date.now();
             
-            
             this.showRecordingPanel();
-            
             
             this.startRecordingTimer();
             
@@ -94,24 +78,18 @@ const VoiceManager = {
         }
     },
     
-    
     stopRecording() {
         if (!this.isRecording || !this.mediaRecorder) return;
-        
         
         this.mediaRecorder.stop();
         this.isRecording = false;
         
-        
         this.stopRecordingTimer();
-        
         
         this.hideRecordingPanel();
         
-        
         this.processRecording();
     },
-    
     
     cancelRecording() {
         if (this.isRecording && this.mediaRecorder) {
@@ -124,7 +102,6 @@ const VoiceManager = {
         this.hideRecordingPanel();
     },
     
-    
     showRecordingPanel() {
         const recordingPanel = document.getElementById('voiceRecordingPanel');
         if (recordingPanel) {
@@ -132,14 +109,12 @@ const VoiceManager = {
         }
     },
     
-    
     hideRecordingPanel() {
         const recordingPanel = document.getElementById('voiceRecordingPanel');
         if (recordingPanel) {
             recordingPanel.classList.remove('show');
         }
     },
-    
     
     startRecordingTimer() {
         
@@ -159,13 +134,10 @@ const VoiceManager = {
             }
         };
         
-        
         updateTimer();
-        
         
         this.recordingTimer = setInterval(updateTimer, 1000);
     },
-    
     
     stopRecordingTimer() {
         if (this.recordingTimer) {
@@ -173,25 +145,20 @@ const VoiceManager = {
             this.recordingTimer = null;
         }
         
-        
         const recordingTimeElement = document.getElementById('recordingTime');
         if (recordingTimeElement) {
             recordingTimeElement.textContent = '00:00';
         }
     },
     
-    
     processRecording() {
         if (this.audioChunks.length === 0) return;
         
-        
         const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
-        
         
         const reader = new FileReader();
         reader.onload = (event) => {
             const audioDataUrl = event.target.result;
-            
             
             if (ChatManager && typeof ChatManager.sendMessage === 'function') {
                 ChatManager.sendMessage(audioDataUrl, 'voice');
@@ -199,10 +166,8 @@ const VoiceManager = {
         };
         reader.readAsDataURL(audioBlob);
         
-        
         this.audioChunks = [];
     },
-    
     
     playVoiceMessage(audioDataUrl, playBtn) {
         
@@ -211,9 +176,7 @@ const VoiceManager = {
             this.currentAudio.currentTime = 0;
         }
         
-        
         this.currentAudio = new Audio(audioDataUrl);
-        
         
         const originalIcon = playBtn.innerHTML;
         playBtn.innerHTML = '<i class="fas fa-pause"></i>';
@@ -230,14 +193,12 @@ const VoiceManager = {
             playBtn.disabled = false;
         };
         
-        
         this.currentAudio.play().catch(error => {
             console.error('播放音频失败:', error);
             playBtn.innerHTML = originalIcon;
             playBtn.disabled = false;
         });
     },
-    
     
     createVoiceMessageHTML(message) {
         return `
@@ -263,7 +224,6 @@ const VoiceManager = {
         `;
     },
     
-    
     formatDuration(seconds) {
         const mins = Math.floor(seconds / 60);
         const secs = Math.floor(seconds % 60);
@@ -280,3 +240,4 @@ if (typeof module !== 'undefined' && module.exports) {
 } else {
     window.VoiceManager = VoiceManager;
 }
+
