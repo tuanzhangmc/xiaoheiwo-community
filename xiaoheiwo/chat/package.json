@@ -8,7 +8,8 @@
     "dev": "node websocket-server.js",
     "cap:sync": "npx cap sync",
     "cap:open:android": "npx cap open android",
-    "build:apk": "node build-apk.js"
+    "build:apk": "node build-apk.js",
+    "build:apk:release": "node build-apk.js release"
   },
   "dependencies": {
     "jszip": "^3.10.1",

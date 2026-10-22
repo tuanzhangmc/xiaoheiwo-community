@@ -1,8 +1,12 @@
 // 一键打包 APK：
-//   1) 拷贝前端资源到 www/（capacitor.config.ts 的 webDir 指向它）
-//   2) cap sync 生成/更新 android 平台
-//   3) Gradle 构建 release APK
-// 使用：npm run build:apk
+//   0) 拷贝前端资源到 www/（capacitor.config.ts 的 webDir 指向它）
+//   1) 若 android/ 平台不存在，自动 cap add android
+//   2) cap sync
+//   3) Gradle 构建 APK
+//
+// 用法：
+//   npm run build:apk          → debug APK（首次推荐）
+//   npm run build:apk:release  → release APK（需要 keystore）
 //
 // 排除项（不进 APK）：
 //   - 服务端 Node 文件 (websocket-server.js / node_modules / package*.json 等)
@@ -15,25 +19,26 @@ const path = require('path');
 
 const ROOT = process.cwd();
 const WWW = path.join(ROOT, 'www');
+const ANDROID_DIR = path.join(ROOT, 'android');
 const capCli = path.join(ROOT, 'node_modules', '.bin', 'cap');
 
-// 需要拷贝到 www/ 的顶层条目（白名单，避免把服务端代码/缓存塞进 APK）
+const buildType = (process.argv.includes('release') || process.env.APK_TYPE === 'release') ? 'release' : 'debug';
+
+// 需要拷贝到 www/ 的顶层条目（白名单）
 const INCLUDE = new Set([
     'index.html',
     'css',
     'js',
     'assets',
-    'plugins',          // 用户插件目录：只拷 ct/ml pack 和 manifest，见 SIZE_LIMIT
+    'plugins',
     'emoji-system.js',
     'sso-auto-login.js',
     'sw.js',
     'manifest.json',
-    'ig-demo.html',     // 图片墙演示页（可选，体积很小）
+    'ig-demo.html',
 ]);
 
-// 单个文件大于 5MB 的直接跳过（用户插件市场下载缓存常在这里）
 const SIZE_LIMIT = 5 * 1024 * 1024;
-// 扩展名黑名单
 const EXT_BLACKLIST = new Set(['.zip', '.bak', '.log', '.tmp']);
 
 function isExcludedFile(filePath) {
@@ -63,7 +68,13 @@ function copyRecursive(srcDir, dstDir) {
     }
 }
 
-console.log('[0/2] 准备前端资源到 www/ ...');
+function run(cmd, label) {
+    console.log(`\n== ${label} ==`);
+    execSync(cmd, { stdio: 'inherit', cwd: ROOT });
+}
+
+// --- 步骤 0：拷贝前端资源到 www/ ---
+console.log('\n[1/4] 准备前端资源到 www/ ...');
 if (fs.existsSync(WWW)) {
     fs.rmSync(WWW, { recursive: true, force: true });
 }
@@ -84,10 +95,25 @@ for (const name of INCLUDE) {
 }
 console.log(`  已写入 ${fs.readdirSync(WWW).length} 个顶层条目到 www/`);
 
-console.log('[1/2] 同步 web 资源到 Capacitor 平台 ...');
-execSync(`"${capCli}" sync`, { stdio: 'inherit', cwd: ROOT });
+// --- 步骤 1：确保 android 平台已添加 ---
+console.log('\n[2/4] 检查 android 平台 ...');
+if (!fs.existsSync(ANDROID_DIR)) {
+    console.log('  android/ 不存在，执行 cap add android ...');
+    run(`"${capCli}" add android`, '添加 Android 平台');
+} else {
+    console.log('  android/ 已存在，跳过添加');
+}
 
-console.log('[2/2] 构建 release APK ...');
-execSync(`"${capCli}" build android -- --type=release`, { stdio: 'inherit', cwd: ROOT });
+// --- 步骤 2：同步 ---
+console.log('\n[3/4] cap sync ...');
+run(`"${capCli}" sync`, '同步 web 资源到 android 平台');
 
-console.log('\n完成。APK 位置: android/app/build/outputs/apk/release/app-release.apk');
+// --- 步骤 3：构建 ---
+const apkRelPath = buildType === 'release'
+    ? 'android/app/build/outputs/apk/release/app-release.apk'
+    : 'android/app/build/outputs/apk/debug/app-debug.apk';
+
+console.log(`\n[4/4] 构建 ${buildType} APK ...`);
+run(`"${capCli}" build android -- --type=${buildType}`, `构建 ${buildType} APK`);
+
+console.log(`\n完成。APK 位置: ${apkRelPath}`);
