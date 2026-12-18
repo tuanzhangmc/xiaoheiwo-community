@@ -38,13 +38,15 @@ chat/
 │   └── ...
 ├── css/                # 样式
 ├── assets/             # 静态资源（表情、头像、图标、声音）
+├── ai/                 # AI 角色（persona/、agent-api.js）
+├── embed/              # 嵌入页
 ├── data/               # 运行数据（users.json、forum.json、rooms.json 等）
 ├── uploads/            # 上传文件（头像等）
-├── plugins/            # 插件文件（.mlpack / .ctpark）与市场元数据
+├── plugins/            # 插件文件（.mlpack / .ctpark）、市场元数据、小程序
 ├── docs/               # 开发文档
 │   ├── plugin-developer-guide.md   # 插件开发手册
 │   └── AI-plugin-developer-guide.md# AI 插件开发文档（含喂 AI 提示词模板）
-└── deploy/             # 部署脚本与 systemd 服务文件
+└── deploy_tmp/         # 部署临时文件
 ```
 
 ## 本地开发
@@ -65,7 +67,7 @@ npm start        # 或 node websocket-server.js
 - 页面与 API：`https://xiaoheiwo.cn/...`
 - WebSocket：`wss://xiaoheiwo.cn/xiaoheiwo/chat/ws`
 
-详细步骤见 `deploy/DEPLOYMENT.md` 与 `deploy/`。
+部署与运行细节见站点根目录 [README](../../README.md) 的「运行」一节。
 
 ## 数据
 
@@ -78,6 +80,6 @@ npm start        # 或 node websocket-server.js
 
 插件格式为 `*.mlpack`（zip 打包：`manifest.json` + `main.js` + `style.css` + `assets/`）或 `*.ctpark`（单 JSON）。开发文档见 `docs/plugin-developer-guide.md`；让 AI 帮你写插件见 `docs/AI-plugin-developer-guide.md`。
 
-## 许可证
+## 版权
 
 本项目代码版权归作者所有，未经书面授权，禁止复制、分发、修改后发布或用于商业用途。

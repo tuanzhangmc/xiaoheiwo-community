@@ -29,6 +29,7 @@
 | music-player/ | 罗小黑音乐播放器：`music/` 音乐与歌词（lrc）、`assets/` 素材 |
 | luoxiaohe-game-song-happy/ | 「我们做朋友吧～」互动页：打字机开场、成就系统、天气切换、钓鱼小游戏、海报生成、二维码分享 |
 | pages/ | 站点页面：`about.html`、`characters.html`、`series.html`、`story.html`、`xiaoheiwo.html` 等 |
+| yaoling/ | 小黑窝通行证页（`index.html` + `theme.css`，含 `admin.html` 管理页） |
 | chatroom/ | 聊天室入口页 |
 
 ## 模块关联
@@ -38,7 +39,7 @@
 - **通行证 SSO 贯穿全站**：`server/pass-server.js` 提供统一账号体系（注册、登录、头像）。`chat/` 聊天室、`fan/` 同人创作（`auth.js` 校验登录）都走同一套登录；站点根目录的 `sso-auto-login.js` 让首页等静态页面也能自动识别登录态。
 - **聊天室是社区核心**：`chat/` 内的同人创作入口与 `fan/` 共用同一内容生态；`chatroom/index.html` 只是聊天室的独立入口页；根目录 `emoji-system.js` 的表情体系与聊天室表情（`chat/assets/emoji/`）同源。
 - **桌宠的版本关系**：`luo-lv2d/` 是桌宠的本体（网页 + Windows 桌面版），`luo-lv2d-toy/` 下的 `biliblitoy/`、`toy/`、`toy-release/` 是同一网页版的三个发行副本（B 站版 / 开发版 / 发布版），结构与 `luo-lv2d/pages/` 同构。
-- **互动页的发行版**：`luoxiaohe-game-song-happy/` 主目录是开发目录，`新建文件夹/` 是整理后的发行版（含独立 README 与资源），`old data/` 是历史版本备份。
+- **互动页的历史版本**：`luoxiaohe-game-song-happy/` 主目录是开发目录，`old data/` 是历史版本备份。
 - **素材共用**：`images/` 的角色立绘、logo、背景图被首页、`pages/`、`fan/` 等页面共用；`music/` 的 BGM 素材同时供给桌宠与玩具使用；`music-player/` 收录的歌曲与互动页、桌宠背景音乐同属罗小黑曲库。
 - **站点页面与功能页分工**：`pages/` 是展示型档案页（关于、角色、系列、剧情），功能型页面（发布、编辑、投稿）集中在 `chat/` 与 `fan/`。
 - **第三方开发者参考**：根目录 `第三方开发者参考/` 是供外部开发者使用的资源副本（角色立绘、图库、BGM）。
@@ -52,8 +53,10 @@ xiaoheiwo/
 ├── README.md            # 本文件
 ├── index.html           # 站点首页
 ├── script.js / styles.css          # 首页逻辑与样式
+├── account.html / admin.html       # 账号页与站点管理页
+├── announce.js / site-content.js   # 公告与站点文案
 ├── emoji-system.js      # 表情体系（与聊天室表情同源）
-├── sso-auto-login.js    # SSO 自动登录（静态页识别登录态）
+├── sso-auto-login.js / pass-auth.js # SSO 自动登录与通行证校验
 ├── favicon.ico
 ├── chat/                # 聊天室（见下方）
 ├── fan/                 # 同人创作
@@ -64,8 +67,11 @@ xiaoheiwo/
 ├── luoxiaohe-game-song-happy/     # 罗小黑互动页
 ├── pages/               # 站点档案页
 ├── chatroom/            # 聊天室入口
+├── yaoling/             # 小黑窝通行证页（含管理页）
 ├── images/              # 角色立绘、图库、logo（全站共用）
 ├── music/               # BGM 素材
+├── fonts/               # 字体（站酷快乐体子集）
+├── data/                # 站点数据（角色档案、资源清单、文案 JSON）
 └── 第三方开发者参考/     # 对外资源副本
 ```
 
@@ -85,19 +91,30 @@ chat/
 │   ├── forum.js         # 论坛
 │   ├── plugin-loader.js # 插件加载与插件市场
 │   ├── image-grid.js / voice.js / settings.js / storage.js / user.js / ui.js / utils.js / app.js
-├── css/                 # 样式（style.css、forum.css、responsive.css、voice.css、image-grid.css）
+├── css/                 # 样式（style.css、forum.css、responsive.css、voice.css、image-grid.css、publish-workbench.css）
 ├── assets/              # 静态资源
 │   ├── emoji/           # 表情包（fd/、hl/）
 │   ├── icons/ images/ sounds/ vendors/
+├── ai/                  # AI 角色（persona/、agent-api.js、luoxiaohei.js）
+├── embed/               # 嵌入页（index.html）
 ├── data/                # 运行数据 JSON 备份（users.json、forum.json、rooms.json 等；主存 MySQL）
 ├── uploads/             # 上传文件（头像 avatars/）
-├── plugins/             # 插件文件（.mlpack / .ctpark）与市场元数据
-├── miniprograms/        # 小程序
+├── plugins/             # 插件文件（.mlpack / .ctpark）、市场元数据、小程序与 bilibili-api 代理
 ├── docs/                # 开发文档（插件开发、AI 插件开发、部署）
-├── deploy/              # 部署脚本与 systemd 服务文件
-├── tools/               # html2ctpark 插件打包转换工具
-├── config/              # Apache 虚拟主机配置参考
-└── old_data/            # 旧数据备份
+├── deploy_tmp/          # 部署临时文件
+├── old_data/            # 旧数据备份
+├── toy-login.js / toy-guard.js       # B 站 Toy 内的登录引导与安全区适配
+└── sso-auto-login.js / mc-bridge.js  # SSO 自动登录与跨站桥接
+```
+
+### yaoling/（通行证页）
+
+```
+yaoling/
+├── index.html          # 小黑窝通行证页
+├── admin.html          # 管理页
+├── theme.css           # 主题样式
+└── assets/             # 站内素材
 ```
 
 ### fan/（同人创作）
@@ -121,6 +138,7 @@ fan/
 ```
 film/
 ├── index.html          # 播放页
+├── index-full.html     # 完整版播放页
 ├── 2index.html         # 备用播放页
 ├── player.js           # 播放器逻辑
 └── player.css          # 播放器样式
@@ -135,7 +153,7 @@ luo-lv2d/
 ├── 罗小黑/             # 罗小黑模型（moc3、纹理、动画、表情）
 ├── xxxxxh/             # 小黑（vh）模型
 ├── 罗小黑桌宠/         # Windows 桌面版（WebView2 + 模型）
-├── 罗小黑.zip / 罗小黑桌宠.zip       # 打包
+├── 罗小黑.zip / 罗小黑桌宠.zip       # 本地打包（不入仓库）
 └── favicon.ico
 ```
 
@@ -145,8 +163,7 @@ luo-lv2d/
 luo-lv2d-toy/
 ├── biliblitoy/         # B 站发行版
 ├── toy/                # 开发版
-├── toy-release/        # 发布版
-├── toy.zip / toy-release.zip         # 打包
+└── toy-release/        # 发布版
 ```
 
 三个发行版内部结构一致：
@@ -167,7 +184,9 @@ biliblitoy（toy / toy-release 同构）
 ```
 music-player/
 ├── index.html          # 播放页面
+├── admin.html          # 歌单管理页
 ├── script.js / style.css
+├── playlist.json       # 歌单配置
 ├── music/              # 音乐（mp3）与歌词（lrc）
 └── assets/             # 背景图、唱片封面、黑胶纹理
 ```
@@ -180,9 +199,8 @@ luoxiaohe-game-song-happy/
 ├── script.js / styles.css
 ├── image/              # 角色立绘
 ├── new/                # 表情动图
-├── sounds/             # 背景音乐、彩蛋视频
+├── sounds/             # 背景音乐
 ├── HB/                 # 海报模板
-├── 新建文件夹/         # 整理后的发行版
 └── old data/           # 历史版本备份
 ```
 
@@ -194,11 +212,7 @@ pages/
 ├── characters.html     # 角色
 ├── series.html         # 系列
 ├── story.html          # 剧情
-├── xiaoheiwo.html      # 小黑窝
-├── fan.html            # 同人创作
-├── fan-art-editor.html # 同人绘画编辑
-├── fan-novel-editor.html
-└── fan-questionnaire.html
+└── xiaoheiwo.html      # 小黑窝
 
 chatroom/
 └── index.html          # 聊天室入口

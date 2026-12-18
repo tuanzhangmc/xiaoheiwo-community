@@ -56,3 +56,7 @@ Thumbs.db
 # 运行数据与临时目录（含令牌，不提交）
 gitmkc-data/
 .tmp/
+**/deploy_tmp/
+
+# Capacitor/Gradle 构建产物
+**/chat-native/build/

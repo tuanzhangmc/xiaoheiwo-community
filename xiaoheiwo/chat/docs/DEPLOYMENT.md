@@ -1,6 +1,6 @@
 # 罗小黑聊天室部署说明
 
-> ⚠️ **本文档已过时**：这是早期独立版聊天室的部署说明（存储描述的是 LocalStorage，且结构已与当前代码不一致）。当前小黑窝聊天室为「聊天 + 论坛 + 同人 + SSO」一体的 Node.js 后端（`websocket-server.js`，WS 8080 + HTTP 8081，数据存 MySQL/MariaDB 并双写 JSON 备份），部署请见 **[deploy/DEPLOYMENT.md](../deploy/DEPLOYMENT.md)** 与根目录 `README.md`。
+> ⚠️ **本文档已过时**：这是早期独立版聊天室的部署说明（存储描述的是 LocalStorage，且结构已与当前代码不一致）。当前小黑窝聊天室为「聊天 + 论坛 + 同人 + SSO」一体的 Node.js 后端（`websocket-server.js`，WS 8080 + HTTP 8081，数据存 MySQL/MariaDB 并双写 JSON 备份），部署请见 [chat/README.md](../README.md) 与站点根目录 `README.md`。
 
 ## 项目介绍
 罗小黑聊天室是一个基于 WebSocket 技术开发的实时聊天应用，采用罗小黑主题设计，具有用户系统、聊天功能、房间系统、在线列表等核心功能，支持响应式设计，适配各种设备。

@@ -17,6 +17,8 @@ A Luo Xiaohei-themed community website, live at `https://xiaoheiwo.cn`.
 | [xiaoheiwo/luoxiaohe-game-song-happy/](xiaoheiwo/luoxiaohe-game-song-happy/) | "Let's be friends~" interactive page: typewriter intro, achievements, weather switch, fishing game, poster generation |
 | [xiaoheiwo/pages/](xiaoheiwo/pages/) | Site pages: about, characters, series, story |
 | [xiaoheiwo/chatroom/](xiaoheiwo/chatroom/) | Chat room entry |
+| [gitmkc/](gitmkc/) | Gitmkc creation platform: works plaza, submissions, profile, admin |
+| [mekoncube/](mekoncube/) | MekonCube personal developer site |
 
 ## How modules connect
 
@@ -30,10 +32,18 @@ A Luo Xiaohei-themed community website, live at `https://xiaoheiwo.cn`.
 ```
 htdocs/
 ├── README.md / README.en.md    # This file (Chinese / English)
-├── index.html                  # SSO login page
-├── pages/                      # Secondary pages (admin, download)
+├── index.html                  # SSO login page (root-home.js / styles-root.css)
 ├── server/                     # Node backend (SSO service, storage layer, migration script)
-└── xiaoheiwo/                  # Xiaoheiwo main code (all modules above)
+├── xiaoheiwo/                  # Xiaoheiwo main code (all modules above)
+├── gitmkc/                     # Gitmkc creation platform
+├── mekoncube/                  # MekonCube personal developer site
+├── games/                      # Browser mini games (chrome-dinosaur, MC.html)
+├── video/                      # Video playback page and asset notes
+├── assets/                     # Shared assets (Font Awesome, media)
+├── image/                      # Site images
+├── RCDATA/                     # Easter-egg assets (sounds, GIFs)
+├── deploy-tools/               # Deployment helpers (chunked file transfer)
+└── sw.js / .htaccess           # Service Worker and Apache config
 ```
 
 ## Running
