@@ -1116,7 +1116,7 @@
             </button>
         </div>
 
-        <div class="about-section">
+        <div class="about-section" id="adminEntrySection" style="display:none;">
             <h2>站点管理</h2>
             <p class="description">管理员可进入主站管理后台，管理账号、合作站点与各页面内容（首页、关于我们、角色、剧情、作品系列）。</p>
             <p style="margin-top:16px;">
@@ -1452,6 +1452,30 @@
     <script src="../script.js?v=20261212a"></script>
 <script src="../pass-auth.js?v=20261212d"></script>
 <script src="../site-content.js?v=20261212a"></script>
+    <script>
+        // 后台入口仅管理员可见
+        (function () {
+            var sec = document.getElementById('adminEntrySection');
+            if (!sec) return;
+            function apply(user) {
+                sec.style.display = (user && user.isAdmin) ? '' : 'none';
+            }
+            function sync() {
+                if (!window.PassAuth) return;
+                PassAuth.refresh().then(apply);
+            }
+            var tries = 0;
+            (function wait() {
+                if (window.PassAuth) {
+                    sync();
+                    window.addEventListener('pass:login', sync);
+                    window.addEventListener('pass:logout', function () { apply(null); });
+                    return;
+                }
+                if (tries++ < 40) setTimeout(wait, 150);
+            })();
+        })();
+    </script>
     <script>
         function showSponsor() {
             document.getElementById('sponsorModal').classList.add('show');
