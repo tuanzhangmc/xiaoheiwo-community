@@ -824,11 +824,39 @@ const SettingsManager = {
         }
 
         let isDragging = false;
+        let tapMoved = false;
         let startX, startY;
         let initialLeft, initialTop;
         let finalLeft = 0, finalTop = 0;
-        let lastTapTime = 0;
-        let lastTapX = 0, lastTapY = 0;
+        let collapseTimer = null;
+        // 双击收起（仅手机端）：两次轻点（均未拖动）才收起，真拖动永不收起
+        const cancelCollapse = () => {
+            if (collapseTimer) { clearTimeout(collapseTimer); collapseTimer = null; }
+        };
+        const doCollapse = () => {
+            cancelCollapse();
+            // 收回到侧边：先结束拖动状态并落位，再切 class，否则拖动残留的
+            // .dragging（transition:none）会让收回瞬间跳变、没有动画
+            isDragging = false;
+            player.classList.remove('dragging');
+            player.style.left = finalLeft + 'px';
+            player.style.top = finalTop + 'px';
+            player.style.bottom = 'auto';
+            player.style.transform = 'none';
+            document.removeEventListener('pointermove', onPointerMove);
+            document.removeEventListener('pointerup', onPointerUp);
+            document.removeEventListener('pointercancel', onPointerUp);
+            void player.offsetWidth;
+            player.classList.add('side-hidden');
+            localStorage.setItem('musicPlayerHidden', '1');
+        };
+        const startCollapseTimer = () => {
+            if (!isMobile()) return;
+            // 350ms 窗口内出现第二次轻点，收起
+            if (collapseTimer) { doCollapse(); return; }
+            // 否则开窗口等待第二次轻点；窗口超时则清除
+            collapseTimer = setTimeout(() => { collapseTimer = null; }, 350);
+        };
 
         const onPointerDown = (e) => {
             if (e.target.closest('.control-btn')) return;
@@ -837,42 +865,16 @@ const SettingsManager = {
             if (isMobile() && player.classList.contains('side-hidden')) {
                 player.classList.remove('side-hidden');
                 localStorage.setItem('musicPlayerHidden', '0');
-                lastTapTime = 0;
+                cancelCollapse();
                 e.preventDefault();
                 e.stopPropagation();
                 return;
             }
 
-            const now = Date.now();
-            const dx = e.clientX - lastTapX;
-            const dy = e.clientY - lastTapY;
-            if (isMobile() && now - lastTapTime < 350 && Math.abs(dx) < 25 && Math.abs(dy) < 25) {
-                // 收回到侧边：先结束拖动状态并落位，再切 class，否则拖动残留的
-                // .dragging（transition:none）会让收回瞬间跳变、没有动画
-                isDragging = false;
-                player.classList.remove('dragging');
-                player.style.left = finalLeft + 'px';
-                player.style.top = finalTop + 'px';
-                player.style.bottom = 'auto';
-                player.style.transform = 'none';
-                document.removeEventListener('pointermove', onPointerMove);
-                document.removeEventListener('pointerup', onPointerUp);
-                document.removeEventListener('pointercancel', onPointerUp);
-                void player.offsetWidth;
-                player.classList.add('side-hidden');
-                localStorage.setItem('musicPlayerHidden', '1');
-                lastTapTime = 0;
-                e.preventDefault();
-                e.stopPropagation();
-                return;
-            }
-            lastTapTime = now;
-            lastTapX = e.clientX;
-            lastTapY = e.clientY;
-
+            tapMoved = false;
             isDragging = true;
             player.classList.add('dragging');
-            
+
             const rect = player.getBoundingClientRect();
             startX = e.clientX;
             startY = e.clientY;
@@ -887,39 +889,45 @@ const SettingsManager = {
             player.style.bottom = 'auto';
             player.style.transform = 'translate3d(0, 0, 0)';
             try { player.setPointerCapture(e.pointerId); } catch (err) {}
-            
+
             document.addEventListener('pointermove', onPointerMove, { passive: false });
             document.addEventListener('pointerup', onPointerUp);
             document.addEventListener('pointercancel', onPointerUp);
-            
+
             e.preventDefault();
             e.stopPropagation();
         };
-        
+
         const onPointerMove = (e) => {
             if (!isDragging) return;
-            
+
             const deltaX = e.clientX - startX;
             const deltaY = e.clientY - startY;
-            
+
             let newLeft = initialLeft + deltaX;
             let newTop = initialTop + deltaY;
-            
+
             const maxLeft = window.innerWidth - player.offsetWidth;
             const maxTop = window.innerHeight - player.offsetHeight;
-            
+
             finalLeft = Math.max(0, Math.min(newLeft, Math.max(0, maxLeft)));
             finalTop = Math.max(0, Math.min(newTop, Math.max(0, maxTop)));
-            
+
             player.style.transform = `translate3d(${finalLeft - initialLeft}px, ${finalTop - initialTop}px, 0)`;
-            
+
+            // 一旦真的移动，就取消「双击收起」判定，保证手机端能顺畅拖动
+            if (deltaX * deltaX + deltaY * deltaY > 9) {
+                tapMoved = true;
+                cancelCollapse();
+            }
+
             e.preventDefault();
             e.stopPropagation();
         };
-        
+
         const onPointerUp = (e) => {
             if (!isDragging) return;
-            
+
             isDragging = false;
             // 松手后把位移落到 left/top，恢复常规定位
             player.style.left = finalLeft + 'px';
@@ -929,11 +937,14 @@ const SettingsManager = {
             document.removeEventListener('pointermove', onPointerMove);
             document.removeEventListener('pointerup', onPointerUp);
             document.removeEventListener('pointercancel', onPointerUp);
-            
+
+            // 没移动过的点击，才计入双击收起；真拖动永不收起
+            if (isMobile() && !tapMoved) startCollapseTimer();
+
             e.preventDefault();
             e.stopPropagation();
         };
-        
+
         player.addEventListener('pointerdown', onPointerDown, { passive: false });
     },
 
