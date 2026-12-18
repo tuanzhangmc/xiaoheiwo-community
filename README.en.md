@@ -56,3 +56,7 @@ htdocs/
 ## Copyright
 
 All code and assets in this repository are copyright of the author. Copying, redistribution, modified publication, or commercial use is prohibited without written permission.
+
+## Disclaimer
+
+This is a non-commercial fan community project providing information exchange and account services only; it is not affiliated with or endorsed by the official rights holders. All content related to "The Legend of Hei" (罗小黑战记), including characters, designs and works, remains the intellectual property of the original creators and MTJJ / Hanmu Chunhua Animation Studio. The site is not officially licensed; such content is provided for personal study and appreciation only, and may not be used commercially or redistributed. If any content infringes your rights, please contact the administrator for removal.
