@@ -1274,11 +1274,17 @@ Content-Type: application/json
 
         settled.forEach(s => {
             const letter = (s.name || '?').charAt(0);
-            const icon = s.avatar
-                ? '<img src="' + escapeHtml(s.avatar) + '" alt="" onerror="this.parentNode.classList.add(\'fallback\');this.parentNode.dataset.letter=\'' + escapeHtml(letter) + '\';this.remove();">'
+            let origin = '';
+            try { origin = new URL(s.url).origin; } catch (e) { origin = ''; }
+            // 后台填了 logo 就用填的，失效或没填则自动抓取该站 favicon
+            const autoSrc = origin ? ('/api/yaoLing/site/favicon?url=' + encodeURIComponent(origin)) : '';
+            const firstSrc = s.avatar || autoSrc;
+            const secondSrc = s.avatar ? autoSrc : '';
+            const icon = firstSrc
+                ? '<img src="' + escapeHtml(firstSrc) + '" alt="" data-fallback="' + escapeHtml(secondSrc) + '" onerror="siteIconFallback(this)">'
                 : '';
             cards.push('<div class="site-card" onclick="enterSettleSite(\'' + encodeURIComponent(s.url) + '\', \'' + escapeHtml(s.name).replace(/'/g, '&#39;') + '\')">'
-                + '<div class="site-icon' + (s.avatar ? '' : ' fallback') + '" data-letter="' + escapeHtml(letter) + '">' + icon + '</div>'
+                + '<div class="site-icon' + (icon ? '' : ' fallback') + '" data-letter="' + escapeHtml(letter) + '">' + icon + '</div>'
                 + '<div class="site-card-main">'
                 + '<div class="site-card-head"><h3>' + escapeHtml(s.name) + '</h3>'
                 + '<span class="site-badge' + (s.ssoCompatible ? '' : ' direct') + '">'
@@ -1288,6 +1294,19 @@ Content-Type: application/json
         });
 
         grid.innerHTML = cards.join('');
+    }
+
+    function siteIconFallback(img) {
+        const fb = img.getAttribute('data-fallback');
+        if (fb) {
+            img.removeAttribute('data-fallback');
+            img.src = fb;
+            return;
+        }
+        const box = img.parentNode;
+        if (!box) return;
+        box.classList.add('fallback');
+        img.remove();
     }
 
     async function enterSettleSite(encodedUrl, name) {

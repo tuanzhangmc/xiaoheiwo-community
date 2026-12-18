@@ -1248,6 +1248,12 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/yaoLing/sites/list' && req.method === 'GET') {
       return handleSiteList(req, res);
     }
+    if (pathname === '/api/yaoLing/site/favicon' && req.method === 'GET') {
+      return handleSiteFavicon(req, res, url.searchParams);
+    }
+    if (pathname === '/api/yaoLing/bili/avatar' && req.method === 'GET') {
+      return handleBiliAvatar(req, res, url.searchParams);
+    }
 
     // === 个人资料 API ===
     if (pathname === '/api/yaoLing/profile/nickname' && req.method === 'PUT') {
@@ -2195,6 +2201,96 @@ function handleSiteList(req, res) {
     success: true,
     sites: sites.filter(s => s.approved)
   });
+}
+
+// === API: 站点 favicon 自动抓取（同源代理，供合作站点图标兜底） ===
+const faviconCache = new Map(); // origin -> { buf, type, at }
+
+async function handleSiteFavicon(req, res, q) {
+  let target = String(q.get('url') || '').trim();
+  if (!target) return sendJSON(res, 400, { success: false, error: '缺少 url' });
+  if (!/^https?:\/\//i.test(target)) target = 'https://' + target;
+  let origin;
+  try {
+    const u = new URL(target);
+    if (!/^https?:$/.test(u.protocol)) throw new Error('bad');
+    origin = u.origin;
+  } catch (e) {
+    return sendJSON(res, 400, { success: false, error: 'url 无效' });
+  }
+
+  const hit = faviconCache.get(origin);
+  if (hit && Date.now() - hit.at < 6 * 60 * 60 * 1000) {
+    res.writeHead(200, {
+      'Content-Type': hit.type,
+      'Cache-Control': 'public, max-age=21600',
+      'Content-Length': hit.buf.length
+    });
+    return res.end(hit.buf);
+  }
+
+  const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36' };
+  const candidates = [origin + '/favicon.ico'];
+
+  // 先抓首页，从 <link rel="icon"> 里找图标地址
+  try {
+    const r = await fetch(origin + '/', { headers, redirect: 'follow' });
+    if (r.ok) {
+      const html = await r.text();
+      const re = /<link[^>]+rel=["']?[^"'>]*icon[^"'>]*["']?[^>]*>/gi;
+      const tags = html.match(re) || [];
+      for (const tag of tags) {
+        const m = tag.match(/href=["']([^"']+)["']/i);
+        if (!m) continue;
+        try { candidates.unshift(new URL(m[1], origin).href); } catch (e) { }
+      }
+    }
+  } catch (e) { }
+
+  for (const src of candidates) {
+    try {
+      const r = await fetch(src, { headers, redirect: 'follow' });
+      if (!r.ok) continue;
+      const type = r.headers.get('content-type') || '';
+      if (!/image|icon/i.test(type)) continue;
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (!buf.length || buf.length > 512 * 1024) continue;
+      faviconCache.set(origin, { buf, type, at: Date.now() });
+      res.writeHead(200, {
+        'Content-Type': type,
+        'Cache-Control': 'public, max-age=21600',
+        'Content-Length': buf.length
+      });
+      return res.end(buf);
+    } catch (e) { }
+  }
+  sendJSON(res, 404, { success: false, error: '未找到图标' });
+}
+
+// === API: B 站头像（服务端代理，避免浏览器跨域和风控） ===
+const biliAvatarCache = new Map(); // mid -> { avatar, at }
+
+async function handleBiliAvatar(req, res, q) {
+  const mid = String(q.get('mid') || '').trim();
+  if (!/^\d{1,20}$/.test(mid)) return sendJSON(res, 400, { success: false, error: 'mid 无效' });
+
+  const hit = biliAvatarCache.get(mid);
+  if (hit && Date.now() - hit.at < 6 * 60 * 60 * 1000) {
+    return sendJSON(res, 200, { success: !!hit.avatar, avatar: hit.avatar || '' });
+  }
+
+  let avatar = '';
+  try {
+    const r = await fetch('https://api.bilibili.com/x/web-interface/card?mid=' + mid, {
+      headers: Object.assign({}, BILI_BASE_HEADERS)
+    });
+    const d = await r.json();
+    avatar = (d && d.data && d.data.card && d.data.card.face) || '';
+    if (avatar.indexOf('//') === 0) avatar = 'https:' + avatar;
+  } catch (e) { }
+
+  biliAvatarCache.set(mid, { avatar, at: Date.now() });
+  sendJSON(res, 200, { success: !!avatar, avatar });
 }
 
 // === API: 修改昵称 ===

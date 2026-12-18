@@ -17,6 +17,39 @@
 
     function attr(s) { return esc(s); }
 
+    // 从 B 站主页链接里取 mid，用来抓头像
+    function biliMid(link) {
+        var m = String(link || '').match(/space\.bilibili\.com\/(\d+)/i);
+        return m ? m[1] : '';
+    }
+
+    var biliAvatarMemo = {};
+
+    function hydrateBiliAvatars(root) {
+        if (!root) return;
+        Array.prototype.forEach.call(root.querySelectorAll('[data-bili-mid]'), function (el) {
+            var mid = el.getAttribute('data-bili-mid');
+            if (!mid) return;
+            function show(url) {
+                if (!url) return;
+                var img = new Image();
+                img.alt = '';
+                img.referrerPolicy = 'no-referrer';
+                img.onload = function () { el.innerHTML = ''; el.appendChild(img); };
+                img.onerror = function () { el.innerHTML = PERSON_ICON; };
+                img.src = url;
+            }
+            if (biliAvatarMemo[mid] !== undefined) return show(biliAvatarMemo[mid]);
+            fetch('/api/yaoLing/bili/avatar?mid=' + encodeURIComponent(mid))
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    biliAvatarMemo[mid] = (d && d.success && d.avatar) ? d.avatar : '';
+                    show(biliAvatarMemo[mid]);
+                })
+                .catch(function () { });
+        });
+    }
+
     function renderHome(c) {
         var h = c.home || {};
         var title = document.querySelector('.header .title');
@@ -84,7 +117,7 @@
                     + '<div class="contrib-group-title"><span class="contrib-group-dot"></span>' + esc(g.group) + '</div>'
                     + g.items.map(function (p) {
                         return '<div class="dev-list-item">'
-                            + '<div class="dev-list-avatar">' + PERSON_ICON + '</div>'
+                            + '<div class="dev-list-avatar" data-bili-mid="' + biliMid(p.link) + '">' + PERSON_ICON + '</div>'
                             + '<div class="dev-list-info">'
                             + '<div class="dev-list-name-row"><span class="dev-name">' + esc(p.name) + '</span>'
                             + (p.role ? '<span class="dev-role">' + esc(p.role) + '</span>' : '')
@@ -95,6 +128,7 @@
                     }).join('')
                     + '</div>';
             }).join('');
+            hydrateBiliAvatars(teamBody);
         }
         var sponsorInfo = document.querySelector('#sponsorModal .sponsor-info');
         if (sponsorInfo && a.author && Array.isArray(a.author.sponsorBlocks)) {
