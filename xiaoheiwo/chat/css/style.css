@@ -8217,6 +8217,41 @@ body,
     .music-player.mobile-visible { display: flex; }
 }
 
+/* 电脑端始终显示悬浮播放器，不受「贴边收起」逻辑影响 */
+@media (min-width: 769px) {
+    .music-player,
+    .music-player.mobile-visible {
+        display: flex !important;
+    }
+    /* 即便残留 side-hidden 类，也恢复常规居中样式 */
+    .music-player.side-hidden {
+        left: 50% !important;
+        right: auto !important;
+        top: auto !important;
+        bottom: 30px !important;
+        transform: translateX(-50%) !important;
+        opacity: 1;
+        border-radius: 20px;
+    }
+    .music-player.side-hidden .clock-time {
+        display: block;
+    }
+    .music-player.side-hidden .music-time {
+        display: flex;
+    }
+    .music-player.side-hidden .player-controls {
+        gap: 16px;
+    }
+    .music-player.side-hidden .control-btn {
+        width: 38px;
+        height: 38px;
+    }
+    .music-player.side-hidden .control-btn.play-btn {
+        width: 48px;
+        height: 48px;
+    }
+}
+
 /* B站视频小卡片：点击跳转对应视频 */
 .bili-video-card {
     display: flex;

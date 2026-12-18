@@ -107,6 +107,13 @@ const SettingsManager = {
         player.classList.toggle('mobile-visible', enabled);
         const checkbox = document.getElementById('showMusicPlayerToggle');
         if (checkbox) checkbox.checked = enabled;
+        // 电脑端：清除可能残留的贴边收起状态，保证始终显示
+        if (!window.matchMedia('(max-width: 768px)').matches) {
+            if (player.classList.contains('side-hidden')) {
+                player.classList.remove('side-hidden');
+                localStorage.setItem('musicPlayerHidden', '0');
+            }
+        }
     },
 
     initCustomColors() {
@@ -809,7 +816,10 @@ const SettingsManager = {
         const player = document.getElementById('musicPlayer');
         if (!player) return;
 
-        if (localStorage.getItem('musicPlayerHidden') === '1') {
+        // 贴边收起只在手机端生效；电脑端始终显示播放器小卡片
+        const isMobile = () => window.matchMedia('(max-width: 768px)').matches;
+
+        if (isMobile() && localStorage.getItem('musicPlayerHidden') === '1') {
             player.classList.add('side-hidden');
         }
 
@@ -824,7 +834,7 @@ const SettingsManager = {
             if (e.target.closest('.control-btn')) return;
             if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-            if (player.classList.contains('side-hidden')) {
+            if (isMobile() && player.classList.contains('side-hidden')) {
                 player.classList.remove('side-hidden');
                 localStorage.setItem('musicPlayerHidden', '0');
                 lastTapTime = 0;
@@ -836,7 +846,7 @@ const SettingsManager = {
             const now = Date.now();
             const dx = e.clientX - lastTapX;
             const dy = e.clientY - lastTapY;
-            if (now - lastTapTime < 350 && Math.abs(dx) < 25 && Math.abs(dy) < 25) {
+            if (isMobile() && now - lastTapTime < 350 && Math.abs(dx) < 25 && Math.abs(dy) < 25) {
                 // 收回到侧边：先结束拖动状态并落位，再切 class，否则拖动残留的
                 // .dragging（transition:none）会让收回瞬间跳变、没有动画
                 isDragging = false;
