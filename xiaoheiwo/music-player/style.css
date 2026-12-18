@@ -94,10 +94,10 @@ body {
 /* 左侧：封面 + CD */
 .cover-stage {
     position: absolute;
-    left: 8%;
-    top: 46%;
+    left: 9%;
+    top: 48%;
     transform: translateY(-50%);
-    width: 30%;      /* 更大：384 / 1280 */
+    width: 32%;      /* 更大：410 / 1280 */
     height: 50%;     /* 360 / 720 */
     z-index: 2;
 }
@@ -260,18 +260,42 @@ body {
     to { transform: rotateZ(360deg); }
 }
 
-/* 歌曲信息（移动端显示，桌面端隐藏） */
+/* 歌曲信息：桌面端显示在场景顶部居中，移动端在封面下方（见媒体查询） */
 .track-info {
-    display: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--s) * 0.004);
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 5.5%;
+    z-index: 3;
+    text-align: center;
+    pointer-events: none;
+}
+
+.track-title {
+    font-size: calc(var(--s) * 0.022);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #fff;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+}
+
+.track-artist {
+    font-size: calc(var(--s) * 0.012);
+    color: rgba(255, 255, 255, 0.6);
+    letter-spacing: 1px;
 }
 
 /* 右侧：歌词区域 */
 .lyrics-section {
     position: absolute;
-    right: 18%;
-    top: 46%;
+    right: 12%;
+    top: 47%;
     transform: translateY(-50%);
-    width: 35%;
+    width: 45%;      /* 加宽歌词区，长句不再被挤成两行（左边界避开封面） */
     height: 52%;      /* 约 374 / 720 */
     z-index: 2;
 }
@@ -294,7 +318,7 @@ body {
     overflow: visible;
     position: relative;
     /* 3D 透视：歌词板顶部向屏幕里倾倒，带一点向左的纵深（随场景等比缩放） */
-    transform: perspective(calc(var(--s) * 0.55)) rotateX(28deg) rotateY(-16deg);
+    transform: perspective(calc(var(--s) * 0.55)) rotateX(24deg) rotateY(-10deg);
 }
 
 .lyrics-list {
@@ -308,9 +332,9 @@ body {
     font-size: calc(var(--s) * 0.0165); /* 1280 时约 21px */
     line-height: 2.6;
     color: rgba(255, 255, 255, 0.28);
-    /* 悬挂缩进：首行顶右缘，换行的续行向内缩进 */
-    padding-right: 2em;
-    text-indent: 2em;
+    /* 桌面端空间充足：去掉右缩进，尽量单行展示，避免歌词被挤到下一行 */
+    padding-right: 0.4em;
+    text-indent: 0;
     transition: all 0.45s ease;
     cursor: default;
     white-space: normal;
@@ -365,10 +389,10 @@ body {
 /* 左下角控制栏（倒影源） */
 .reflect-source {
     position: absolute;
-    /* 与 .cover-stage 同为 left:8% / width:30%，保证播放器与封面盒水平对齐 */
-    left: 8%;
+    /* 与 .cover-stage 同为 left:9% / width:32%，保证播放器与封面盒对齐 */
+    left: 9%;
     bottom: 8%;
-    width: 30%;      /* 384 / 1280，加宽以容纳放大后的按钮 */
+    width: 32%;      /* 410 / 1280，加宽以容纳放大后的按钮 */
     z-index: 10;
 }
 
@@ -470,12 +494,15 @@ body {
     align-items: center;
     gap: 0.43em;
     width: 100%;
+    min-width: 0;
 }
 
 .time-current, .time-total {
     font-size: 0.39em;
     color: rgba(255,255,255,0.55);
-    min-width: 1.2em;
+    min-width: 2.4em;
+    flex: 0 0 auto;
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
 
@@ -523,17 +550,23 @@ body {
 /* 水面倒影层（只倒映控制栏，水面贴住屏幕最底部） */
 .reflection-stage {
     position: absolute;
-    left: 8%;
-    width: 30%; /* 与 .reflect-source 一致 */
+    left: 9%;
+    width: 32%; /* 与 .reflect-source 一致 */
     /* 高度由 JS 根据控制栏底部与屏幕底部的距离自动计算 */
     overflow: hidden;
     filter: url(#waterRipple);
-    opacity: 0.55;
+    opacity: 0.45;
     -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 55%, transparent 88%);
     mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 55%, transparent 88%);
     pointer-events: none;
     user-select: none;
     z-index: 5;
+}
+
+/* 倒影里不重复显示时间文字，避免出现「00:00」重影 */
+.reflection-stage .time-current,
+.reflection-stage .time-total {
+    visibility: hidden;
 }
 
 /* 倒影内容：置于舞台顶部，自身上下翻转形成镜像 */
@@ -546,9 +579,9 @@ body {
     transform-origin: center;
 }
 
-/* 透明水面（屏幕最底部，只留极淡反光） */
+/* 透明水面（吸附在视口最底部，不随 16:9 舞台居中漂浮） */
 .water-surface {
-    position: absolute;
+    position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
@@ -828,6 +861,8 @@ body {
     border-radius: 16px;
     box-shadow: var(--glass-shadow);
     animation: slideUp 0.3s ease;
+    max-height: calc(100dvh - 130px);
+    overflow-y: auto;
 }
 
 @keyframes slideUp {
@@ -890,7 +925,7 @@ body {
     .reflect-source,
     .reflection-stage {
         /* 与 .cover-stage 的 left 对齐 */
-        left: 8%;
+        left: 9%;
     }
 }
 
@@ -925,7 +960,7 @@ body {
         height: calc(100dvh - 24px - env(safe-area-inset-top));
         min-height: 0;
         /* 底部为固定控制栏(约112px)+倒影(80px)让位 */
-        padding-bottom: 196px;
+        padding-bottom: 210px;
     }
 
     .cover-stage {
@@ -955,6 +990,11 @@ body {
         width: min(90%, 520px);
         text-align: center;
         flex-shrink: 0;
+        /* 覆盖桌面端的绝对定位，回到正常文档流 */
+        position: relative;
+        left: auto;
+        right: auto;
+        top: auto;
     }
 
     .track-title {
@@ -991,6 +1031,7 @@ body {
         height: auto;
         min-height: 120px;
         max-height: 300px;
+        margin-bottom: 10px;
     }
 
     .lyrics-list {
@@ -1085,10 +1126,7 @@ body {
         gap: 0.6em;
     }
 
-    /* 移动端按钮加大，保证触控命中区域。
-       font-size: inherit 修复 Chrome/Edge 中 button 元素 UA 默认字号
-       (font: -webkit-small-control, 约13.33px) 不随控制栏继承的问题，
-       否则 width/height 的 em 会按 13.33px 而非 20px 计算，按钮明显偏小 */
+    /* 移动端按钮加大 */
     .btn-ctrl {
         font-size: inherit;
         width: 1.5em;
@@ -1136,6 +1174,8 @@ body {
         /* 清除桌面端右对齐的悬挂缩进，避免居中文案整体右偏 */
         text-indent: 0;
         padding-right: 0;
+        /* 移动端宽度有限，长句允许换行，避免超出屏幕被裁切 */
+        white-space: normal;
     }
 
     .lyrics-list li.active {
@@ -1159,8 +1199,9 @@ body {
     }
 
     .cd-disc {
-        width: 160px;
-        height: 160px;
+        width: 130px;
+        height: 130px;
+        left: 74%;
     }
 
     /* 歌词区弹性高度由主断点控制，这里只微调 padding */
@@ -1233,8 +1274,9 @@ body {
     }
 
     .cd-disc {
-        width: 190px;
-        height: 190px;
+        width: 160px;
+        height: 160px;
+        left: 74%;
     }
 
     .track-title {
@@ -1256,56 +1298,374 @@ body {
     }
 }
 
-/* 版权声明（与站点其他页面文案一致） */
-.copyright {
-    position: fixed;
-    bottom: calc(8px + env(safe-area-inset-bottom));
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 50;
+/* 版权声明（收进“自定义资源”设置面板里） */
+.upload-copyright {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
     font-size: 10px;
-    line-height: 1.6;
-    color: rgba(255, 255, 255, 0.45);
-    letter-spacing: 0.5px;
-    text-align: center;
-    white-space: nowrap;
-    pointer-events: none; /* 文字不拦截播放器操作，仅免责声明链接可点击 */
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    line-height: 1.7;
+    color: rgba(255, 255, 255, 0.55);
+    text-align: left;
+    letter-spacing: 0.3px;
 }
 
-.copyright a {
-    pointer-events: auto;
+.upload-copyright p {
+    margin: 0;
+}
+
+.upload-copyright a {
+    color: inherit;
+    text-decoration: underline;
+    opacity: 0.85;
     cursor: pointer;
 }
 
-/* 展开的免责声明说明（点击后弹出的小提示条） */
-.copyright-note {
-    position: fixed;
-    bottom: calc(36px + env(safe-area-inset-bottom));
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(520px, 88vw);
-    background: rgba(20, 25, 35, 0.78);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 12px;
-    padding: 12px 14px;
-    font-size: 11px;
+/* 展开的免责声明说明（在面板内展开，不再浮在屏幕底部） */
+.upload-copyright .copyright-note {
+    display: none;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(20, 25, 35, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    font-size: 10px;
     line-height: 1.8;
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(255, 255, 255, 0.72);
     text-align: left;
     white-space: normal;
-    pointer-events: none;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
-/* 窄屏：版权文字自动换行，避免超出视口 */
+/* B站音乐搜索面板 */
+.bili-panel {
+    position: fixed;
+    bottom: 76px;
+    right: 20px;
+    z-index: 101;
+}
+
+.bili-toggle {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: rgba(255, 255, 255, 0.8);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.bili-toggle:hover,
+.bili-toggle.active {
+    background: rgba(255, 255, 255, 0.2);
+    transform: scale(1.08);
+}
+
+.bili-content {
+    position: absolute;
+    bottom: 55px;
+    right: 0;
+    width: 320px;
+    max-height: calc(100dvh - 150px);
+    padding: 16px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    box-shadow: var(--glass-shadow);
+    animation: slideUp 0.3s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.bili-content h3 {
+    font-size: 14px;
+    margin-bottom: 12px;
+    color: #fff;
+}
+
+.bili-search-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.bili-search-row input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 13px;
+    outline: none;
+    font-family: inherit;
+}
+
+.bili-search-row input::placeholder {
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.bili-search-row input:focus {
+    border-color: rgba(126, 200, 255, 0.6);
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.bili-search-row button {
+    flex: 0 0 auto;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s ease;
+}
+
+.bili-search-row button:hover {
+    background: rgba(255, 255, 255, 0.26);
+}
+
+.bili-tip {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.5);
+    margin-bottom: 8px;
+}
+
+.bili-tip.error {
+    color: #ff9a9a;
+}
+
+.bili-results {
+    list-style: none;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-right: 2px;
+}
+
+.bili-results::-webkit-scrollbar {
+    width: 4px;
+}
+
+.bili-results::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 2px;
+}
+
+.bili-item {
+    display: flex;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.bili-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.bili-item.loading {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.bili-item img {
+    width: 64px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 6px;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.bili-item .bi-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    justify-content: center;
+}
+
+.bili-item .bi-title {
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.9);
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.bili-item .bi-meta {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.45);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bili-more {
+    margin-top: 10px;
+    padding: 8px 0;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s ease;
+}
+
+.bili-more:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.bili-login-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.bili-login-row span {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.5);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bili-login-row span.logged {
+    color: #8fd6a4;
+}
+
+.bili-login-row button {
+    flex: 0 0 auto;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 11px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s ease;
+}
+
+.bili-login-row button:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.bili-login-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.bili-login-box {
+    width: 300px;
+    max-width: 100%;
+    background: rgba(28, 32, 42, 0.96);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.bili-login-box h4 {
+    font-size: 14px;
+    color: #fff;
+    margin-bottom: 14px;
+}
+
+.bili-qr-wrap {
+    width: 200px;
+    height: 200px;
+    margin: 0 auto 12px;
+    padding: 8px;
+    background: #fff;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.bili-qr-wrap svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.bili-login-tip {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.72);
+    margin-bottom: 8px;
+}
+
+.bili-login-tip.error {
+    color: #ff9a9a;
+}
+
+.bili-login-note {
+    font-size: 10.5px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.4);
+    margin-bottom: 14px;
+}
+
+.bili-login-close {
+    padding: 7px 24px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.bili-login-close:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+
 @media (max-width: 900px) {
-    .copyright {
-        white-space: normal;
-        width: min(88vw, 340px);
-        line-height: 1.5;
+    .bili-panel {
+        bottom: auto;
+        top: calc(74px + env(safe-area-inset-top));
+        right: 16px;
+    }
+
+    .bili-content {
+        bottom: auto;
+        top: 54px;
+        width: min(320px, calc(100vw - 32px));
+        max-height: calc(100dvh - 170px);
     }
 }
 

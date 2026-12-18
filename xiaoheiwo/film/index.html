@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>小黑窝 - 小黑影城</title>
-    <link rel="stylesheet" href="../styles.css?v=20260819">
+    <link rel="stylesheet" href="../styles.css?v=20261212f">
     <link rel="stylesheet" href="player.css?v=20260728g">
     <link rel="icon" href="../../favicon.ico" type="image/x-icon">
     <link rel="shortcut icon" href="../../favicon.ico" type="image/x-icon">
@@ -467,12 +467,12 @@
 <body>
     <nav class="navbar">
         <div class="nav-container">
-            <a href="../index.html" class="logo">小黑窝</a>
+            <a href="/" class="logo">小黑窝</a>
             <ul class="nav-menu">
-                <li><a href="../index.html">首页</a></li>
+                <li><a href="/">首页</a></li>
                 <li><a href="../pages/xiaoheiwo.html">小黑窝</a></li>
-                <li><a href="../pages/characters.html">角色介绍</a></li>
-                <li><a href="../pages/story.html">剧情介绍</a></li>
+                <li><a href="../pages/characters.html">角色档案</a></li>
+                <li><a href="../pages/story.html">海报与立绘</a></li>
                 <li><a href="../pages/series.html">作品系列</a></li>
                 <li><a href="../pages/about.html">关于我们</a></li>
             </ul>
@@ -535,8 +535,9 @@
         </div>
     </footer>
     
-    <script src="../script.js?v=20260805"></script>
-    <script src="player.js?v=20260728g"></script>
+    <script src="../script.js?v=20261212a"></script>
+    <script src="js/hls.min.js?v=1.5.20"></script>
+    <script src="player.js?v=20261212i"></script>
     <script>
         const searchInput = document.getElementById('searchInput');
         const videoTitle = document.getElementById('videoTitle');
@@ -627,7 +628,7 @@
             const tvVideos = [];
             const basePath = '罗小黑战记TV版/';
             
-            for (let i = 1; i <= 40; i++) {
+            for (let i = 1; i <= 46; i++) {
                 tvVideos.push({
                     name: `罗小黑战记TV版第${i}集.mp4`,
                     url: serverBaseUrl + basePath + i + '.mp4',

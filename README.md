@@ -2,7 +2,7 @@
 
 罗小黑主题的社区站点，线上地址 `https://xiaoheiwo.cn`。
 
-「小黑窝」是一个整体开源项目：以罗小黑与妖灵世界为主题，包含聊天室、论坛、同人创作、Live2D 桌宠、互动页、音乐播放器等模块，共同组成一个小而完整的罗小黑社区。主体代码在 [xiaoheiwo/](xiaoheiwo/) 目录。
+「小黑窝」是一个整体项目：以罗小黑与妖灵世界为主题，包含聊天室、论坛、同人创作、Live2D 桌宠、互动页、音乐播放器等模块，共同组成一个小而完整的罗小黑社区。主体代码在 [xiaoheiwo/](xiaoheiwo/) 目录。
 
 ## 内容模块
 
@@ -30,7 +30,6 @@
 ```
 htdocs/
 ├── README.md / README.en.md    # 本文件（中文 / 英文）
-├── LICENSE                     # 整体开源协议（GNU AGPLv3）
 ├── index.html                  # 妖灵社区通行证登录页
 ├── pages/                      # 次级页面（管理后台、下载页）
 ├── server/                     # Node 后端（通行证 SSO、数据存储层、迁移脚本）
@@ -44,6 +43,6 @@ htdocs/
 - 通行证 SSO：由 `server/pass-server.js` 提供
 - 数据存储：需要 MySQL / MariaDB。数据以 MySQL 为主、JSON 文件同步备份（双写兼容），存储层为 [server/db.js](server/db.js)；连接配置可用 `server/db.config.json` 或环境变量 `DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME` 覆盖（默认 `127.0.0.1:3306` 库 `xiaoheiwo`）。首次使用先执行 [server/schema.sql](server/schema.sql) 建库建表；已有 JSON 数据可用 [server/migrate-to-mysql.js](server/migrate-to-mysql.js) 迁入 MySQL
 
-## 开源
+## 版权
 
-小黑窝妖灵社区是一个整体开源项目，所有代码统一采用 GNU AGPLv3（GNU Affero General Public License v3）协议，见 [LICENSE](LICENSE)。
+本仓库代码与素材版权归作者所有，未经书面授权，禁止复制、分发、修改后发布或用于商业用途。

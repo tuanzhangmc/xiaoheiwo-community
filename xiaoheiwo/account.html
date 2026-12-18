@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小黑窝通行证 - 小黑窝</title>
+    <link rel="icon" href="favicon.ico?v=20261118c" type="image/x-icon">
+    <link rel="stylesheet" href="styles.css?v=20261212f">
+    <style>
+        .logo-link { display: inline-flex; align-items: center; text-decoration: none; }
+        .logo-link img { height: 38px; width: auto; display: block; }
+
+        /* 与主站分页一致的版式 */
+        .about-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        .about-section {
+            background: rgba(255, 255, 255, 0.75);
+            border-radius: 16px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
+            padding: 40px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .about-section h2 {
+            font-size: 1.8rem;
+            color: var(--primary-dark);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--primary-color);
+        }
+        .about-section p {
+            font-size: 1.02rem;
+            line-height: 1.8;
+            color: var(--text-dark);
+            margin-bottom: 15px;
+        }
+        .about-section .description { font-size: 0.95rem; color: var(--text-light); }
+
+        /* 通行证卡片 */
+        .pass-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+        .pass-card {
+            display: flex; align-items: center; gap: 24px;
+            background: rgba(255, 255, 255, 0.82);
+            border: 1px solid rgba(90, 143, 90, 0.14);
+            border-radius: 14px; padding: 24px;
+        }
+        .pass-avatar {
+            width: 86px; height: 86px; flex: 0 0 auto; border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-light), var(--primary-dark));
+            color: #fff; font-size: 2rem; font-weight: 600;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; cursor: pointer; box-shadow: 0 6px 18px rgba(90, 143, 90, 0.3);
+        }
+        .pass-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        /* Minecraft 头像：截取皮肤 8x8 头脸 + 帽子层，像素化放大 */
+        .mc-skin-avatar {
+            position: relative; overflow: hidden; cursor: default;
+            background: rgba(90, 143, 90, 0.12);
+            border-radius: 4px;
+            box-shadow: 0 6px 18px rgba(61, 107, 61, 0.18);
+        }
+        .mc-skin-avatar .mc-skin-layer {
+            position: absolute; width: 800%; height: 800%;
+            image-rendering: pixelated; image-rendering: -moz-crisp-edges;
+        }
+        .mc-skin-avatar .mc-skin-head { left: -100%; top: -100%; }
+        .mc-skin-avatar .mc-skin-hat { left: -500%; top: -100%; }
+        .mc-skin-avatar span { position: relative; z-index: 1; }
+        .pass-name { font-size: 1.4rem; font-weight: 600; color: var(--primary-dark); }
+        .pass-meta { font-size: 0.88rem; color: var(--text-light); margin-top: 5px; }
+        .pass-meta span { color: var(--text-dark); }
+        /* 合作站点网格 */
+        .site-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 18px; margin-top: 8px;
+        }
+        .site-card {
+            display: flex; gap: 14px; align-items: flex-start;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(90, 143, 90, 0.14);
+            border-radius: 14px; padding: 18px; cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .site-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 26px var(--shadow-hover);
+            border-color: rgba(90, 143, 90, 0.3);
+        }
+        .site-icon {
+            width: 48px; height: 48px; flex: 0 0 auto; border-radius: 12px;
+            background: #fff; border: 1px solid rgba(90, 143, 90, 0.14);
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+        .site-icon img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+        .site-icon svg { width: 26px; height: 26px; stroke: var(--primary-color); fill: none; stroke-width: 2; }
+        .site-icon.fallback { background: linear-gradient(135deg, var(--primary-light), var(--primary-dark)); border: none; }
+        .site-icon.fallback::before {
+            content: attr(data-letter);
+            color: #fff; font-size: 1.15rem; font-weight: 700;
+        }
+        .site-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+        .site-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .site-card h3 { font-size: 1.05rem; color: var(--primary-dark); }
+        .site-badge {
+            font-size: 0.72rem; padding: 3px 9px; border-radius: 12px;
+            background: rgba(90, 143, 90, 0.12); color: var(--primary-dark);
+            white-space: nowrap;
+        }
+        .site-badge.direct { background: rgba(160, 160, 160, 0.14); color: #777; }
+        .site-card p { font-size: 0.86rem; color: var(--text-light); line-height: 1.7; flex: 1; margin: 0; }
+        .site-card-url { font-size: 0.78rem; color: #999; word-break: break-all; }
+
+        /* 表单辅助 */
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .form-tip { font-size: 0.85rem; margin-top: 10px; min-height: 20px; }
+        .form-tip.error { color: #c0392b; }
+        .form-tip.success { color: var(--primary-dark); }
+        .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--text-light); margin: 6px 0 4px; }
+
+        /* 文档 */
+        .docs-step { margin-bottom: 18px; }
+        .docs-step h3 { font-size: 1rem; color: var(--primary-dark); margin-bottom: 8px; }
+        .docs-step p, .docs-step li { font-size: 0.9rem; color: var(--text-light); line-height: 1.8; }
+        .docs-step ol { padding-left: 20px; }
+        .code-block {
+            background: #f4f7f3; border: 1px solid rgba(90, 143, 90, 0.16);
+            border-radius: 10px; padding: 14px 16px; margin: 10px 0;
+            font-family: Consolas, Monaco, monospace; font-size: 0.8rem;
+            color: #33503a; overflow-x: auto; white-space: pre;
+        }
+        .api-list { display: flex; flex-direction: column; gap: 8px; }
+        .api-item {
+            display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline;
+            padding: 8px 12px; border-radius: 8px; background: rgba(90, 143, 90, 0.05);
+            font-size: 0.84rem;
+        }
+        .api-item code { color: var(--primary-dark); font-weight: 600; }
+
+        /* 个人资料弹窗 */
+        .profile-block { padding: 16px 0; border-bottom: 1px dashed rgba(90, 143, 90, 0.2); }
+        .profile-block:last-child { border-bottom: none; }
+        .profile-block h3 { font-size: 0.95rem; color: var(--primary-dark); margin-bottom: 12px; }
+        .modal-content.wide { max-width: 480px; }
+
+        /* Toast */
+        .toast {
+            position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%) translateY(20px);
+            background: rgba(58, 58, 58, 0.92); color: #fff; padding: 12px 22px;
+            border-radius: 10px; font-size: 0.9rem; opacity: 0; pointer-events: none;
+            transition: all 0.3s ease; z-index: 3000; max-width: 86vw; text-align: center;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .toast.success { background: rgba(61, 107, 61, 0.95); }
+        .toast.error { background: rgba(176, 58, 46, 0.95); }
+
+        /* 按钮：描边质感与按压反馈 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 11px 24px;
+            border-radius: 999px;
+            border: 1.5px solid transparent;
+            font-size: 0.95rem;
+            font-weight: 600;
+            line-height: 1.1;
+            letter-spacing: 0.02em;
+            text-decoration: none;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            transition:
+                transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+                background-color 180ms ease,
+                border-color 180ms ease,
+                box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1),
+                color 180ms ease;
+        }
+        .btn:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(90, 143, 90, 0.28);
+        }
+        .btn:active {
+            transform: scale(0.96);
+            transition-duration: 90ms;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(90, 143, 90, 0.16));
+            color: var(--primary-dark);
+            border-color: rgba(90, 143, 90, 0.55);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                0 6px 16px rgba(61, 107, 61, 0.16);
+        }
+        .btn-primary:active {
+            background: rgba(90, 143, 90, 0.2);
+            box-shadow:
+                inset 0 2px 6px rgba(61, 107, 61, 0.2),
+                0 2px 6px rgba(61, 107, 61, 0.1);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.78);
+            color: var(--primary-dark);
+            border-color: rgba(90, 143, 90, 0.24);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        .btn-secondary:active {
+            background: rgba(90, 143, 90, 0.1);
+            border-color: rgba(90, 143, 90, 0.4);
+            box-shadow: inset 0 2px 5px rgba(61, 107, 61, 0.12);
+        }
+
+        .pass-actions .btn { width: auto; }
+
+        @media (hover: hover) and (pointer: fine) {
+            .btn-primary:hover {
+                background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(90, 143, 90, 0.26));
+                border-color: var(--primary-color);
+                transform: translateY(-2px);
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+                    0 10px 22px rgba(61, 107, 61, 0.22);
+            }
+            .btn-secondary:hover {
+                background: rgba(90, 143, 90, 0.1);
+                border-color: rgba(90, 143, 90, 0.45);
+                transform: translateY(-2px);
+                box-shadow: 0 8px 18px rgba(61, 107, 61, 0.14);
+            }
+            .btn-primary:hover:active,
+            .btn-secondary:hover:active {
+                transform: scale(0.96);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .btn { transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease; }
+            .btn:hover, .btn:active { transform: none; }
+        }
+
+        /* 移动端 */
+        @media (max-width: 860px) {
+            .hamburger { display: flex; }
+            .nav-menu {
+                display: none; position: absolute; top: calc(100% + 8px);
+                left: 0; right: 0; flex-direction: column; gap: 4px;
+                background: #fff; border-radius: 12px; padding: 12px;
+                box-shadow: 0 12px 30px var(--shadow-hover);
+                border: 1px solid rgba(90, 143, 90, 0.12);
+            }
+            .nav-menu.open { display: flex; }
+            .nav-menu li a { display: block; }
+            .nav-container { position: relative; }
+            .about-container { padding: 25px 12px; }
+            .about-section { padding: 22px; }
+            .about-section h2 { font-size: 1.45rem; }
+            .pass-card { flex-direction: column; text-align: center; }
+            .form-row { grid-template-columns: 1fr; }
+            body.dark-theme .nav-menu {
+                background: #202620;
+                border-color: rgba(255, 255, 255, 0.1);
+            }
+        }
+
+        /* 深色模式 */
+        body.dark-theme .about-section {
+            background: rgba(28, 32, 28, 0.86);
+            border-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.35);
+        }
+        body.dark-theme .about-section h2 { color: #cfe6cf; }
+        body.dark-theme .pass-card {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(122, 184, 122, 0.2);
+        }
+        body.dark-theme .pass-name { color: #cfe6cf; }
+        body.dark-theme .site-card {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(122, 184, 122, 0.2);
+        }
+        body.dark-theme .site-card h3 { color: #cfe6cf; }
+        body.dark-theme .site-card p { color: var(--text-light); }
+        body.dark-theme .site-card-url { color: #8f9a8c; }
+        body.dark-theme .site-icon {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(122, 184, 122, 0.2);
+        }
+        body.dark-theme .site-badge { background: rgba(122, 184, 122, 0.18); color: #cfe6cf; }
+        body.dark-theme .site-badge.direct { background: rgba(255, 255, 255, 0.1); color: #b0b0b0; }
+        body.dark-theme .code-block {
+            background: rgba(0, 0, 0, 0.35);
+            border-color: rgba(122, 184, 122, 0.22);
+            color: #b7d8b3;
+        }
+        body.dark-theme .api-item { background: rgba(255, 255, 255, 0.06); }
+        body.dark-theme .api-item code { color: #a8d8a8; }
+        body.dark-theme .docs-step h3 { color: #cfe6cf; }
+        body.dark-theme .form-tip.success { color: #a8d8a8; }
+        body.dark-theme .checkbox-row { color: var(--text-light); }
+        body.dark-theme .btn-primary {
+            background: rgba(122, 184, 122, 0.18);
+            color: #dff0da;
+            border-color: rgba(122, 184, 122, 0.5);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 16px rgba(0, 0, 0, 0.3);
+        }
+        body.dark-theme .btn-secondary {
+            background: rgba(255, 255, 255, 0.07);
+            color: #cfe6cf;
+            border-color: rgba(122, 184, 122, 0.25);
+            box-shadow: none;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            body.dark-theme .btn-primary:hover {
+                background: rgba(122, 184, 122, 0.26);
+                border-color: rgba(122, 184, 122, 0.65);
+            }
+            body.dark-theme .btn-secondary:hover {
+                background: rgba(122, 184, 122, 0.16);
+                border-color: rgba(122, 184, 122, 0.45);
+            }
+        }
+    </style>
+</head>
+<body>
+    <script>
+    (function () {
+        try {
+            if (localStorage.getItem('currentTheme') === 'dark') {
+                document.body.classList.add('dark-theme');
+            }
+        } catch (e) {}
+    })();
+    </script>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">小黑窝</a>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="/">首页</a></li>
+                <li><a href="pages/xiaoheiwo.html">小黑窝</a></li>
+                <li><a href="pages/characters.html">角色档案</a></li>
+                <li><a href="pages/story.html">海报与立绘</a></li>
+                <li><a href="pages/series.html">作品系列</a></li>
+                <li><a href="account.html" class="active">通行证</a></li>
+                <li><a href="pages/about.html">关于我们</a></li>
+            </ul>
+            <div class="user-area" id="userArea"></div>
+            <div class="hamburger" id="hamburger">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="about-container">
+        <!-- 通行证 -->
+        <section class="about-section" id="pass">
+            <h2>小黑窝通行证</h2>
+            <p>一个通行证，通行<strong>小黑窝</strong>全部站点。通行证账号与小黑窝聊天室共用同一套用户数据：注册一次，主站、聊天室、小黑影城都能用同一个身份登录。</p>
+
+            <div id="guestPanel">
+                <p class="description">还没有通行证？注册后即可在小黑窝各站点通用，头像、昵称会同步到聊天室。</p>
+                <div class="pass-actions">
+                    <button class="btn btn-primary" onclick="openAuth('login')">登录</button>
+                    <button class="btn btn-secondary" onclick="openAuth('register')">注册通行证</button>
+                </div>
+            </div>
+
+            <div id="userPanel" style="display:none;">
+                <div class="pass-card">
+                    <div class="pass-avatar" id="passAvatar" onclick="triggerAvatarUpload()" title="点击更换头像">?</div>
+                    <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="onAvatarFileChange(event)">
+                    <div class="pass-info">
+                        <div class="pass-name" id="passName"></div>
+                        <div class="pass-meta">通行证 ID：<span id="passId"></span></div>
+                        <div class="pass-meta">邮箱：<span id="passEmail"></span></div>
+                        <div class="pass-meta">累计登录：<span id="passLoginCount">0</span> 次</div>
+                    </div>
+                </div>
+                <div class="pass-actions">
+                    <button class="btn btn-primary" onclick="openProfile()">修改资料</button>
+                    <button class="btn btn-secondary" onclick="triggerAvatarUpload()">更换头像</button>
+                    <a class="btn btn-secondary" href="admin.html?v=20261207d" id="passAdminLink" style="display:none;">管理后台</a>
+                    <button class="btn btn-secondary" onclick="logoutPass()">退出登录</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- B站账号绑定 -->
+        <section class="about-section" id="biliBindSection" style="display:none;">
+            <h2>B站账号绑定</h2>
+            <p class="description">绑定后，小黑窝及站内应用需要 B 站登录时会直接复用这个身份，例如音乐播放器播放 B 站视频时可以自动加载字幕歌词。绑定信息仅保存在服务器，按通行证账号分别存放；B 站登录过期时会在这里提示重新扫码。</p>
+            <div class="pass-card" style="margin-top:18px;">
+                <div class="pass-avatar" id="biliBindAvatar" style="font-size:1.5rem;background:linear-gradient(135deg,#fb7299,#e05a80);">B</div>
+                <div class="pass-info">
+                    <div class="pass-name" id="biliBindName">未绑定 B 站</div>
+                    <div class="pass-meta">状态：<span id="biliBindState">未绑定</span></div>
+                    <div class="pass-meta">最近更新：<span id="biliBindUpdated">-</span></div>
+                </div>
+            </div>
+            <div class="pass-actions">
+                <button class="btn btn-primary" id="biliBindBtn" onclick="openBiliBind()">绑定 B 站</button>
+                <button class="btn btn-secondary" id="biliUnbindBtn" onclick="unbindBili()" style="display:none;">解除绑定</button>
+            </div>
+        </section>
+
+        <!-- Minecraft 账号绑定 -->
+        <section class="about-section" id="mcBindSection" style="display:none;">
+            <h2>Minecraft 账号绑定</h2>
+            <p class="description">在服务器聊天框输入 <code>/bd 通行证用户名 密码</code> 完成绑定；绑定后每次进服输入 <code>/l 通行证密码</code> 登录。一个通行证只能绑定一个 Minecraft 账号，如需换号可在这里解除绑定。</p>
+            <div class="pass-card" style="margin-top:18px;">
+                <div class="pass-avatar mc-skin-avatar" id="mcBindAvatar">
+                    <img class="mc-skin-layer mc-skin-head" id="mcSkinHead" alt="" style="display:none;">
+                    <img class="mc-skin-layer mc-skin-hat" id="mcSkinHat" alt="" style="display:none;">
+                    <span id="mcSkinLetter">M</span>
+                </div>
+                <div class="pass-info">
+                    <div class="pass-name" id="mcBindName">未绑定 Minecraft 账号</div>
+                    <div class="pass-meta">状态：<span id="mcBindState">未绑定</span></div>
+                    <div class="pass-meta">绑定时间：<span id="mcBindBoundAt">-</span></div>
+                    <div class="pass-meta">最近进服登录：<span id="mcBindLastLogin">-</span></div>
+                </div>
+            </div>
+            <div class="pass-actions">
+                <button class="btn btn-secondary" id="mcUnbindBtn" onclick="unbindMc()" style="display:none;">解除绑定</button>
+            </div>
+        </section>
+
+        <!-- 合作站点 -->
+        <section class="about-section" id="halls">
+            <h2>合作站点</h2>
+            <p class="description">点击任意站点，使用当前通行证身份直接进入。</p>
+            <div class="site-grid" id="siteGrid">
+                <div class="site-card"><div class="site-card-main"><p>站点加载中...</p></div></div>
+            </div>
+        </section>
+
+        <!-- 入驻 -->
+        <section class="about-section" id="settle">
+            <h2>合作站点入驻（SSO 接入）</h2>
+            <p class="description">这里仅受理合作网站申请接入小黑窝通行证 SSO，不是个人用户入驻。个人使用通行证无需申请，直接在页面上方注册或登录即可。提交后由管理员审核，通过后会展示在合作站点中。</p>
+            <form id="settleForm" onsubmit="submitSettle(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="settleName">站点名称</label>
+                        <input type="text" id="settleName" placeholder="例如：某某小站">
+                    </div>
+                    <div class="form-group">
+                        <label for="settleUrl">站点网址</label>
+                        <input type="url" id="settleUrl" placeholder="https://example.com">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="settleDesc">站点简介</label>
+                    <input type="text" id="settleDesc" placeholder="一句话介绍你的站点">
+                </div>
+                <div class="form-group">
+                    <label for="settleAvatar">站点图标 URL（可选）</label>
+                    <input type="text" id="settleAvatar" placeholder="https://example.com/logo.png">
+                </div>
+                <label class="checkbox-row">
+                    <input type="checkbox" id="settleSso">
+                    已接入小黑窝通行证 SSO 登录
+                </label>
+                <div class="form-tip" id="settleTip"></div>
+                <button type="submit" class="btn btn-primary">提交站点入驻申请</button>
+            </form>
+        </section>
+
+        <!-- 接入文档 -->
+        <section class="about-section" id="docs">
+            <h2>接入文档</h2>
+            <div class="docs-step">
+                <h3>接入流程</h3>
+                <ol>
+                    <li>站点登录页放置「社区通行证登录」按钮，跳转到本页登录通行证。</li>
+                    <li>登录后前端调用 <code>POST /api/yaoLing/verify</code>（参数 <code>token</code>、<code>site</code>）获取 <code>siteToken</code>。</li>
+                    <li>跳转回你的站点并携带 <code>?yaoling_sso=siteToken</code>，由你的后端调用 <code>POST /api/yaoLing/verify/siteToken</code> 校验并获取用户信息。</li>
+                    <li>返回的 <code>avatar</code> 为通行证头像地址，可直接展示，实现全站头像同步。</li>
+                </ol>
+            </div>
+            <div class="docs-step">
+                <h3>请求示例</h3>
+                <div class="code-block">POST https://xiaoheiwo.cn/api/yaoLing/verify/siteToken
+Content-Type: application/json
+
+{ "siteToken": "xxxxxxxxxxxxxxxx" }
+
+// 返回
+{
+  "success": true,
+  "username": "example",
+  "nickname": "示例用户",
+  "userId": "YaoLing-00001",
+  "avatar": "https://xiaoheiwo.cn/api/yaoLing/avatar/YaoLing-00001",
+  "email": "user@example.com"
+}</div>
+            </div>
+            <div class="docs-step">
+                <h3>可用接口</h3>
+                <div class="api-list" id="docsApiList">
+                    <div class="api-item">文档加载中...</div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a></p>
+            <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及“罗小黑战记”及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
+        </div>
+    </footer>
+
+    <!-- 登录 / 注册 / 找回密码 -->
+    <div id="authModal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>小黑窝通行证</h2>
+                <span class="close" onclick="closeAuth()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="auth-tabs">
+                    <button class="auth-tab active" data-tab="login" onclick="switchAuthTab('login')">登录</button>
+                    <button class="auth-tab" data-tab="register" onclick="switchAuthTab('register')">注册</button>
+                    <button class="auth-tab" data-tab="forgot" onclick="switchAuthTab('forgot')">找回密码</button>
+                </div>
+
+                <form id="loginForm" class="auth-form active" onsubmit="submitLogin(event)">
+                    <div class="form-group">
+                        <label for="loginUsername">账号</label>
+                        <input type="text" id="loginUsername" placeholder="通行证账号">
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">密码</label>
+                        <input type="password" id="loginPassword" placeholder="密码">
+                    </div>
+                    <button type="submit" class="btn btn-primary">登录</button>
+                </form>
+
+                <form id="registerForm" class="auth-form" onsubmit="submitRegister(event)">
+                    <div class="form-group">
+                        <label for="regUsername">账号</label>
+                        <input type="text" id="regUsername" placeholder="2 个字符以上">
+                    </div>
+                    <div class="form-group">
+                        <label for="regNickname">昵称</label>
+                        <input type="text" id="regNickname" placeholder="显示名称">
+                    </div>
+                    <div class="form-group">
+                        <label for="regPassword">密码</label>
+                        <input type="password" id="regPassword" placeholder="至少 6 位">
+                    </div>
+                    <div class="form-group">
+                        <label for="regPassword2">确认密码</label>
+                        <input type="password" id="regPassword2" placeholder="再输入一次密码">
+                    </div>
+                    <div class="form-group">
+                        <label for="regEmail">邮箱</label>
+                        <input type="email" id="regEmail" placeholder="用于找回密码">
+                    </div>
+                    <div class="form-group">
+                        <label for="regCode">邮箱验证码</label>
+                        <div class="code-input-row">
+                            <input type="text" id="regCode" placeholder="6 位验证码" maxlength="6">
+                            <button type="button" class="btn btn-secondary code-btn" id="regCodeBtn" onclick="sendAuthCode('register')">发送验证码</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">注册通行证</button>
+                </form>
+
+                <form id="forgotForm" class="auth-form" onsubmit="submitResetPassword(event)">
+                    <div id="resetStep1">
+                        <div class="form-group">
+                            <label for="resetUsername">通行证账号</label>
+                            <input type="text" id="resetUsername" placeholder="输入账号获取验证码">
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="sendResetCode()">发送验证码到绑定邮箱</button>
+                    </div>
+                    <div id="resetStep2" style="display:none;">
+                        <div class="form-group">
+                            <label for="resetCode">邮箱验证码</label>
+                            <input type="text" id="resetCode" placeholder="6 位验证码" maxlength="6">
+                        </div>
+                        <div class="form-group">
+                            <label for="resetNewPwd">新密码</label>
+                            <input type="password" id="resetNewPwd" placeholder="至少 6 位">
+                        </div>
+                        <div class="form-group">
+                            <label for="resetNewPwd2">确认新密码</label>
+                            <input type="password" id="resetNewPwd2" placeholder="再输入一次新密码">
+                        </div>
+                        <button type="submit" class="btn btn-primary">重置密码</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 个人资料 -->
+    <div id="profileModal" class="modal" style="display:none;">
+        <div class="modal-content wide">
+            <div class="modal-header">
+                <h2>修改资料</h2>
+                <span class="close" onclick="closeProfile()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="profile-block">
+                    <h3>昵称</h3>
+                    <div class="form-group">
+                        <input type="text" id="pfNickname" placeholder="新昵称（2-20 个字符）">
+                    </div>
+                    <button class="btn btn-primary" onclick="saveNickname()">保存昵称</button>
+                </div>
+
+                <div class="profile-block">
+                    <h3>绑定邮箱</h3>
+                    <div class="form-group">
+                        <input type="email" id="pfEmail" placeholder="新邮箱">
+                    </div>
+                    <div class="form-group">
+                        <div class="code-input-row">
+                            <input type="text" id="pfEmailCode" placeholder="邮箱验证码" maxlength="6">
+                            <button type="button" class="btn btn-secondary code-btn" id="pfEmailCodeBtn" onclick="sendBindCode()">发送验证码</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="pfEmailPwd" placeholder="当前密码">
+                    </div>
+                    <button class="btn btn-primary" onclick="saveEmail()">保存邮箱</button>
+                </div>
+
+                <div class="profile-block">
+                    <h3>修改密码</h3>
+                    <div class="form-group">
+                        <input type="password" id="pfOldPwd" placeholder="当前密码">
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="pfNewPwd" placeholder="新密码（至少 6 位）">
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="pfNewPwd2" placeholder="确认新密码">
+                    </div>
+                    <button class="btn btn-primary" onclick="savePassword()">修改密码</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- B站扫码绑定 -->
+    <div id="biliBindModal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>扫码绑定 B 站</h2>
+                <span class="close" onclick="closeBiliBind()">&times;</span>
+            </div>
+            <div class="modal-body" style="text-align:center;">
+                <div id="biliQrBox" style="min-height:220px;display:flex;align-items:center;justify-content:center;padding:10px 0;"></div>
+                <p class="form-tip" id="biliBindTip">请使用 B 站手机客户端扫码登录</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+    const API = {
+        register: '/api/yaoLing/register',
+        login: '/api/yaoLing/login',
+        logout: '/api/yaoLing/logout',
+        verify: '/api/yaoLing/verify',
+        user: '/api/yaoLing/user',
+        sites: '/api/yaoLing/sites',
+        sendCode: '/api/yaoLing/sendCode',
+        avatarUpload: '/api/yaoLing/avatar/upload',
+        updateNickname: '/api/yaoLing/profile/nickname',
+        updatePassword: '/api/yaoLing/profile/password',
+        updateEmail: '/api/yaoLing/profile/email',
+        sendResetCode: '/api/yaoLing/password/sendResetCode',
+        resetPassword: '/api/yaoLing/password/reset',
+        siteSubmit: '/api/yaoLing/sites/submit',
+        siteList: '/api/yaoLing/sites/list',
+        docs: '/api/yaoLing/docs',
+        biliBindQr: '/api/yaoLing/bili/bind/qr',
+        biliBindPoll: '/api/yaoLing/bili/bind/poll',
+        biliBindStatus: '/api/yaoLing/bili/bind/status',
+        biliBindUnbind: '/api/yaoLing/bili/bind/unbind',
+        mcMine: '/api/yaoLing/mc/mine',
+        mcSkin: '/api/yaoLing/mc/skin',
+        mcUnbind: '/api/yaoLing/mc/unbind'
+    };
+
+    let biliBindTimer = null;
+    let biliBindToken = '';
+
+    let currentUser = null;
+    let authCodeCountdown = 0;
+    let authCodeTimer = null;
+    let bindCodeCountdown = 0;
+    let bindCodeTimer = null;
+
+    async function apiCall(url, options) {
+        const opts = options || {};
+        if (opts.body && typeof opts.body === 'object') {
+            opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+            opts.body = JSON.stringify(opts.body);
+        }
+        try {
+            const res = await fetch(url, opts);
+            return await res.json();
+        } catch (e) {
+            return { success: false, error: '网络请求失败' };
+        }
+    }
+
+    function escapeHtml(str) {
+        return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
+    function showToast(msg, type) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.className = 'toast show' + (type ? ' ' + type : '');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => { toast.className = 'toast'; }, 3000);
+    }
+
+    function maskEmail(email) {
+        if (!email) return '未绑定';
+        const parts = String(email).split('@');
+        if (parts.length < 2) return email;
+        const name = parts[0];
+        if (name.length <= 2) return name.charAt(0) + '****@' + parts[1];
+        return name.slice(0, 2) + '****' + name.slice(-1) + '@' + parts[1];
+    }
+
+    function avatarHtml(user) {
+        if (user.avatar) {
+            return '<img src="' + escapeHtml(user.avatar) + '" alt="头像" onerror="this.remove()">';
+        }
+        return escapeHtml((user.nickname || user.username || '?').charAt(0).toUpperCase());
+    }
+
+
+    async function initPage() {
+        const res = await apiCall(API.user);
+        if (res && res.success && res.user) {
+            currentUser = res.user;
+        }
+        renderUser();
+        loadSites();
+        loadDocs();
+        if (currentUser) loadBiliBind();
+        if (currentUser) loadMcBind();
+    }
+
+    function renderUser() {
+        const guest = document.getElementById('guestPanel');
+        const panel = document.getElementById('userPanel');
+        if (currentUser) {
+            guest.style.display = 'none';
+            panel.style.display = 'block';
+
+            const avatarEl = document.getElementById('passAvatar');
+            avatarEl.innerHTML = avatarHtml(currentUser);
+            document.getElementById('passName').textContent = currentUser.nickname || currentUser.username;
+            document.getElementById('passId').textContent = currentUser.id || '-';
+            document.getElementById('passEmail').textContent = maskEmail(currentUser.email || '');
+            document.getElementById('passLoginCount').textContent = currentUser.loginCount || 0;
+
+            document.getElementById('passAdminLink').style.display = currentUser.isAdmin ? '' : 'none';
+            const biliSection = document.getElementById('biliBindSection');
+            if (biliSection) biliSection.style.display = '';
+            const mcSection = document.getElementById('mcBindSection');
+            if (mcSection) mcSection.style.display = '';
+        } else {
+            guest.style.display = 'block';
+            panel.style.display = 'none';
+            const biliSection = document.getElementById('biliBindSection');
+            if (biliSection) biliSection.style.display = 'none';
+            const mcSection = document.getElementById('mcBindSection');
+            if (mcSection) mcSection.style.display = 'none';
+        }
+        renderNavUser();
+    }
+
+    function renderNavUser() {
+        const area = document.getElementById('userArea');
+        if (currentUser) {
+            area.innerHTML = '<div class="user-info" style="display:flex;align-items:center;gap:10px;">'
+                + '<span style="color:var(--primary-dark);font-weight:500;cursor:pointer;" onclick="openProfile()">'
+                + escapeHtml(currentUser.nickname || currentUser.username) + '</span>'
+                + '<button class="btn btn-secondary" style="padding:6px 14px;font-size:0.82rem;" onclick="logoutPass()">退出</button>'
+                + '</div>';
+        } else {
+            area.innerHTML = '<button class="btn btn-primary" style="padding:8px 20px;font-size:0.9rem;" onclick="openAuth(\'login\')">登录</button>';
+        }
+    }
+
+    function openAuth(tab) {
+        document.getElementById('authModal').style.display = 'flex';
+        switchAuthTab(tab || 'login');
+    }
+    function closeAuth() {
+        document.getElementById('authModal').style.display = 'none';
+    }
+    function switchAuthTab(tab) {
+        document.querySelectorAll('#authModal .auth-tab').forEach(t => {
+            t.classList.toggle('active', t.dataset.tab === tab);
+        });
+        document.querySelectorAll('#authModal .auth-form').forEach(f => f.classList.remove('active'));
+        const form = document.getElementById(tab + 'Form');
+        if (form) form.classList.add('active');
+    }
+
+    function startCodeCountdown(btn) {
+        authCodeCountdown = 60;
+        btn.disabled = true;
+        clearInterval(authCodeTimer);
+        btn.textContent = authCodeCountdown + 's 后重发';
+        authCodeTimer = setInterval(() => {
+            authCodeCountdown--;
+            if (authCodeCountdown <= 0) {
+                clearInterval(authCodeTimer);
+                btn.disabled = false;
+                btn.textContent = '发送验证码';
+            } else {
+                btn.textContent = authCodeCountdown + 's 后重发';
+            }
+        }, 1000);
+    }
+
+    async function sendAuthCode() {
+        const email = document.getElementById('regEmail').value.trim();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            showToast('请输入有效的邮箱地址', 'error');
+            return;
+        }
+        if (authCodeCountdown > 0) return;
+        const btn = document.getElementById('regCodeBtn');
+        showToast('正在发送验证码...', 'info');
+        const res = await apiCall(API.sendCode, { method: 'POST', body: { email: email } });
+        if (res && res.success) {
+            showToast('验证码已发送，请查收邮箱', 'success');
+            startCodeCountdown(btn);
+        } else {
+            showToast((res && res.error) || '验证码发送失败', 'error');
+        }
+    }
+
+    async function submitLogin(e) {
+        e.preventDefault();
+        const username = document.getElementById('loginUsername').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        if (!username || !password) { showToast('请输入账号和密码', 'error'); return; }
+        showToast('正在登录...', 'info');
+        const res = await apiCall(API.login, { method: 'POST', body: { username, password } });
+        if (res && res.success) {
+            currentUser = res.user;
+            document.getElementById('loginPassword').value = '';
+            closeAuth();
+            renderUser();
+            loadSites();
+            loadMcBind();
+            showToast('登录成功，欢迎回来！', 'success');
+        } else {
+            showToast((res && res.error) || '登录失败', 'error');
+        }
+    }
+
+    async function submitRegister(e) {
+        e.preventDefault();
+        const username = document.getElementById('regUsername').value.trim();
+        const nickname = document.getElementById('regNickname').value.trim();
+        const password = document.getElementById('regPassword').value;
+        const password2 = document.getElementById('regPassword2').value;
+        const email = document.getElementById('regEmail').value.trim();
+        const code = document.getElementById('regCode').value.trim();
+        if (!username || username.length < 2) { showToast('账号至少 2 个字符', 'error'); return; }
+        if (!nickname) { showToast('请输入昵称', 'error'); return; }
+        if (!password || password.length < 6) { showToast('密码至少 6 位', 'error'); return; }
+        if (password !== password2) { showToast('两次密码不一致', 'error'); return; }
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('请输入有效邮箱', 'error'); return; }
+        if (!code) { showToast('请输入邮箱验证码', 'error'); return; }
+        showToast('正在提交注册...', 'info');
+        const res = await apiCall(API.register, {
+            method: 'POST',
+            body: { username, nickname, password, email, code }
+        });
+        if (res && res.success) {
+            showToast('注册成功，请登录', 'success');
+            switchAuthTab('login');
+            document.getElementById('loginUsername').value = username;
+        } else {
+            showToast((res && res.error) || '注册失败', 'error');
+        }
+    }
+
+    async function sendResetCode() {
+        const username = document.getElementById('resetUsername').value.trim();
+        if (!username) { showToast('请输入通行证账号', 'error'); return; }
+        showToast('正在发送验证码...', 'info');
+        const res = await apiCall(API.sendResetCode, { method: 'POST', body: { username } });
+        if (res && res.success) {
+            document.getElementById('resetStep1').style.display = 'none';
+            document.getElementById('resetStep2').style.display = 'block';
+            showToast('验证码已发送到绑定邮箱', 'success');
+        } else {
+            showToast((res && res.error) || '验证码发送失败', 'error');
+        }
+    }
+
+    async function submitResetPassword(e) {
+        e.preventDefault();
+        const username = document.getElementById('resetUsername').value.trim();
+        const code = document.getElementById('resetCode').value.trim();
+        const pwd = document.getElementById('resetNewPwd').value;
+        const pwd2 = document.getElementById('resetNewPwd2').value;
+        if (!code) { showToast('请输入验证码', 'error'); return; }
+        if (!pwd || pwd.length < 6) { showToast('新密码至少 6 位', 'error'); return; }
+        if (pwd !== pwd2) { showToast('两次输入的新密码不一致', 'error'); return; }
+        showToast('正在重置密码...', 'info');
+        const res = await apiCall(API.resetPassword, { method: 'POST', body: { username, code, newPassword: pwd } });
+        if (res && res.success) {
+            closeAuth();
+            switchAuthTab('login');
+            document.getElementById('loginUsername').value = username;
+            document.getElementById('loginPassword').value = '';
+            showToast('密码已重置，请用新密码登录', 'success');
+        } else {
+            showToast((res && res.error) || '密码重置失败', 'error');
+        }
+    }
+
+    async function logoutPass() {
+        await apiCall(API.logout, { method: 'POST' });
+        currentUser = null;
+        renderUser();
+        showToast('已退出登录', 'success');
+    }
+
+    function triggerAvatarUpload() {
+        const input = document.getElementById('avatarFileInput');
+        if (!input) return;
+        input.value = '';
+        input.click();
+    }
+    function onAvatarFileChange(e) {
+        const file = e.target.files && e.target.files[0];
+        if (file) uploadAvatar(file);
+    }
+    async function uploadAvatar(file) {
+        if (!currentUser) { showToast('请先登录', 'error'); return; }
+        if (!/^image\//.test(file.type)) { showToast('请选择图片文件', 'error'); return; }
+        if (file.size > 2 * 1024 * 1024) { showToast('图片不能超过 2MB', 'error'); return; }
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+            showToast('正在上传头像...', 'info');
+            const res = await apiCall(API.avatarUpload, { method: 'POST', body: { image: ev.target.result } });
+            if (res && res.success) {
+                currentUser.avatar = res.avatar + '?t=' + Date.now();
+                renderUser();
+                showToast('头像已更新', 'success');
+            } else {
+                showToast((res && res.error) || '头像上传失败', 'error');
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function openProfile() {
+        if (!currentUser) { showToast('请先登录', 'error'); return; }
+        document.getElementById('pfNickname').value = currentUser.nickname || currentUser.username;
+        document.getElementById('pfEmail').value = '';
+        document.getElementById('pfEmailCode').value = '';
+        document.getElementById('pfEmailPwd').value = '';
+        document.getElementById('pfOldPwd').value = '';
+        document.getElementById('pfNewPwd').value = '';
+        document.getElementById('pfNewPwd2').value = '';
+        document.getElementById('profileModal').style.display = 'flex';
+    }
+    function closeProfile() {
+        document.getElementById('profileModal').style.display = 'none';
+    }
+
+    async function saveNickname() {
+        const nickname = document.getElementById('pfNickname').value.trim();
+        if (!nickname) { showToast('昵称不能为空', 'error'); return; }
+        if (nickname.length > 20) { showToast('昵称不能超过 20 个字符', 'error'); return; }
+        const res = await apiCall(API.updateNickname, { method: 'PUT', body: { nickname } });
+        if (res && res.success) {
+            currentUser = res.user || Object.assign(currentUser, { nickname });
+            renderUser();
+            showToast('昵称已更新', 'success');
+        } else {
+            showToast((res && res.error) || '修改失败', 'error');
+        }
+    }
+
+    async function sendBindCode() {
+        const email = document.getElementById('pfEmail').value.trim();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            showToast('请输入有效的新邮箱', 'error');
+            return;
+        }
+        if (bindCodeCountdown > 0) return;
+        const btn = document.getElementById('pfEmailCodeBtn');
+        const res = await apiCall(API.sendCode, { method: 'POST', body: { email, scenario: 'bind' } });
+        if (res && res.success) {
+            showToast('验证码已发送到新邮箱', 'success');
+            bindCodeCountdown = 60;
+            btn.disabled = true;
+            clearInterval(bindCodeTimer);
+            btn.textContent = bindCodeCountdown + 's 后重发';
+            bindCodeTimer = setInterval(() => {
+                bindCodeCountdown--;
+                if (bindCodeCountdown <= 0) {
+                    clearInterval(bindCodeTimer);
+                    btn.disabled = false;
+                    btn.textContent = '发送验证码';
+                } else {
+                    btn.textContent = bindCodeCountdown + 's 后重发';
+                }
+            }, 1000);
+        } else {
+            showToast((res && res.error) || '验证码发送失败', 'error');
+        }
+    }
+
+    async function saveEmail() {
+        const newEmail = document.getElementById('pfEmail').value.trim();
+        const code = document.getElementById('pfEmailCode').value.trim();
+        const password = document.getElementById('pfEmailPwd').value;
+        if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) { showToast('请输入有效的新邮箱', 'error'); return; }
+        if (!code) { showToast('请输入验证码', 'error'); return; }
+        if (!password) { showToast('请输入当前密码', 'error'); return; }
+        const res = await apiCall(API.updateEmail, { method: 'PUT', body: { newEmail, code, password } });
+        if (res && res.success) {
+            currentUser.email = newEmail;
+            renderUser();
+            showToast('邮箱已更新', 'success');
+        } else {
+            showToast((res && res.error) || '邮箱更新失败', 'error');
+        }
+    }
+
+    async function savePassword() {
+        const oldPassword = document.getElementById('pfOldPwd').value;
+        const newPassword = document.getElementById('pfNewPwd').value;
+        const newPassword2 = document.getElementById('pfNewPwd2').value;
+        if (!oldPassword) { showToast('请输入当前密码', 'error'); return; }
+        if (!newPassword || newPassword.length < 6) { showToast('新密码至少 6 位', 'error'); return; }
+        if (newPassword !== newPassword2) { showToast('两次输入的新密码不一致', 'error'); return; }
+        const res = await apiCall(API.updatePassword, { method: 'PUT', body: { oldPassword, newPassword } });
+        if (res && res.success) {
+            currentUser = null;
+            closeProfile();
+            renderUser();
+            showToast('密码已修改，请重新登录', 'success');
+        } else {
+            showToast((res && res.error) || '修改失败', 'error');
+        }
+    }
+
+    async function loadBiliBind() {
+        if (!currentUser) return;
+        const res = await apiCall(API.biliBindStatus);
+        if (!res || !res.success) return;
+        renderBiliBind(res);
+    }
+
+    function renderBiliBind(res) {
+        const avatarEl = document.getElementById('biliBindAvatar');
+        const nameEl = document.getElementById('biliBindName');
+        const stateEl = document.getElementById('biliBindState');
+        const updatedEl = document.getElementById('biliBindUpdated');
+        const bindBtn = document.getElementById('biliBindBtn');
+        const unbindBtn = document.getElementById('biliUnbindBtn');
+        if (!avatarEl) return;
+
+        if (!res.bound) {
+            avatarEl.innerHTML = 'B';
+            nameEl.textContent = '未绑定 B 站';
+            stateEl.textContent = '未绑定（使用默认登录）';
+            stateEl.style.color = '';
+            updatedEl.textContent = '-';
+            bindBtn.textContent = '绑定 B 站';
+            unbindBtn.style.display = 'none';
+            return;
+        }
+        avatarEl.innerHTML = res.face
+            ? '<img src="' + escapeHtml(res.face) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">'
+            : 'B';
+        nameEl.textContent = (res.uname || 'B 站用户') + (res.mid ? '（UID ' + res.mid + '）' : '');
+        stateEl.textContent = res.invalid ? '登录已过期，请重新扫码' : '已绑定，可复用 B 站登录';
+        stateEl.style.color = res.invalid ? '#c0392b' : '';
+        updatedEl.textContent = res.updatedAt ? new Date(res.updatedAt).toLocaleString('zh-CN') : '-';
+        bindBtn.textContent = res.invalid ? '重新扫码绑定' : '更换绑定账号';
+        unbindBtn.style.display = '';
+    }
+
+    async function openBiliBind() {
+        if (!currentUser) { showToast('请先登录通行证', 'error'); return; }
+        document.getElementById('biliBindModal').style.display = 'flex';
+        const box = document.getElementById('biliQrBox');
+        const tip = document.getElementById('biliBindTip');
+        box.innerHTML = '<p style="color:var(--text-light);">正在生成二维码…</p>';
+        tip.className = 'form-tip';
+        tip.textContent = '请使用 B 站手机客户端扫码登录';
+        const res = await apiCall(API.biliBindQr);
+        if (!res || !res.success) {
+            box.innerHTML = '';
+            tip.className = 'form-tip error';
+            tip.textContent = (res && res.error) || '二维码生成失败，请稍后重试';
+            return;
+        }
+        biliBindToken = res.token;
+        box.innerHTML = res.qr;
+        startBiliBindPoll();
+    }
+
+    function startBiliBindPoll() {
+        stopBiliBindPoll();
+        const tick = async () => {
+            if (!biliBindToken) return;
+            const res = await apiCall(API.biliBindPoll + '?token=' + encodeURIComponent(biliBindToken));
+            const tip = document.getElementById('biliBindTip');
+            if (res && res.success && res.status === 'success') {
+                stopBiliBindPoll();
+                biliBindToken = '';
+                tip.className = 'form-tip success';
+                tip.textContent = '绑定成功：' + (res.uname || 'B 站用户');
+                showToast('B 站绑定成功', 'success');
+                loadBiliBind();
+                setTimeout(closeBiliBind, 1200);
+                return;
+            }
+            if (res && res.expired) {
+                stopBiliBindPoll();
+                biliBindToken = '';
+                tip.className = 'form-tip error';
+                tip.textContent = '二维码已过期，请关闭后重新打开';
+                return;
+            }
+            if (res && res.status === 'scanned') {
+                tip.className = 'form-tip';
+                tip.textContent = '已扫码，请在手机端确认登录';
+            } else if (!res || !res.success) {
+                tip.className = 'form-tip error';
+                tip.textContent = (res && res.error) || '轮询绑定状态失败';
+            }
+            biliBindTimer = setTimeout(tick, 2000);
+        };
+        biliBindTimer = setTimeout(tick, 1500);
+    }
+
+    function stopBiliBindPoll() {
+        if (biliBindTimer) clearTimeout(biliBindTimer);
+        biliBindTimer = null;
+    }
+
+    function closeBiliBind() {
+        stopBiliBindPoll();
+        biliBindToken = '';
+        document.getElementById('biliBindModal').style.display = 'none';
+        document.getElementById('biliQrBox').innerHTML = '';
+    }
+
+    async function unbindBili() {
+        if (!currentUser) return;
+        if (!confirm('确定解除 B 站绑定吗？解除后站内应用将不再复用该 B 站登录。')) return;
+        const res = await apiCall(API.biliBindUnbind, { method: 'POST' });
+        if (res && res.success) {
+            showToast('已解除 B 站绑定', 'success');
+            loadBiliBind();
+        } else {
+            showToast((res && res.error) || '解除绑定失败', 'error');
+        }
+    }
+
+    async function loadMcBind() {
+        if (!currentUser) return;
+        const res = await apiCall(API.mcMine);
+        if (!res || !res.success) return;
+        renderMcBind(res);
+    }
+
+    /* MC 皮肤头像：加载正版皮肤后裁切显示头部，失败则退回首字母 */
+    function setMcSkin(uuid, name) {
+        const head = document.getElementById('mcSkinHead');
+        const hat = document.getElementById('mcSkinHat');
+        const letter = document.getElementById('mcSkinLetter');
+        head.style.display = 'none';
+        hat.style.display = 'none';
+        head.removeAttribute('src');
+        hat.removeAttribute('src');
+        letter.style.display = '';
+        if (!uuid && !name) return;
+        const src = API.mcSkin + '?uuid=' + encodeURIComponent(uuid || '') + '&name=' + encodeURIComponent(name || '');
+        head.onload = function () {
+            letter.style.display = 'none';
+            head.style.display = '';
+            // 64x32 老皮肤没有帽子层，避免取到错误区域
+            if (this.naturalHeight >= 64) {
+                hat.src = src;
+                hat.style.display = '';
+            }
+        };
+        head.onerror = function () {
+            head.style.display = 'none';
+            hat.style.display = 'none';
+            letter.style.display = '';
+        };
+        head.src = src;
+    }
+
+    function renderMcBind(res) {
+        const nameEl = document.getElementById('mcBindName');
+        if (!nameEl) return;
+        const letterEl = document.getElementById('mcSkinLetter');
+        const stateEl = document.getElementById('mcBindState');
+        const boundAtEl = document.getElementById('mcBindBoundAt');
+        const lastLoginEl = document.getElementById('mcBindLastLogin');
+        const unbindBtn = document.getElementById('mcUnbindBtn');
+        if (!res.bound) {
+            setMcSkin('');
+            letterEl.textContent = 'M';
+            nameEl.textContent = '未绑定 Minecraft 账号';
+            stateEl.textContent = '未绑定';
+            boundAtEl.textContent = '-';
+            lastLoginEl.textContent = '-';
+            unbindBtn.style.display = 'none';
+            return;
+        }
+        setMcSkin(res.mcUuid, res.mcName);
+        letterEl.textContent = String(res.mcName || 'M').charAt(0).toUpperCase();
+        nameEl.textContent = res.mcName || '已绑定';
+        stateEl.textContent = '已绑定';
+        boundAtEl.textContent = res.boundAt ? new Date(res.boundAt).toLocaleString('zh-CN') : '-';
+        lastLoginEl.textContent = res.lastLoginAt ? new Date(res.lastLoginAt).toLocaleString('zh-CN') : '尚未登录';
+        unbindBtn.style.display = '';
+    }
+
+    async function unbindMc() {
+        if (!currentUser) return;
+        if (!confirm('确定解除 Minecraft 账号绑定吗？解除后需在服务器内重新输入 /bd 绑定。')) return;
+        const res = await apiCall(API.mcUnbind, { method: 'POST' });
+        if (res && res.success) {
+            showToast('已解除 Minecraft 绑定', 'success');
+            loadMcBind();
+        } else {
+            showToast((res && res.error) || '解除绑定失败', 'error');
+        }
+    }
+
+    async function loadSites() {
+        const grid = document.getElementById('siteGrid');
+        const res = await apiCall(API.sites);
+        const settled = (res && res.success && res.settledSites) ? res.settledSites : [];
+
+        const cards = [];
+
+        settled.forEach(s => {
+            const letter = (s.name || '?').charAt(0);
+            const icon = s.avatar
+                ? '<img src="' + escapeHtml(s.avatar) + '" alt="" onerror="this.parentNode.classList.add(\'fallback\');this.parentNode.dataset.letter=\'' + escapeHtml(letter) + '\';this.remove();">'
+                : '';
+            cards.push('<div class="site-card" onclick="enterSettleSite(\'' + encodeURIComponent(s.url) + '\', \'' + escapeHtml(s.name).replace(/'/g, '&#39;') + '\')">'
+                + '<div class="site-icon' + (s.avatar ? '' : ' fallback') + '" data-letter="' + escapeHtml(letter) + '">' + icon + '</div>'
+                + '<div class="site-card-main">'
+                + '<div class="site-card-head"><h3>' + escapeHtml(s.name) + '</h3>'
+                + '<span class="site-badge' + (s.ssoCompatible ? '' : ' direct') + '">'
+                + (s.ssoCompatible ? 'SSO 通道' : '普通直连') + '</span></div>'
+                + '<p>' + escapeHtml(s.description || '暂无介绍') + '</p>'
+                + '<span class="site-card-url">' + escapeHtml(String(s.url).replace(/^https?:\/\//, '')) + '</span></div></div>');
+        });
+
+        grid.innerHTML = cards.join('');
+    }
+
+    async function enterSettleSite(encodedUrl, name) {
+        const url = decodeURIComponent(encodedUrl);
+        if (!currentUser) {
+            showToast('请先登录通行证', 'error');
+            openAuth('login');
+            return;
+        }
+        showToast('正在建立 SSO 通道...', 'info');
+        const res = await apiCall(API.verify, { method: 'POST', body: { site: name } });
+        if (res && res.success && res.siteToken) {
+            const sep = url.indexOf('?') === -1 ? '?' : '&';
+            setTimeout(() => {
+                window.open(url + sep + 'yaoling_sso=' + encodeURIComponent(res.siteToken), '_blank', 'noopener');
+            }, 400);
+        } else {
+            setTimeout(() => { window.open(url, '_blank', 'noopener'); }, 400);
+        }
+    }
+
+    async function submitSettle(e) {
+        e.preventDefault();
+        const name = document.getElementById('settleName').value.trim();
+        const url = document.getElementById('settleUrl').value.trim();
+        const description = document.getElementById('settleDesc').value.trim();
+        const avatar = document.getElementById('settleAvatar').value.trim();
+        const ssoCompatible = document.getElementById('settleSso').checked;
+        const tip = document.getElementById('settleTip');
+        if (!name || !url) {
+            tip.textContent = '站点名称和网址为必填项';
+            tip.className = 'form-tip error';
+            return;
+        }
+        if (!/^https?:\/\/.+/.test(url)) {
+            tip.textContent = '请输入有效网址（以 http:// 或 https:// 开头）';
+            tip.className = 'form-tip error';
+            return;
+        }
+        showToast('正在提交申请...', 'info');
+        const res = await apiCall(API.siteSubmit, {
+            method: 'POST',
+            body: { url, name, description, avatar, ssoCompatible }
+        });
+        if (res && res.success) {
+            tip.textContent = '申请已提交，等待管理员审核';
+            tip.className = 'form-tip success';
+            document.getElementById('settleForm').reset();
+            loadSites();
+        } else {
+            tip.textContent = (res && res.error) || '提交失败';
+            tip.className = 'form-tip error';
+        }
+    }
+
+    async function loadDocs() {
+        const list = document.getElementById('docsApiList');
+        const res = await apiCall(API.docs);
+        if (res && res.success && res.docs && res.docs.apis) {
+            const apis = res.docs.apis;
+            list.innerHTML = Object.keys(apis).map(k =>
+                '<div class="api-item"><code>' + escapeHtml(k) + '</code><span>' + escapeHtml(apis[k]) + '</span></div>'
+            ).join('');
+        } else {
+            list.innerHTML = '<div class="api-item">文档加载失败，请稍后再试</div>';
+        }
+    }
+
+    (function () {
+        const menu = document.getElementById('navMenu');
+        const btn = document.getElementById('hamburger');
+        if (!menu || !btn) return;
+        btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            menu.classList.toggle('open');
+        });
+        menu.addEventListener('click', function (e) {
+            if (e.target.closest('a')) menu.classList.remove('open');
+        });
+        document.addEventListener('click', function (e) {
+            if (!menu.contains(e.target) && e.target !== btn) menu.classList.remove('open');
+        });
+    })();
+
+    document.addEventListener('DOMContentLoaded', initPage);
+    </script>
+    <script src="announce.js?v=20261212a"></script>
+</body>
+</html>

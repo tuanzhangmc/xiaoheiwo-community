@@ -1,6 +1,4 @@
-/**
- * Created by baobaobao on 2016/7/23.
- */
+/* Created by baoba */
 var gulp = require('gulp');
 
 var jshint = require('gulp-jshint');
@@ -8,10 +6,7 @@ var concat = require('gulp-concat');
 var uglify = require('gulp-uglify');
 var rename = require('gulp-rename');
 
-/**
- * 检查JS文件
- * lint任务会检查 js/ 目录下的有无报错或警告
- */
+/* 检查JS文件 */
 gulp.task('lint',function () {
     gulp.src('./js/*.js')
         .pipe(jshint())

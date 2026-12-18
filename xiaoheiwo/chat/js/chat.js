@@ -1,3 +1,183 @@
+// 聊天室帖子小卡片：识别消息里的帖子链接 / TZ 号 / TZ 短链，渲染成可点击卡片
+const ChatPostCards = {
+
+    _cache: new Map(),      // key -> 卡片数据（或 { failed: true }）
+    _queue: new Map(),      // key -> 请求参数，合并同一轮渲染里的多次查询
+    _flushTimer: null,
+    _bound: false,
+
+    TOKEN_RE: /(?:https?:\/\/[^\s<>"']*)?#\/?(?:tz|t)\/(TZ[0-9A-Za-z]{5,12})|(?:https?:\/\/[^\s<>"']*)?#\/?forum\/thread\/(\d+)|(^|[^0-9A-Za-z])TZ([0-9A-Za-z]{5,12})(?![0-9A-Za-z])/g,
+
+    init() {
+        if (this._bound || !window.WebSocketManager) return;
+        this._bound = true;
+        window.WebSocketManager.on('forum_thread_card', (data) => this.handleCardData(data));
+    },
+
+    esc(text) {
+        if (window.Utils && typeof Utils.escapeHtml === 'function') return Utils.escapeHtml(String(text == null ? '' : text));
+        return String(text == null ? '' : text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    },
+
+    // 把已转义的消息文本转成带占位小卡片的 HTML
+    linkify(html) {
+        if (!html || typeof html !== 'string') return html;
+        if (html.indexOf('TZ') === -1 && html.indexOf('forum/thread/') === -1) return html;
+        return html.replace(this.TOKEN_RE, (match, tzFromLink, threadId, prefix, bareTz) => {
+            const tz = tzFromLink || (bareTz ? 'TZ' + bareTz : '');
+            const key = tz ? 'tz:' + tz : 'tid:' + threadId;
+            const label = tz ? tz : '#' + threadId;
+            const chip = `<span class="chat-post-chip" data-key="${this.esc(key)}" data-tz="${this.esc(tz)}" data-tid="${this.esc(threadId || '')}">`
+                + `<i class="far fa-file-lines"></i><span class="chat-post-chip-text">${this.esc(label)}</span>`
+                + '</span>';
+            return (prefix || '') + chip;
+        });
+    },
+
+    // 消息插入 DOM 后调用：填充缓存里的卡片，未缓存的批量查询
+    enhance(container) {
+        if (!container || typeof container.querySelectorAll !== 'function') return;
+        // 兜底：直接扫文本节点（此时实体已解码），避免正文被其它渲染分支绕过检测
+        this.scanTextNodes(container);
+        container.querySelectorAll('.chat-post-chip').forEach(el => {
+            const key = el.dataset.key;
+            if (!key) return;
+            const cached = this._cache.get(key);
+            if (cached) {
+                this.renderCard(el, cached);
+                return;
+            }
+            if (!this._queue.has(key)) {
+                const tz = el.dataset.tz || '';
+                const tid = el.dataset.tid || '';
+                this._queue.set(key, tz ? { tz } : { threadId: Number(tid) || 0 });
+            }
+        });
+        if (this._queue.size) {
+            if (this._flushTimer) clearTimeout(this._flushTimer);
+            this._flushTimer = setTimeout(() => this.flushQueue(), 60);
+        }
+    },
+
+    // 把容器里还没转成小卡片的文本节点补一遍（DOM 文本已解码，最稳）
+    scanTextNodes(root) {
+        if (!root || !document.createTreeWalker) return;
+        const nodes = [];
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+        let node = walker.nextNode();
+        while (node) {
+            const text = node.nodeValue || '';
+            if (text && /TZ[0-9A-Za-z]{5,12}|#\/?forum\/thread\/\d+/.test(text)) {
+                const parent = node.parentElement;
+                // 跳过已有卡片/chip、链接、输入框和脚本样式，避免嵌套替换
+                if (parent && !parent.closest('.chat-post-chip, .chat-post-card, a, textarea, script, style')) {
+                    nodes.push(node);
+                }
+            }
+            node = walker.nextNode();
+        }
+        nodes.forEach((n) => {
+            const escaped = this.esc(n.nodeValue);
+            const html = this.linkify(escaped);
+            if (!html || html === escaped) return;
+            const wrap = document.createElement('span');
+            wrap.className = 'chat-post-text-seg';
+            wrap.innerHTML = html;
+            if (n.parentNode) n.parentNode.replaceChild(wrap, n);
+        });
+    },
+
+    flushQueue() {
+        this._flushTimer = null;
+        if (!window.WebSocketManager) {
+            this._queue.clear();
+            return;
+        }
+        this._queue.forEach((payload) => {
+            window.WebSocketManager.send({ type: 'get_forum_thread_card', data: payload });
+        });
+        this._queue.clear();
+    },
+
+    handleCardData(data) {
+        if (!data) return;
+        const thread = data.thread || null;
+        const keys = [];
+        if (data.reqTz) keys.push('tz:' + data.reqTz);
+        if (thread && thread.tz) keys.push('tz:' + thread.tz);
+        if (thread && thread.id != null) keys.push('tid:' + thread.id);
+        if (!keys.length) return;
+
+        const value = (data.success && thread) ? thread : { failed: true, message: data.message || '帖子不存在或已被删除' };
+        keys.forEach(key => this._cache.set(key, value));
+
+        // 已渲染到页面上的占位统一替换
+        keys.forEach(key => {
+            document.querySelectorAll(`.chat-post-chip[data-key="${key}"]`).forEach(el => this.renderCard(el, value));
+        });
+    },
+
+    renderCard(el, card) {
+        if (!el || !el.parentNode) return;
+        if (!card || card.failed) {
+            el.classList.add('is-missing');
+            el.innerHTML = `<i class="far fa-circle-xmark"></i><span class="chat-post-chip-text">${this.esc((card && card.message) || '帖子不存在或已被删除')}</span>`;
+            return;
+        }
+        const cardEl = document.createElement('a');
+        cardEl.className = 'chat-post-card';
+        cardEl.href = 'javascript:void(0)';
+        cardEl.dataset.tz = card.tz || '';
+        // 有帖子图片用图片；没有则服务端已回退成发帖人头像，头像用圆形显示
+        const isAvatar = card.coverFrom === 'author';
+        const thumbClass = 'chat-post-card-thumb' + (isAvatar ? ' is-avatar' : '');
+        // 头像库里存的是 avatar3 这种键名，需要转成真实图片地址
+        const coverSrc = card.cover
+            ? (isAvatar && window.UserManager && typeof UserManager.getAvatarUrl === 'function'
+                ? UserManager.getAvatarUrl(card.cover)
+                : card.cover)
+            : '';
+        const thumb = coverSrc
+            ? `<img class="${thumbClass}" src="${this.esc(coverSrc)}" alt="" loading="lazy" onerror="this.style.display='none'">`
+            : `<span class="chat-post-card-thumb is-fallback"><i class="far fa-file-lines"></i></span>`;
+        const domain = (location && location.host) ? location.host : 'xiaoheiwo.cn';
+        cardEl.innerHTML = `
+            ${thumb}
+            <span class="chat-post-card-body">
+                <span class="chat-post-card-title">${this.esc(card.title || '未命名帖子')}</span>
+                ${card.excerpt ? `<span class="chat-post-card-desc">${this.esc(card.excerpt)}</span>` : ''}
+                <span class="chat-post-card-foot">
+                    <img class="chat-post-card-favicon" src="assets/icons/favicon-32x32.png" alt="" onerror="this.style.display='none'">
+                    <span class="chat-post-card-domain">${this.esc(domain)}</span>
+                    <span class="chat-post-card-tz">${this.esc(card.tz || '')}</span>
+                </span>
+            </span>
+        `;
+        cardEl.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.openThread(card);
+        });
+        el.parentNode.replaceChild(cardEl, el);
+    },
+
+    openThread(card) {
+        if (!card) return;
+        const id = card.id || (window.ForumManager && ForumManager.idFromTz ? ForumManager.idFromTz(card.tz) : 0);
+        if (!id) return;
+        if (window.App && typeof window.App.navigateTo === 'function') {
+            window.App.navigateTo('forum', { view: 'thread', id: id });
+            return;
+        }
+        if (window.ForumManager) {
+            window.ForumManager.enter();
+            setTimeout(() => window.ForumManager.goThread(id, 1), 100);
+        }
+    }
+};
+
+window.ChatPostCards = ChatPostCards;
+
 const ChatManager = {
     
     currentRoom: 'general',
@@ -11,6 +191,11 @@ const ChatManager = {
         public: null,
         private: null
     },
+
+    // 消息编辑状态（微信式：右键自己的文本消息 -> 编辑）
+    editingMessage: null,
+    // 待服务端确认的编辑，失败时用于回滚
+    _pendingEdit: null,
     
     rooms: new Map([
         ['general', {
@@ -46,16 +231,31 @@ const ChatManager = {
         if (privateQuoteBarCloseBtn) {
             privateQuoteBarCloseBtn.addEventListener('click', () => { this.clearQuote('private'); });
         }
+        const editBarCloseBtn = document.getElementById('editBarClose');
+        if (editBarCloseBtn) {
+            editBarCloseBtn.addEventListener('click', () => { this.cancelEditMessage(); });
+        }
+
+        // 帖子小卡片：监听帖子摘要回包
+        ChatPostCards.init();
+
+        // QQ 群名片：预加载后台登记的群信息
+        if (window.ChatGroupCards) ChatGroupCards.init();
+
+        // B站视频卡片：点击时询问打开方式（哔哩终端 / B站）
+        if (window.BiliVideoOpen) BiliVideoOpen.init();
     },
 
     initMessageContextMenu() {
         const contextMenu = document.getElementById('messageContextMenu');
         const quoteMessageBtn = document.getElementById('quoteMessage');
         const copyMessageBtn = document.getElementById('copyMessage');
+        const reportMessageBtn = document.getElementById('reportMessage');
+        const editMessageBtn = document.getElementById('editMessage');
         const deleteMessageBtn = document.getElementById('deleteMessage');
         const recallMessageBtn = document.getElementById('recallMessage');
         
-        if (!contextMenu || !quoteMessageBtn || !copyMessageBtn || !deleteMessageBtn || !recallMessageBtn) {
+        if (!contextMenu || !quoteMessageBtn || !copyMessageBtn || !reportMessageBtn || !editMessageBtn || !deleteMessageBtn || !recallMessageBtn) {
             return;
         }
         
@@ -74,12 +274,18 @@ const ChatManager = {
             e.preventDefault();
             selectedMessage = message;
             if (contextMenu) {
-                // 删除/撤回仅公共房间中自己的消息可用；复制消息所有消息均可用（私聊只显示复制）
-                const isOwn = !!(message && message.sender && message.sender.id === (UserManager.getCurrentUser() || {}).id);
+                // 删除仅自己的消息可用；撤回自己或（管理员）任何人；
+                // 复制消息所有消息均可用（私聊只显示复制/删除）
+                const currentUser = UserManager.getCurrentUser() || {};
+                const isOwn = !!(message && message.sender && message.sender.id === currentUser.id);
                 const isPrivateMsg = !!(message && this.isPrivateMessage(message.id));
-                const showManage = isOwn && !isPrivateMsg;
-                deleteMessageBtn.style.display = showManage ? '' : 'none';
-                recallMessageBtn.style.display = showManage ? '' : 'none';
+                const canModerate = !!(currentUser.isAdmin || currentUser.isSuperAdmin);
+                // 编辑：仅自己的、公共房间的文本消息
+                editMessageBtn.style.display = (isOwn && !isPrivateMsg && message.type === 'text') ? '' : 'none';
+                deleteMessageBtn.style.display = (isOwn && !isPrivateMsg) ? '' : 'none';
+                recallMessageBtn.style.display = ((isOwn || canModerate) && !isPrivateMsg) ? '' : 'none';
+                // 举报：不举报自己的消息，且必须有可追溯的发送者
+                reportMessageBtn.style.display = (!isOwn && message && message.sender && message.sender.id) ? '' : 'none';
                 contextMenu.style.left = `${e.clientX}px`;
                 contextMenu.style.top = `${e.clientY}px`;
                 contextMenu.style.display = 'block';
@@ -153,6 +359,13 @@ const ChatManager = {
                 closeContextMenu();
             }
         });
+
+        editMessageBtn.addEventListener('click', () => {
+            if (selectedMessage) {
+                this.startEditMessage(selectedMessage);
+                closeContextMenu();
+            }
+        });
         
         quoteMessageBtn.addEventListener('click', () => {
             if (selectedMessage) {
@@ -162,6 +375,18 @@ const ChatManager = {
             }
         });
         
+        reportMessageBtn.addEventListener('click', () => {
+            if (selectedMessage && window.ForumManager && typeof window.ForumManager.openReportDialog === 'function') {
+                window.ForumManager.openReportDialog({
+                    targetType: 'message',
+                    targetId: selectedMessage.id,
+                    room: this.currentRoom,
+                    snippet: String(this._plainText(selectedMessage.content) || '').slice(0, 160)
+                });
+            }
+            closeContextMenu();
+        });
+
         copyMessageBtn.addEventListener('click', () => {
             if (selectedMessage) {
                 const text = this.getMessageCopyText(selectedMessage);
@@ -172,8 +397,311 @@ const ChatManager = {
                 closeContextMenu();
             }
         });
+
+        // 多选：进入微信/QQ 式的勾选模式
+        const multiBtn = document.getElementById('multiSelectMessage');
+        if (multiBtn) {
+            multiBtn.addEventListener('click', () => {
+                const seed = selectedMessage;
+                closeContextMenu();
+                this.enterMultiSelect(seed);
+            });
+        }
     },
-    
+
+    // ===== 消息多选（微信 / QQ 风格）=====
+    enterMultiSelect(seedMessage) {
+        this.multiSelect = { selected: new Set() };
+        this.bindMultiSelectEvents();
+        document.body.classList.add('msg-multi-select');
+        const bar = document.getElementById('msgMultiBar');
+        if (bar) bar.style.display = 'flex';
+        if (seedMessage && seedMessage.id) this.multiSelect.selected.add(String(seedMessage.id));
+        this.syncMultiSelectUI();
+        this.updateMultiBar();
+    },
+
+    exitMultiSelect() {
+        this.multiSelect = null;
+        document.body.classList.remove('msg-multi-select');
+        const bar = document.getElementById('msgMultiBar');
+        if (bar) bar.style.display = 'none';
+        document.querySelectorAll('#messages .message.is-multi-selected').forEach(el => {
+            el.classList.remove('is-multi-selected');
+        });
+    },
+
+    bindMultiSelectEvents() {
+        if (this._multiSelectBound) return;
+        this._multiSelectBound = true;
+
+        // 多选模式下点消息 = 勾选/取消；阻止跳主页、打开链接等默认行为
+        const container = document.getElementById('messages');
+        if (container) {
+            container.addEventListener('click', (e) => {
+                if (!this.multiSelect) return;
+                const el = e.target.closest('.message');
+                if (!el || !el.dataset.messageId) return;
+                e.preventDefault();
+                e.stopPropagation();
+                this.toggleMultiSelect(el.dataset.messageId);
+            }, true);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (this.multiSelect && e.key === 'Escape') this.exitMultiSelect();
+        });
+
+        const cancelBtn = document.getElementById('msgMultiCancel');
+        if (cancelBtn) cancelBtn.addEventListener('click', () => this.exitMultiSelect());
+
+        const allBtn = document.getElementById('msgMultiAll');
+        if (allBtn) allBtn.addEventListener('click', () => this.selectAllMulti());
+
+        const copyBtn = document.getElementById('msgMultiCopy');
+        if (copyBtn) copyBtn.addEventListener('click', () => this.copySelectedMessages());
+    },
+
+    toggleMultiSelect(messageId) {
+        if (!this.multiSelect) return;
+        const id = String(messageId);
+        const set = this.multiSelect.selected;
+        if (set.has(id)) set.delete(id); else set.add(id);
+        this.syncMultiSelectUI();
+        this.updateMultiBar();
+    },
+
+    syncMultiSelectUI() {
+        const set = this.multiSelect ? this.multiSelect.selected : new Set();
+        document.querySelectorAll('#messages .message').forEach(el => {
+            el.classList.toggle('is-multi-selected', set.has(String(el.dataset.messageId || '')));
+        });
+    },
+
+    selectAllMulti() {
+        if (!this.multiSelect) return;
+        const ids = Array.from(document.querySelectorAll('#messages .message[data-message-id]'))
+            .map(el => String(el.dataset.messageId));
+        const set = this.multiSelect.selected;
+        const allSelected = ids.length > 0 && ids.every(id => set.has(id));
+        if (allSelected) set.clear();
+        else ids.forEach(id => set.add(id));
+        this.syncMultiSelectUI();
+        this.updateMultiBar();
+    },
+
+    updateMultiBar() {
+        const count = this.multiSelect ? this.multiSelect.selected.size : 0;
+        const countEl = document.getElementById('msgMultiCount');
+        if (countEl) countEl.textContent = `已选 ${count} 条`;
+        const copyBtn = document.getElementById('msgMultiCopy');
+        if (copyBtn) {
+            copyBtn.disabled = count === 0;
+            copyBtn.classList.toggle('is-disabled', count === 0);
+        }
+        const allBtn = document.getElementById('msgMultiAll');
+        if (allBtn) {
+            const els = document.querySelectorAll('#messages .message[data-message-id]');
+            const set = this.multiSelect ? this.multiSelect.selected : new Set();
+            const allSelected = els.length > 0 && Array.from(els).every(el => set.has(String(el.dataset.messageId)));
+            allBtn.textContent = allSelected ? '取消全选' : '全选';
+        }
+    },
+
+    copySelectedMessages() {
+        if (!this.multiSelect || this.multiSelect.selected.size === 0) {
+            if (window.UIManager) window.UIManager.showToast('请先选择消息');
+            return;
+        }
+        const set = this.multiSelect.selected;
+        const picked = [];
+        const collect = (list) => (list || []).forEach(m => {
+            if (m && m.id && set.has(String(m.id))) picked.push(m);
+        });
+        this.messages.forEach(collect);
+        this.privateMessages.forEach(collect);
+        picked.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+
+        const parts = picked.map(m => {
+            const text = (this.getMessageCopyText(m) || '').trim();
+            if (!text) return '';
+            // 多条时带上发送者，和微信一致；单条只复制正文
+            if (picked.length === 1) return text;
+            const name = (m.sender && (m.sender.nickname || m.sender.username)) || '';
+            return name ? `${name}：${text}` : text;
+        }).filter(Boolean);
+
+        if (!parts.length) {
+            if (window.UIManager) window.UIManager.showToast('所选消息没有可复制的文本');
+            return;
+        }
+        if (window.UIManager) {
+            window.UIManager.copyToClipboard(parts.join('\n'));
+            window.UIManager.showToast(`已复制 ${parts.length} 条消息`, 'success');
+        }
+        this.exitMultiSelect();
+    },
+
+    // ===== 消息编辑（微信式交互） =====
+    _plainText(content) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = String(content || '');
+        return tmp.textContent || tmp.innerText || '';
+    },
+
+    startEditMessage(message) {
+        if (!message || message.type !== 'text') return;
+        const currentUser = UserManager.getCurrentUser() || {};
+        if (!message.sender || String(message.sender.id) !== String(currentUser.id)) return;
+        if (this.isPrivateMessage(message.id)) return;
+
+        const plain = this._plainText(message.content);
+        // 表情贴纸消息不参与编辑
+        const stickerMatch = plain.trim().match(/^\[([^\[\]]+)\]$/);
+        if (stickerMatch && window.EmojiSystem && EmojiSystem.getStickerUrl(stickerMatch[1])) return;
+
+        this.editingMessage = {
+            id: message.id,
+            room: message.room || this.currentRoom,
+            oldContent: message.content,
+            oldEdited: !!message.edited
+        };
+
+        const input = document.getElementById('messageInput');
+        if (input) {
+            input.value = plain;
+            input.focus();
+            try { input.setSelectionRange(plain.length, plain.length); } catch (e) { /* ignore */ }
+        }
+
+        const bar = document.getElementById('editBar');
+        const textEl = document.getElementById('editBarText');
+        if (bar) bar.style.display = 'flex';
+        if (textEl) {
+            let preview = plain.replace(/\s+/g, ' ').trim();
+            if (preview.length > 40) preview = preview.slice(0, 40) + '…';
+            textEl.textContent = preview || '(空消息)';
+        }
+    },
+
+    cancelEditMessage() {
+        this.editingMessage = null;
+        const bar = document.getElementById('editBar');
+        if (bar) bar.style.display = 'none';
+        const input = document.getElementById('messageInput');
+        if (input) input.value = '';
+    },
+
+    submitEditMessage(content) {
+        const editing = this.editingMessage;
+        if (!editing) return;
+        const plain = String(content || '').trim();
+        if (!plain) {
+            UIManager.showError('消息内容不能为空');
+            return;
+        }
+        if (plain === this._plainText(editing.oldContent).trim()) {
+            this.cancelEditMessage();
+            return;
+        }
+        if (!WebSocketManager || typeof WebSocketManager.isConnected !== 'function' || !WebSocketManager.isConnected()) {
+            UIManager.showError('连接已断开，暂时无法编辑');
+            return;
+        }
+
+        // 乐观更新：先改本地，服务端拒绝时回滚
+        const escaped = Utils.escapeHtml(plain);
+        const roomMessages = this.messages.get(editing.room) || [];
+        const message = roomMessages.find(m => m.id === editing.id);
+        if (message) {
+            message.content = escaped;
+            message.edited = true;
+            if (typeof Storage !== 'undefined' && Storage.saveMessages) {
+                Storage.saveMessages(editing.room, roomMessages);
+            }
+            if (editing.room === this.currentRoom) this.updateMessageElement(message);
+        }
+
+        this._pendingEdit = {
+            id: editing.id,
+            room: editing.room,
+            oldContent: editing.oldContent,
+            oldEdited: editing.oldEdited
+        };
+        WebSocketManager.sendEditMessage(editing.room, editing.id, escaped);
+        this.cancelEditMessage();
+    },
+
+    // 编辑后只更新目标消息节点，避免整表重绘导致滚动位置跳动
+    updateMessageElement(message) {
+        if (!message) return;
+        const el = document.querySelector(`.message[data-message-id="${message.id}"]`);
+        if (!el) {
+            this.renderCurrentRoomMessages();
+            return;
+        }
+        const textEl = el.querySelector('.message-text');
+        if (!textEl) return;
+        textEl.innerHTML = window.EmojiSystem ? EmojiSystem.parseEscapedText(message.content) : message.content;
+
+        let marker = el.querySelector('.message-edited');
+        if (message.edited) {
+            if (!marker) {
+                marker = document.createElement('span');
+                marker.className = 'message-edited';
+                marker.textContent = '已编辑';
+                textEl.parentNode.insertBefore(marker, textEl.nextSibling);
+            }
+        } else if (marker) {
+            marker.remove();
+        }
+        if (window.MentionManager) MentionManager.highlightMentions(el);
+    },
+
+    handleMessageEdited(data) {
+        if (!data || !data.messageId) return;
+        const roomId = data.roomId || data.room || this.currentRoom;
+        const roomMessages = this.messages.get(roomId) || [];
+        const message = roomMessages.find(m => m.id === data.messageId);
+        if (message) {
+            message.content = data.content;
+            message.edited = true;
+            message.editedAt = data.editedAt || Date.now();
+            if (typeof Storage !== 'undefined' && Storage.saveMessages) {
+                Storage.saveMessages(roomId, roomMessages);
+            }
+        }
+        if (roomId !== this.currentRoom) return;
+        if (message) this.updateMessageElement(message);
+        else this.renderCurrentRoomMessages();
+
+        if (this._pendingEdit && this._pendingEdit.id === data.messageId) {
+            this._pendingEdit = null;
+        }
+    },
+
+    handleMessageEditResult(data) {
+        if (!data || data.success) return;
+        const pending = this._pendingEdit;
+        if (!pending) {
+            if (data.message) UIManager.showError(data.message);
+            return;
+        }
+        const roomMessages = this.messages.get(pending.room) || [];
+        const message = roomMessages.find(m => m.id === pending.id);
+        if (message) {
+            message.content = pending.oldContent;
+            if (pending.oldEdited) message.edited = true;
+            else delete message.edited;
+            if (typeof Storage !== 'undefined' && Storage.saveMessages) {
+                Storage.saveMessages(pending.room, roomMessages);
+            }
+            if (pending.room === this.currentRoom) this.updateMessageElement(message);
+        }
+        this._pendingEdit = null;
+        UIManager.showError(data.message || '编辑失败，已恢复原内容');
+    },
+
     setQuote(mode, message) {
         if (!message) return;
         const senderName = (message.sender && (message.sender.nickname || message.sender.username)) || '';
@@ -193,6 +721,14 @@ const ChatManager = {
         this.updateQuoteBar(mode);
     },
     
+    // 判断引用内容是否为图片（data URL / 站点图片地址 / 类型为 image）
+    isImageQuote(replyTo) {
+        if (!replyTo) return false;
+        if (replyTo.type === 'image') return true;
+        const raw = String(replyTo.content || '');
+        return /^data:image\//i.test(raw) || /^https?:\/\/[^\s"'<>]+\.(png|jpe?g|gif|webp|bmp|avif)(\?[^\s"'<>]*)?$/i.test(raw);
+    },
+
     updateQuoteBar(mode) {
         const target = this.quoteTargets[mode];
         const bar = document.getElementById(mode === 'public' ? 'quoteBar' : 'privateQuoteBar');
@@ -202,12 +738,17 @@ const ChatManager = {
             bar.style.display = 'none';
             return;
         }
-        let content = String(target.content || '').replace(/<[^>]*>/g, '');
-        const tmp = document.createElement('div');
-        tmp.innerHTML = content;
-        content = tmp.textContent || tmp.innerText || '';
-        content = content || '[非文本消息]';
-        if (content.length > 40) content = content.substring(0, 40) + '…';
+        let content;
+        if (this.isImageQuote(target)) {
+            content = '[图片]';
+        } else {
+            content = String(target.content || '').replace(/<[^>]*>/g, '');
+            const tmp = document.createElement('div');
+            tmp.innerHTML = content;
+            content = tmp.textContent || tmp.innerText || '';
+            content = content || '[非文本消息]';
+            if (content.length > 40) content = content.substring(0, 40) + '…';
+        }
         textEl.textContent = target.senderName + '：' + content;
         bar.style.display = 'flex';
     },
@@ -215,10 +756,24 @@ const ChatManager = {
     buildQuoteHtml(replyTo) {
         if (!replyTo) return '';
         const name = String(replyTo.senderName || '').replace(/<[^>]*>/g, '');
+        const replyId = replyTo.messageId || replyTo.id || '';
+        // 有原始消息 ID 时：点击引用可跳回原消息（溯源）
+        const clickable = replyId
+            ? ` data-reply-to="${replyId}" data-reply-clickable="true"`
+            : '';
+        // 图片引用：微信风格缩略图 + [图片] 文案
+        if (this.isImageQuote(replyTo)) {
+            const raw = String(replyTo.content || '');
+            const thumb = /^(data:image\/|https?:\/\/)/i.test(raw) ? raw.replace(/"/g, '&quot;') : '';
+            const thumbHtml = thumb
+                ? `<img class="message-quote-thumb" src="${thumb}" alt="图片" loading="lazy">`
+                : '';
+            return `<div class="message-quote message-quote-image"${clickable}><span class="message-quote-name">${name}</span><span class="message-quote-content">${thumbHtml}<span class="message-quote-text">[图片]</span></span></div>`;
+        }
         let text = String(replyTo.content || '').replace(/<[^>]*>/g, '');
         if (!text) text = '[非文本消息]';
         if (text.length > 60) text = text.substring(0, 60) + '…';
-        return `<div class="message-quote"><span class="message-quote-name">${name}</span><span class="message-quote-content">${text}</span></div>`;
+        return `<div class="message-quote"${clickable}><span class="message-quote-name">${name}</span><span class="message-quote-content">${text}</span></div>`;
     },
     
     getMessageCopyText(message) {
@@ -226,8 +781,15 @@ const ChatManager = {
         const content = message.content || '';
         switch (message.type) {
             case 'text':
-            case 'system':
-                return content;
+            case 'system': {
+                // 转纯文本（<br>/段落转换行），复制的就是看到的字
+                const html = String(content || '')
+                    .replace(/<br\s*\/?>/gi, '\n')
+                    .replace(/<\/(p|div)>/gi, '\n');
+                const tmp = document.createElement('div');
+                tmp.innerHTML = html;
+                return (tmp.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+            }
             case 'image':
                 return '[图片] ' + content;
             case 'video':
@@ -276,6 +838,21 @@ const ChatManager = {
         WebSocketManager.on('message', (messageData) => {
             this.handleNewMessage(messageData);
         });
+
+        // AI 流式输出：逐片打字机追加
+        WebSocketManager.on('aiStream', (data) => {
+            this.handleAiStream(data);
+        });
+        WebSocketManager.on('aiStreamEnd', (data) => {
+            this.handleAiStreamEnd(data);
+        });
+        // AI「正在打字」占位：准备阶段先给反馈，收到首片后切换为正文
+        WebSocketManager.on('aiTyping', (data) => {
+            this.handleAiTyping(data);
+        });
+        WebSocketManager.on('aiTypingStop', (data) => {
+            this.handleAiTypingStop(data);
+        });
         
         WebSocketManager.on('systemMessage', (messageData) => {
             this.handleSystemMessage(messageData);
@@ -323,12 +900,52 @@ const ChatManager = {
         
         WebSocketManager.on('historyMessages', (data) => {
             this.handleHistoryMessages(data);
+            this._finishHistorySync();
+        });
+
+        // 撤回/删除消息：服务端广播后，所有端同步移除
+        WebSocketManager.on('messageDeleted', (data) => {
+            this.handleMessageDeleted(data);
+        });
+
+        // 消息编辑：服务端校验并落库后广播给房间所有人
+        WebSocketManager.on('messageEdited', (data) => {
+            this.handleMessageEdited(data);
+        });
+        WebSocketManager.on('messageEditResult', (data) => {
+            this.handleMessageEditResult(data);
+        });
+
+        // 管理员清空全部聊天历史：同步清空本地缓存与界面
+        WebSocketManager.on('historyCleared', (data) => {
+            this.handleHistoryCleared(data);
         });
         
         // 连接建立后拉取最近历史，同步多端消息
         WebSocketManager.on('open', () => {
+            this._startHistorySync();
             if (this.currentRoom && typeof WebSocketManager.sendGetHistory === 'function') {
-                WebSocketManager.sendGetHistory(this.currentRoom, 100);
+                WebSocketManager.sendGetHistory(this.currentRoom, 500, this.getKnownHistorySummary(this.currentRoom));
+            }
+        });
+
+        // 连接可能在本监听器注册之前就已建立（Toy 端加载较快时常见），
+        // 此时不会再触发 open 事件，需要立即补拉一次历史。
+        if (WebSocketManager.isConnected && WebSocketManager.isConnected()) {
+            this._startHistorySync();
+            const room = this.currentRoom || 'general';
+            if (typeof WebSocketManager.sendGetHistory === 'function') {
+                WebSocketManager.sendGetHistory(room, 500, this.getKnownHistorySummary(room));
+            }
+        }
+
+        // 登录/会话恢复完成后再补拉一次：open 时可能尚未认证或请求过早
+        WebSocketManager.on('loginResult', (data) => {
+            if (!data || !data.success) return;
+            this._startHistorySync();
+            const room = this.currentRoom || 'general';
+            if (typeof WebSocketManager.sendGetHistory === 'function') {
+                WebSocketManager.sendGetHistory(room, 500, this.getKnownHistorySummary(room));
             }
         });
     },
@@ -358,7 +975,10 @@ const ChatManager = {
     },
 
     switchRoom(room) {
-        
+        // 兜底：登录页 hash 等非法房间名不允许切换
+        if (!room || room === 'login') room = 'general';
+        if (this.editingMessage) this.cancelEditMessage();
+        if (this.multiSelect) this.exitMultiSelect();
         const oldRoom = this.currentRoom;
         WebSocketManager.leaveRoom(this.currentRoom);
 
@@ -368,16 +988,47 @@ const ChatManager = {
 
         this.currentRoom = room;
 
-        WebSocketManager.joinRoom(this.currentRoom);
+        const known = this.getKnownHistorySummary(room);
+        WebSocketManager.joinRoom(this.currentRoom, known);
 
-        if (typeof WebSocketManager.sendGetHistory === 'function') {
-            WebSocketManager.sendGetHistory(this.currentRoom, 100);
+        this._startHistorySync();
+        // 无本地缓存时进房推送已包含全量历史，不再重复请求；有缓存时只补缺失部分
+        if (known.length && typeof WebSocketManager.sendGetHistory === 'function') {
+            WebSocketManager.sendGetHistory(this.currentRoom, 500, known);
         }
 
         this.loadRoomMessages(room);
         this.renderMessages(room);
 
         this.updateCurrentRoomName();
+    },
+
+    // 进入聊天室后同步历史消息可能较慢，先提示「正在同步历史记录」，收到首包历史后收尾
+    _startHistorySync() {
+        if (this._historySyncDone || this._historySyncHintShown) return;
+        this._historySyncHintShown = true;
+        this._historySyncStartAt = Date.now();
+        if (window.UIManager && typeof UIManager.showSyncHint === 'function') {
+            UIManager.showSyncHint('正在同步历史记录');
+        }
+        // 兜底：网络异常或服务端无响应时，8 秒后收起提示，避免一直挂着
+        clearTimeout(this._historySyncTimer);
+        this._historySyncTimer = setTimeout(() => this._finishHistorySync(true), 8000);
+    },
+
+    _finishHistorySync(timeout) {
+        if (this._historySyncDone || !this._historySyncHintShown) return;
+        this._historySyncDone = true;
+        clearTimeout(this._historySyncTimer);
+        const wait = Math.max(0, 500 - (Date.now() - (this._historySyncStartAt || 0)));
+        setTimeout(() => {
+            if (window.UIManager) {
+                if (typeof UIManager.hideSyncHint === 'function') UIManager.hideSyncHint();
+                if (!timeout && typeof UIManager.showToast === 'function') {
+                    UIManager.showToast('已同步完成', 'success', 2000);
+                }
+            }
+        }, wait);
     },
 
     loadRoomMessages(room) {
@@ -389,6 +1040,11 @@ const ChatManager = {
 
     getMessages(room) {
         return this.messages.get(room) || [];
+    },
+
+    // 本地已缓存消息的摘要，供服务端只回传缺失或编辑过的部分
+    getKnownHistorySummary(room) {
+        return this.getMessages(room).slice(-500).filter(m => m && m.id).map(m => [m.id, Number(m.editedAt) || 0]);
     },
 
     getCurrentRoomMessages() {
@@ -438,7 +1094,9 @@ const ChatManager = {
             replyTo: message.replyTo || null,
             sender: message.sender,
             timestamp: message.timestamp || Date.now(),
-            isOwn: message.isOwn || false
+            isOwn: message.isOwn || false,
+            edited: !!message.edited,
+            editedAt: message.editedAt || null
         };
         
         let roomMessages = this.getMessages(room);
@@ -523,6 +1181,140 @@ const ChatManager = {
         }
     },
 
+    // ===== AI 流式输出 =====
+    // 临时保存进行中的流式元素：streamId -> { element, textEl, accumulated }
+    _aiStreams: {},
+
+    // 「正在打字」占位：AI 确认要回复后立即创建，首片正文到达时原地切换
+    handleAiTyping(data) {
+        if (!data || !data.id) return;
+        if (data.room !== this.currentRoom) return;
+        const key = data.id;
+        if (this._aiStreams[key]) return;
+        const messagesContainer = document.getElementById('messages');
+        if (!messagesContainer) return;
+        const sender = data.sender || { id: 'ai_luoxiaohei', nickname: '罗小黑', avatar: 'lxh', isAI: true };
+        const name = sender.nickname || '罗小黑';
+        const el = document.createElement('div');
+        el.className = 'message ai-message ai-typing-message';
+        el.dataset.messageId = '__stream__' + key;
+        el.dataset.streamId = key;
+        el.innerHTML = `
+            <img src="${UserManager.getAvatarUrl(sender.avatar)}" alt="${name}" class="message-avatar" title="${name}">
+            <div class="message-content">
+                <div class="message-header">
+                    <span class="message-sender">${name}</span><span class="ai-badge" title="AI 助手 · 罗小黑">AI</span>
+                    <span class="message-time"></span>
+                </div>
+                <div class="message-text ai-typing">
+                    <span class="ai-typing-dots"><i></i><i></i><i></i></span>
+                    <span class="ai-typing-label">正在打字</span>
+                </div>
+            </div>
+        `;
+        this._aiStreams[key] = {
+            element: el,
+            textEl: el.querySelector('.message-text'),
+            accumulated: '',
+            finished: false,
+            typing: true
+        };
+        messagesContainer.appendChild(el);
+        this.scrollToBottom();
+    },
+
+    // 占位兜底移除（生成失败 / 回复为空）
+    handleAiTypingStop(data) {
+        if (!data || !data.id) return;
+        const key = data.id;
+        const entry = this._aiStreams[key];
+        if (entry) {
+            if (entry.element && entry.element.parentNode) {
+                entry.element.parentNode.removeChild(entry.element);
+            }
+            delete this._aiStreams[key];
+        }
+    },
+
+    // 逐片追加：同一 streamId 复用气泡，逐 delta 打字机追加
+    handleAiStream(data) {
+        if (!data || !data.id) return;
+        const room = data.room;
+        if (room !== this.currentRoom) return; // 仅当前房间渲染，其他房间结束时统一入库
+
+        const key = data.id;
+        let entry = this._aiStreams[key];
+        if (!entry) {
+            const messagesContainer = document.getElementById('messages');
+            if (!messagesContainer) return;
+            // 创建 AI 流式消息元素（isAI=true，走 AI 样式分支）
+            const fakeMessage = {
+                id: '__stream__' + key,
+                content: '',
+                type: 'text',
+                sender: data.sender || { id: 'ai_luoxiaohei', nickname: '罗小黑', avatar: 'lxh', isAI: true },
+                timestamp: Date.now(),
+                isOwn: false
+            };
+            const el = document.createElement('div');
+            el.className = 'message ai-message';
+            el.dataset.messageId = '__stream__' + key;
+            el.dataset.streamId = key;
+            el.innerHTML = `
+                <img src="${UserManager.getAvatarUrl(fakeMessage.sender.avatar)}" alt="罗小黑" class="message-avatar" title="罗小黑">
+                <div class="message-content">
+                    <div class="message-header">
+                        <span class="message-sender">罗小黑</span><span class="ai-badge" title="AI 助手 · 罗小黑">AI</span>
+                        <span class="message-time"></span>
+                    </div>
+                    <div class="message-text ai-stream-text"></div>
+                </div>
+            `;
+            const textEl = el.querySelector('.message-text');
+            entry = { element: el, textEl, accumulated: '', finished: false, typing: false };
+            this._aiStreams[key] = entry;
+            messagesContainer.appendChild(el);
+            this.scrollToBottom();
+        }
+
+        // 首片正文到达：把「正在打字」占位原地切换为流式文本
+        if (entry.typing) {
+            entry.typing = false;
+            entry.element.classList.remove('ai-typing-message');
+            entry.textEl.classList.remove('ai-typing');
+            entry.textEl.innerHTML = '';
+        }
+
+        const delta = data.delta || '';
+        entry.accumulated += delta;
+        entry.textEl.textContent = entry.accumulated;
+        entry.textEl.classList.add('ai-stream-cursor');
+        this.scrollToBottom();
+    },
+
+    // 流式结束：移除临时气泡，用完整消息走正常 addMessage（去重 + 入库 + 渲染）
+    handleAiStreamEnd(data) {
+        if (!data || !data.id) return;
+        const key = data.id;
+        const entry = this._aiStreams[key];
+        if (entry) {
+            // 若当前房间仍显示流式元素，移除它（避免与正式渲染重复）
+            if (entry.element && entry.element.parentNode) {
+                entry.element.parentNode.removeChild(entry.element);
+            }
+            delete this._aiStreams[key];
+        }
+        // 用最终完整消息入库（含 streamId 标记，便于溯源）
+        if (data.message && data.message.room) {
+            const msg = Object.assign({}, data.message, {
+                streamId: key,
+                isOwn: false
+            });
+            this.addMessage(data.message.room, msg);
+            this.scrollToBottom();
+        }
+    },
+
     handleSystemMessage(messageData) {
         
         const systemMessage = {
@@ -539,12 +1331,14 @@ const ChatManager = {
     },
 
     handleUserJoin(userData) {
-        
-        this.handleSystemMessage({
-            room: userData.room,
-            content: `${userData.user.nickname} 加入了聊天室`,
-            timestamp: Date.now()
-        });
+        // 服务端标记 silent 表示罗小黑会用自己的人设开口欢迎，此时不再插入「XXX 加入了聊天室」系统提示
+        if (!userData.silent) {
+            this.handleSystemMessage({
+                room: userData.room,
+                content: `${userData.user.nickname} 加入了聊天室`,
+                timestamp: Date.now()
+            });
+        }
         
         UserManager.addOnlineUser(userData.user);
         
@@ -597,11 +1391,106 @@ const ChatManager = {
         this.scrollToBottom();
     },
 
+    // B站视频卡片：文本里出现 BV 号或 b23.tv 短链时生成可点击卡片
+    buildBiliCardHtml(content) {
+        const text = String(content || '').replace(/<[^>]*>/g, '');
+        const bvMatch = text.match(/BV[0-9A-Za-z]{10}/);
+        const shortMatch = text.match(/https?:\/\/b23\.tv\/[A-Za-z0-9]+/i);
+        if (!bvMatch && !shortMatch) return '';
+        const bvid = bvMatch ? bvMatch[0] : '';
+        const href = bvid ? ('https://www.bilibili.com/video/' + bvid) : shortMatch[0].replace(/^http:/, 'https:');
+        const cached = bvid ? (this._biliMetaCache || {})[bvid] : null;
+        const pic = cached && /^https?:\/\//i.test(String(cached.pic || '')) ? cached.pic : '';
+        const title = cached && cached.title ? Utils.escapeHtml(cached.title) : '哔哩哔哩视频';
+        const meta = cached && cached.author
+            ? Utils.escapeHtml(cached.author + (cached.duration ? ' · ' + this.formatBiliDuration(cached.duration) : ''))
+            : (bvid || 'b23.tv 短链接') + ' · 点击跳转 B站';
+        return `<a class="bili-video-card" href="${href}" target="_blank" rel="noopener noreferrer" data-bvid="${bvid}" data-short-url="${bvid ? '' : shortMatch[0]}" title="在哔哩哔哩打开视频">
+            <span class="bili-card-cover"><img ${pic ? 'src="' + pic + '"' : 'hidden'} alt="" referrerpolicy="no-referrer"><span class="bili-card-play"><i class="fas fa-play"></i></span></span>
+            <span class="bili-card-body">
+                <span class="bili-card-title">${title}</span>
+                <span class="bili-card-meta">${meta}</span>
+            </span>
+            <i class="fas fa-external-link-alt bili-card-open"></i>
+        </a>`;
+    },
+
+    // 已生成卡片时，从正文里移除对应的 BV/链接，避免重复显示
+    stripBiliLinks(content) {
+        return String(content || '')
+            .replace(/https?:\/\/b23\.tv\/[A-Za-z0-9]+/gi, '')
+            .replace(/https?:\/\/(?:www\.)?bilibili\.com\/video\/(?:BV[0-9A-Za-z]{10}|av\d+)[^\s<]*/gi, '')
+            .replace(/\bBV[0-9A-Za-z]{10}\b/g, '')
+            .replace(/[ \t]{2,}/g, ' ')
+            .trim();
+    },
+
+    async hydrateBiliCards(root, cachedOnly = false) {
+        const apiBase = window.__CHAT_API_BASE || '';
+        root.querySelectorAll('.bili-video-card').forEach((card) => {
+            const bvid = card.dataset.bvid || '';
+            const shortUrl = card.dataset.shortUrl || '';
+            if (!bvid && !shortUrl) return;
+            const key = bvid || shortUrl;
+            const apply = (info) => {
+                if (!card.isConnected || !info) return;
+                if (info.bvid && !card.dataset.bvid) {
+                    card.dataset.bvid = info.bvid;
+                    card.href = 'https://www.bilibili.com/video/' + info.bvid;
+                    const meta0 = card.querySelector('.bili-card-meta');
+                    if (meta0) meta0.textContent = info.bvid + ' · 点击跳转 B站';
+                }
+                if (info.title) {
+                    const titleEl = card.querySelector('.bili-card-title');
+                    if (titleEl) titleEl.textContent = info.title;
+                }
+                const img = card.querySelector('.bili-card-cover img');
+                if (img && info.pic && /^https?:\/\//i.test(info.pic) && img.getAttribute('src') !== info.pic) {
+                    img.src = info.pic;
+                    img.hidden = false;
+                }
+                if (info.author) {
+                    const meta = card.querySelector('.bili-card-meta');
+                    if (meta) meta.textContent = info.author + (info.duration ? ' · ' + this.formatBiliDuration(info.duration) : '');
+                }
+            };
+            if (this._biliMetaCache && this._biliMetaCache[key]) { apply(this._biliMetaCache[key]); return; }
+            if (cachedOnly) return;
+            if (!this._biliPending) this._biliPending = {};
+            if (this._biliPending[key]) return;
+            this._biliPending[key] = true;
+            const qs = bvid ? ('bvid=' + encodeURIComponent(bvid)) : ('url=' + encodeURIComponent(shortUrl));
+            fetch(apiBase + '/api/fan/bilibili/video?' + qs, { credentials: 'same-origin' })
+                .then(r => r.ok ? r.json() : null)
+                .then(info => {
+                    if (!info || !info.success) return;
+                    if (!this._biliMetaCache) this._biliMetaCache = {};
+                    this._biliMetaCache[key] = info;
+                    apply(info);
+                    // 同步历史会重建消息节点，把已拿到的信息回填给当前所有卡片
+                    this.hydrateBiliCards(document, true);
+                })
+                .catch(() => {})
+                .finally(() => { delete this._biliPending[key]; });
+        });
+    },
+
+    formatBiliDuration(sec) {
+        const s = Math.max(0, parseInt(sec, 10) || 0);
+        const m = Math.floor(s / 60);
+        return m + ':' + String(s % 60).padStart(2, '0');
+    },
+
     renderMessage(message, animate = true, container = null) {
         const messagesContainer = container || document.getElementById('messages');
         if (!messagesContainer) return;
-        
+
+        // 左右方向以当前登录态实时计算，不信任缓存里的旧 isOwn（换号/掉线后缓存方向会错）
+        const _currentUserId = UserManager.getCurrentUser()?.id;
+        message.isOwn = !!(_currentUserId && String(message.sender?.id) === String(_currentUserId));
+
         const quoteHtml = this.buildQuoteHtml(message.replyTo);
+        const biliCardHtml = message.type === 'text' ? this.buildBiliCardHtml(message.content) : '';
         
         const messageElement = document.createElement('div');
         messageElement.className = `message ${message.isOwn ? 'own' : ''} ${message.type}`;
@@ -611,16 +1500,20 @@ const ChatManager = {
         
         switch (message.type) {
             case 'text':
-                var _stickerMatch = message.content.trim().match(/^\[([^\[\]]+)\]$/);
-                var _isStickerOnly = _stickerMatch && window.EmojiSystem && EmojiSystem.getStickerUrl(_stickerMatch[1]);
-                if (_isStickerOnly) {
-                    messageContent = `<div class="message-text sticker-only">${EmojiSystem.parseEscapedText(message.content)}</div>`;
-                } else {
-                    messageContent = `<div class="message-text">${window.EmojiSystem ? EmojiSystem.parseEscapedText(message.content) : message.content}</div>`;
+                {
+                    const displayContent = biliCardHtml ? this.stripBiliLinks(message.content) : String(message.content || '');
+                    const _stickerMatch = displayContent.trim().match(/^\[([^\[\]]+)\]$/);
+                    const _isStickerOnly = _stickerMatch && window.EmojiSystem && EmojiSystem.getStickerUrl(_stickerMatch[1]);
+                    if (_isStickerOnly) {
+                        messageContent = `<div class="message-text sticker-only">${EmojiSystem.parseEscapedText(displayContent)}</div>`;
+                    } else if (displayContent.trim()) {
+                        const textHtml = window.EmojiSystem ? EmojiSystem.parseEscapedText(displayContent) : displayContent;
+                        messageContent = `<div class="message-text">${ChatPostCards.linkify(textHtml)}</div>`;
+                    }
                 }
                 break;
             case 'image':
-                messageContent = `<img src="${message.content}" alt="图片消息" class="message-image" onclick="window.open(this.src, '_blank')">`;
+                messageContent = `<img src="${message.content}" alt="图片消息" class="message-image">`;
                 break;
             case 'video':
                 messageContent = `<video src="${message.content}" controls preload="metadata" class="message-video"></video>`;
@@ -661,23 +1554,55 @@ const ChatManager = {
         }
         
         const sender = message.sender || {};
+        const isAI = sender.isAI === true || message.isAI === true;
         const isSystem = sender.avatar === 'system';
+        // AI 消息与系统消息一样不跳个人主页（AI 不是注册用户）
+        const noProfile = isSystem || isAI;
         const senderId = sender.id || sender.username || '';
 
+        const avatarAttrs = isSystem
+            ? 'data-avatar="system"'
+            : (isAI ? 'title="罗小黑"' : `data-author-id="${senderId}" title="查看个人主页" style="cursor:pointer"`);
+
+        // AI 消息加 .ai-message 类，并插入 AI 徽标（区别于普通用户，便于溯源与样式）
+        if (isAI) messageElement.classList.add('ai-message');
+        const aiBadgeHtml = isAI ? '<span class="ai-badge" title="AI 助手 · 罗小黑">AI</span>' : '';
+
         messageElement.innerHTML = `
-            <img src="${UserManager.getAvatarUrl(sender.avatar)}" alt="${sender.nickname || ''}" class="message-avatar" ${isSystem ? 'data-avatar="system"' : `data-author-id="${senderId}" title="查看个人主页" style="cursor:pointer"`}>
+            <span class="message-avatar-wrap">
+                <img src="${UserManager.getAvatarUrl(sender.avatar)}" alt="${sender.nickname || ''}" class="message-avatar" ${avatarAttrs}>
+                ${sender.verified ? `<span class="message-avatar-verified ${sender.verifyType === 'official' ? 'is-official' : ''}" title="${sender.verifyLabel || (sender.verifyType === 'official' ? '官方认证' : 'B站UP认证')}"><i class="fas fa-check"></i></span>` : ''}
+            </span>
             <div class="message-content">
                 <div class="message-header">
-                    <span class="message-sender" ${isSystem ? '' : `data-author-id="${senderId}" style="cursor:pointer" title="查看个人主页"`}>${sender.nickname || ''}</span>${sender.title ? Utils.renderTitleBadge(sender.title) : ''}
+                    <span class="message-sender" ${noProfile ? '' : `data-author-id="${senderId}" style="cursor:pointer" title="查看个人主页"`}>${sender.nickname || ''}</span>${aiBadgeHtml}${isAI ? '' : Utils.renderUserBadges(sender)}
                     <span class="message-time">${Utils.formatTime(message.timestamp)}</span>
                 </div>
                 ${quoteHtml}
                 ${messageContent}
+                ${biliCardHtml}
+                ${(message.type === 'text' && message.edited) ? '<span class="message-edited">已编辑</span>' : ''}
             </div>
         `;
 
+        if (biliCardHtml) this.hydrateBiliCards(messageElement);
+
+        // 多选模式下新渲染的消息保持勾选态
+        if (this.multiSelect && message.id) {
+            messageElement.classList.toggle('is-multi-selected', this.multiSelect.selected.has(String(message.id)));
+        }
+
+        // 消息里的帖子链接 / TZ 号 → 小卡片
+        ChatPostCards.enhance(messageElement);
+
+        // 消息里登记过的 QQ 群号 / 群链接 → QQ 群名片
+        if (window.ChatGroupCards) ChatGroupCards.decorate(messageElement);
+
+        // 消息里的普通网址 → 链接小卡片（logo / 网站名 / 说明）
+        if (window.ChatLinkCards) ChatLinkCards.decorate(messageElement);
+
         // 点击消息头像/昵称跳转到作者个人主页
-        if (!isSystem && senderId) {
+        if (!noProfile && senderId) {
             const avatarEl = messageElement.querySelector('.message-avatar[data-author-id]');
             const senderEl = messageElement.querySelector('.message-sender[data-author-id]');
             const jump = () => {
@@ -705,6 +1630,17 @@ const ChatManager = {
 
         messagesContainer.appendChild(messageElement);
 
+        // 引用溯源：点击 AI/普通消息的引用条，跳回被引用的原消息（高亮 + 滚动）
+        const quoteEl = messageElement.querySelector('.message-quote[data-reply-clickable="true"]');
+        if (quoteEl) {
+            quoteEl.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                const replyId = quoteEl.getAttribute('data-reply-to');
+                if (!replyId) return;
+                this.scrollToMessageById(replyId);
+            });
+        }
+
         // 消息 DOM 与消息数组（1000 条）同步裁剪，避免常驻房间时 DOM 无限增长
         while (messagesContainer.children.length > 1000) {
             const oldest = messagesContainer.firstElementChild;
@@ -714,7 +1650,7 @@ const ChatManager = {
         if (animate) {
             messageElement.style.animation = 'none';
             setTimeout(() => {
-                messageElement.style.animation = 'messageSlideIn 0.3s ease-out';
+                messageElement.style.animation = 'messageSlideIn 0.26s cubic-bezier(0.34, 1.32, 0.64, 1)';
             }, 10);
         }
     },
@@ -728,6 +1664,21 @@ const ChatManager = {
         if (messagesContainer) {
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
         }
+    },
+
+    // 按消息 ID 滚动定位并高亮（引用溯源 / 跳回原消息）
+    scrollToMessageById(messageId) {
+        if (!messageId) return;
+        const messagesContainer = document.getElementById('messages');
+        if (!messagesContainer) return;
+        const target = messagesContainer.querySelector(`[data-message-id="${CSS.escape(messageId)}"]`);
+        if (!target) {
+            console.warn('[Chat] 未找到被引用的消息:', messageId);
+            return;
+        }
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('message-highlight');
+        setTimeout(() => target.classList.remove('message-highlight'), 2000);
     },
 
     clearInput() {
@@ -844,6 +1795,11 @@ const ChatManager = {
         if (roomNameElement) {
             const room = this.rooms.get(this.currentRoom);
             roomNameElement.textContent = room ? room.name : '默认房间';
+        }
+        // 聊天面板标题旁的房间号（论坛式标题副行）
+        const roomIdElement = document.getElementById('currentRoomId');
+        if (roomIdElement) {
+            roomIdElement.textContent = '#' + (this.currentRoom || 'general');
         }
     },
 
@@ -966,36 +1922,85 @@ const ChatManager = {
     
     recallMessage(messageId) {
         const message = this.getMessageById(messageId);
-        if (message) {
-            
-            const now = Date.now();
-            const messageAge = now - message.timestamp;
-            const recallTimeLimit = 2 * 60 * 1000; // 2分钟
-            
-            if (messageAge <= recallTimeLimit) {
-                
-                const roomMessages = this.messages.get(message.room);
-                if (roomMessages) {
-                    const index = roomMessages.findIndex(msg => msg.id === messageId);
-                    if (index > -1) {
-                        roomMessages.splice(index, 1);
-                        this.messages.set(message.room, roomMessages);
-                        Storage.saveMessages(message.room, roomMessages);
-                    }
-                }
-                
-                this.handleSystemMessage({
-                    room: message.room,
-                    content: `${message.sender.nickname} 撤回了一条消息`,
-                    timestamp: now
-                });
-                
-                if (message.room === this.currentRoom) {
-                    this.renderCurrentRoomMessages();
-                }
-            } else {
-                UIManager.showError('消息已超过撤回时间限制（2分钟）');
+        if (!message) return;
+
+        // 管理员撤回他人消息前先确认，避免误触
+        const currentUser = UserManager.getCurrentUser() || {};
+        const isOwn = !!(message.sender && message.sender.id === currentUser.id);
+        if (!isOwn && (currentUser.isAdmin || currentUser.isSuperAdmin)) {
+            const nickname = (message.sender && message.sender.nickname) || '该用户';
+            if (!window.confirm(`确定撤回 ${nickname} 的这条消息吗？撤回后所有人在刷新后也无法再看到。`)) return;
+        }
+
+        // 交给服务端校验并落库，成功后广播给房间内所有人（含自己），
+        // 这样刷新后不会重新出现；超过 2 分钟由服务端拒绝并提示。
+        if (WebSocketManager && typeof WebSocketManager.sendRecallMessage === 'function' &&
+            WebSocketManager.status === WebSocketManager.STATUS.OPEN) {
+            WebSocketManager.sendRecallMessage(message.room, messageId);
+            return;
+        }
+
+        // 断线兜底：仅本地移除（下次连上会被服务端历史覆盖）
+        const roomMessages = this.messages.get(message.room);
+        if (roomMessages) {
+            const index = roomMessages.findIndex(msg => msg.id === messageId);
+            if (index > -1) {
+                roomMessages.splice(index, 1);
+                this.messages.set(message.room, roomMessages);
+                Storage.saveMessages(message.room, roomMessages);
             }
+        }
+        this.handleSystemMessage({
+            room: message.room,
+            content: isOwn
+                ? `${message.sender.nickname} 撤回了一条消息`
+                : `${message.sender.nickname} 的消息被管理员撤回`,
+            timestamp: Date.now()
+        });
+        if (message.room === this.currentRoom) {
+            this.renderCurrentRoomMessages();
+        }
+    },
+
+    // 服务端广播的撤回/删除：同步内存、本地缓存与界面
+    handleMessageDeleted(data) {
+        if (!data || !data.messageId) return;
+        const roomId = data.roomId || data.room || this.currentRoom;
+
+        // 正在编辑的消息被撤回/删除：直接退出编辑态
+        if (this.editingMessage && this.editingMessage.id === data.messageId) {
+            this.cancelEditMessage();
+        }
+
+        const roomMessages = this.messages.get(roomId);
+        let nickname = data.nickname;
+        if (roomMessages) {
+            const index = roomMessages.findIndex(msg => msg.id === data.messageId);
+            if (index > -1) {
+                if (!nickname) nickname = roomMessages[index]?.sender?.nickname;
+                roomMessages.splice(index, 1);
+                this.messages.set(roomId, roomMessages);
+                Storage.saveMessages(roomId, roomMessages);
+            }
+        }
+
+        if (roomId !== this.currentRoom) return;
+
+        const el = document.querySelector(`.message[data-message-id="${data.messageId}"]`);
+        if (el) {
+            el.remove();
+        } else {
+            this.renderCurrentRoomMessages();
+        }
+
+        if (data.by === 'recall') {
+            this.handleSystemMessage({
+                room: roomId,
+                content: data.byAdmin
+                    ? `${nickname || '有人'} 的消息被管理员撤回`
+                    : `${nickname || '有人'} 撤回了一条消息`,
+                timestamp: Date.now()
+            });
         }
     },
     
@@ -1328,9 +2333,24 @@ const ChatManager = {
         }
     },
     
+    // 管理员清空全部聊天历史
+    handleHistoryCleared(data) {
+        const rooms = new Set(this.messages ? Array.from(this.messages.keys()) : []);
+        if (this.currentRoom) rooms.add(this.currentRoom);
+        rooms.forEach(room => this.clearMessages(room));
+
+        if (this.privateMessages) this.privateMessages.clear();
+        const privBox = document.getElementById('privateChatMessages');
+        if (privBox) privBox.innerHTML = '';
+
+        if (window.UIManager && typeof UIManager.showToast === 'function') {
+            UIManager.showToast('管理员已清空全部聊天室历史', 'info');
+        }
+        console.log('[聊天] 管理员已清空全部聊天历史', data);
+    },
+
     handleHistoryMessages(data) {
         if (!data || !data.roomId || !Array.isArray(data.messages)) return;
-        
         const room = data.roomId;
         const currentUserId = UserManager.getCurrentUser()?.id;
         
@@ -1346,7 +2366,9 @@ const ChatManager = {
                 replyTo: msg.replyTo || null,
                 sender: msg.sender,
                 timestamp: msg.timestamp || Date.now(),
-                isOwn: String(msg.sender?.id) === String(currentUserId)
+                isOwn: String(msg.sender?.id) === String(currentUserId),
+                edited: !!msg.edited,
+                editedAt: msg.editedAt || null
             }));
         
         if (serverMessages.length === 0) return;
@@ -1359,8 +2381,20 @@ const ChatManager = {
             `${String(m.sender?.id || '')}|${m.content}|${Math.floor((m.timestamp || 0) / 5000)}`
         ));
         let addedCount = 0;
+        let updatedCount = 0;
         
         serverMessages.forEach(sm => {
+            // 同 id 已存在：以服务端为准同步编辑后的内容与「已编辑」标记
+            const existed = roomMessages.find(m => m.id === sm.id);
+            if (existed) {
+                if (typeof sm.content === 'string' && (existed.content !== sm.content || !!existed.edited !== !!sm.edited)) {
+                    existed.content = sm.content;
+                    existed.edited = !!sm.edited;
+                    existed.editedAt = sm.editedAt || null;
+                    updatedCount++;
+                }
+                return;
+            }
             const smKey = `${String(sm.sender?.id || '')}|${sm.content}|${Math.floor((sm.timestamp || 0) / 5000)}`;
             if (!existingIds.has(sm.id) && !existingKeys.has(smKey)) {
                 roomMessages.push(sm);
@@ -1370,7 +2404,7 @@ const ChatManager = {
             }
         });
         
-        if (addedCount === 0) return;
+        if (addedCount === 0 && updatedCount === 0) return;
         
         roomMessages.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
         

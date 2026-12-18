@@ -1,22 +1,11 @@
-/* image-grid.js - 论坛图片九宫格组件（移动端朋友圈样式）
- * 1 张：大图模式（≤280px，高度随比例）；2-4 张：2 列正方形；5-9 张：3 列正方形
- * 自带全屏预览：左右滑动 / 方向键切换、Esc 或点遮罩关闭，无第三方依赖
- *
- * 用法：
- *   const html = ImageGrid.render(urls);   // urls: string[] 或 {url}[]，返回 HTML 字符串
- *   box.innerHTML = html;
- *   ImageGrid.bind(box);                   // 事件委托，后续动态插入的图片同样生效
- *   ImageGrid.open(urls, index);           // 直接打开预览（可选）
- */
+/* image-grid */
 
 (function (global) {
     'use strict';
 
     var NS = 'ig';
 
-    // 默认缩略图还原：把常见缩略图地址还原成原图，供大图模式与预览使用
-    // 支持形态：/img/a_140x140.jpg、/img/140x140_a.jpg、/img/a.jpg?thumb=140x140
-    // 后端规则不同时，通过 render/bind 的 opts.resolveFull 传入自定义函数覆盖
+    // 默认缩略图还原
     function defaultResolveFull(url) {
         if (!url) return url;
         return url
@@ -55,7 +44,6 @@
         return '<div class="' + NS + '-grid ' + sizeCls + '">' + items.join('') + '</div>';
     }
 
-    // ---------- 全屏预览 ----------
 
     var viewer = null;   // DOM 单例，懒创建
     var vList = [];      // 当前预览的原图地址列表

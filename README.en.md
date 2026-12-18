@@ -30,7 +30,6 @@ A Luo Xiaohei-themed community website, live at `https://xiaoheiwo.cn`.
 ```
 htdocs/
 ├── README.md / README.en.md    # This file (Chinese / English)
-├── LICENSE                     # Project license (GNU AGPLv3)
 ├── index.html                  # SSO login page
 ├── pages/                      # Secondary pages (admin, download)
 ├── server/                     # Node backend (SSO service, storage layer, migration script)
@@ -44,6 +43,6 @@ htdocs/
 - SSO: provided by `server/pass-server.js`
 - Data storage: requires MySQL / MariaDB. Data is stored in MySQL as the primary store with JSON files kept in sync (dual-write, auto-fallback to pure files when DB is unreachable). The storage layer is [server/db.js](server/db.js); connection settings can be overridden with a `server/db.config.json` or the env vars `DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME` (defaults: `127.0.0.1:3306`, database `xiaoheiwo`). On first run execute [server/schema.sql](server/schema.sql) to create the database and tables; existing JSON data can be imported with [server/migrate-to-mysql.js](server/migrate-to-mysql.js)
 
-## License
+## Copyright
 
-Xiaoheiwo Demon Spirit Community is one integrated open-source project. All code is licensed under the GNU Affero General Public License v3 (AGPLv3), see [LICENSE](LICENSE).
+All code and assets in this repository are copyright of the author. Copying, redistribution, modified publication, or commercial use is prohibited without written permission.

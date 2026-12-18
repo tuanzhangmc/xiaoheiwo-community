@@ -1,0 +1,7 @@
+# 专用嵌入入口：只允许本路径被第三方插件站点 iframe 嵌入
+# 其余页面继续由上级 .htaccess 的 X-Frame-Options SAMEORIGIN 保护
+<IfModule mod_headers.c>
+    Header unset X-Frame-Options
+    Header always unset X-Frame-Options
+    Header always set Content-Security-Policy "frame-ancestors *"
+</IfModule>

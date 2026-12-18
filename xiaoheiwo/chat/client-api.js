@@ -4,10 +4,11 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-// 通行证数据
-const PASS_DATA_DIR = path.resolve(__dirname, '../../yaoling-data');
+// 通行证数据（与 pass-server.js 的 SITE_ROOT/yaoling-data 保持指向同一位置：c:\Apache24\yaoling-data）
+const PASS_DATA_DIR = path.resolve(__dirname, '../../../yaoling-data');
 const PASS_TOKENS_FILE = path.join(PASS_DATA_DIR, 'yaoling-tokens.json');
-const PASS_USERS_FILE = path.join(PASS_DATA_DIR, 'yaoling-users.json');
+// 统一用户库：通行证与聊天室共用聊天室用户表
+const UNIFIED_USERS_FILE = path.join(__dirname, 'data', 'users.json');
 
 // 会话有效期 7 天
 const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
@@ -109,9 +110,10 @@ function verifyPassToken(passToken) {
             return null;
         }
 
-        if (!fs.existsSync(PASS_USERS_FILE)) return null;
-        const users = JSON.parse(fs.readFileSync(PASS_USERS_FILE, 'utf-8'));
-        const user = users[entry.username];
+        if (!fs.existsSync(UNIFIED_USERS_FILE)) return null;
+        const parsed = JSON.parse(fs.readFileSync(UNIFIED_USERS_FILE, 'utf-8'));
+        const list = Array.isArray(parsed) ? parsed : Object.values(parsed || {});
+        const user = list.find(u => u && u.username === entry.username);
         if (!user) return null;
 
         const result = {
@@ -136,17 +138,24 @@ function authenticate(req) {
     const sessionToken = getTokenFromHeader(req);
     if (!sessionToken) return null;
 
-    const session = clientSessions.get(sessionToken);
-    if (!session || session.expiresAt < Date.now()) {
-        if (session) clientSessions.delete(sessionToken);
-        return null;
+    let userInfo = null;
+    if (sessionToken.indexOf('.') > 0 && typeof ctx.verifyAccessToken === 'function') {
+        // 双 Token 模式：Bearer Access Token（2 小时）
+        const claims = ctx.verifyAccessToken(sessionToken);
+        if (!claims) return null;
+        userInfo = typeof ctx.findUserById === 'function' ? ctx.findUserById(claims.userId) : null;
+    } else {
+        // 兼容旧版 X-Session-Token（7 天）
+        const session = clientSessions.get(sessionToken);
+        if (!session || session.expiresAt < Date.now()) {
+            if (session) clientSessions.delete(sessionToken);
+            return null;
+        }
+        userInfo = ctx.users.get(session.username);
     }
-
-    // 用 usersMap 里的最新用户信息覆盖会话快照
-    const userInfo = ctx.users.get(session.username);
     if (!userInfo) return null;
 
-    if (ctx.bannedUsers.has(userInfo.id)) {
+    if (ctx.bannedUsers.has(userInfo.id) || userInfo.banned === true) {
         return { banned: true, banInfo: ctx.bannedUsers.get(userInfo.id) };
     }
 
@@ -272,6 +281,11 @@ async function handleRequest(req, res, url, pathname, parts) {
             return handleDocs(req, res);
         }
 
+        // 嵌入配置（公开只读）：供插件站点查询可嵌入入口
+        if (pathname === '/api/client/embed/config' && req.method === 'GET') {
+            return handleEmbedConfig(req, res);
+        }
+
         // 用户
         if (pathname === '/api/client/user/me' && req.method === 'GET') {
             return handleGetMe(req, res);
@@ -354,7 +368,7 @@ async function handleRequest(req, res, url, pathname, parts) {
 
         // 论坛
         if (pathname === '/api/client/forum' && req.method === 'GET') {
-            return handleGetForumData(req, res);
+            return handleGetForumData(req, res, url);
         }
         if (pathname === '/api/client/forum/search' && req.method === 'GET') {
             return handleSearchForum(req, res, url);
@@ -481,9 +495,7 @@ async function handleRequest(req, res, url, pathname, parts) {
 
 //  认证 API
 
-// POST /api/client/auth/sso-login
-// 请求：{ passToken } 或 Header: Authorization: Bearer <passToken>
-// 响应：{ success, sessionToken, user }
+// POST /api/client
 async function handleSsoLogin(req, res) {
     let passToken;
     try {
@@ -1073,7 +1085,7 @@ function handleGetRoomMessages(req, res, roomId, url) {
     if (!ctx.rooms.has(roomId)) {
         return sendJSON(res, 404, { success: false, error: '房间不存在' });
     }
-    const limit = Math.min(100, Math.max(1, parseIntParam(url, 'limit', 50)));
+    const limit = Math.min(ctx.MAX_HISTORY_MESSAGES || 500, Math.max(1, parseIntParam(url, 'limit', 50)));
     const history = ctx.getRoomHistory(roomId);
     const messages = history.slice(-limit).map(serializeMessage);
     sendJSON(res, 200, {
@@ -1232,7 +1244,7 @@ function handleGetPrivateHistory(req, res, friendId, url) {
     const auth = requireAuth(req, res);
     if (!auth) return;
 
-    const limit = Math.min(100, Math.max(1, parseIntParam(url, 'limit', 50)));
+    const limit = Math.min(ctx.MAX_HISTORY_MESSAGES || 500, Math.max(1, parseIntParam(url, 'limit', 50)));
     const sessionId = ctx.getPrivateSessionId(auth.clientData.id, friendId);
     const history = ctx.privateMessageHistory.get(sessionId) || [];
     const messages = history.slice(-limit);
@@ -1297,8 +1309,11 @@ async function handleSendPrivateMessage(req, res, toUserId) {
 
 //  论坛 API
 
-// GET /api/client/forum
-function handleGetForumData(req, res) {
+// GET /api/client/forum?page=1&pageSize=20
+function handleGetForumData(req, res, url) {
+    const page = Math.max(1, parseInt(url.searchParams.get('page'), 10) || 1);
+    const pageSize = Math.min(50, Math.max(1, parseInt(url.searchParams.get('pageSize'), 10) || 20));
+
     const boardStats = ctx.forumBoards.map(board => {
         const boardThreads = ctx.forumThreads.filter(t => t.boardId === board.id);
         const totalPosts = boardThreads.reduce((sum, t) => sum + (t.posts ? t.posts.length : 0), 0);
@@ -1324,13 +1339,15 @@ function handleGetForumData(req, res) {
         .slice(0, 10)
         .map(item => item.thread);
 
-    const recent = ctx.forumThreads.slice()
+    const sortedRecent = ctx.forumThreads.slice()
         .sort((a, b) => {
             const aTime = (a.posts && a.posts.length > 0) ? a.posts[a.posts.length - 1].createdAt : a.createdAt;
             const bTime = (b.posts && b.posts.length > 0) ? b.posts[b.posts.length - 1].createdAt : b.createdAt;
             return bTime - aTime;
-        })
-        .slice(0, 20)
+        });
+    const recentTotal = sortedRecent.length;
+    const recent = sortedRecent
+        .slice((page - 1) * pageSize, page * pageSize)
         .map(t => ctx.summarizeThread(t));
 
     const pinned = ctx.forumThreads.filter(t => t.pinned).map(t => ctx.summarizeThread(t));
@@ -1340,6 +1357,9 @@ function handleGetForumData(req, res) {
         boards: boardStats,
         hotThreads: hot,
         recentThreads: recent,
+        page: page,
+        pageSize: pageSize,
+        recentTotal: recentTotal,
         pinnedThreads: pinned,
         totalThreads: ctx.forumThreads.length
     });
@@ -1354,19 +1374,17 @@ function handleGetBoardThreads(req, res, boardId, url) {
     const page = Math.max(1, parseIntParam(url, 'page', 1));
     const pageSize = Math.min(50, Math.max(1, parseIntParam(url, 'pageSize', 20)));
 
-    const all = ctx.forumThreads
-        .filter(t => t.boardId === boardId)
-        .sort((a, b) => {
-            if (a.pinned && !b.pinned) return -1;
-            if (!a.pinned && b.pinned) return 1;
-            const aTime = (a.posts && a.posts.length > 0) ? a.posts[a.posts.length - 1].createdAt : a.createdAt;
-            const bTime = (b.posts && b.posts.length > 0) ? b.posts[b.posts.length - 1].createdAt : b.createdAt;
-            return bTime - aTime;
-        });
+    const lastActive = (t) => (t.posts && t.posts.length > 0) ? t.posts[t.posts.length - 1].createdAt : t.createdAt;
+    const pinned = ctx.forumThreads.filter(t => t.boardId === boardId && t.pinned).sort((a, b) => lastActive(b) - lastActive(a));
+    const rest = ctx.forumThreads.filter(t => t.boardId === boardId && !t.pinned).sort((a, b) => lastActive(b) - lastActive(a));
 
-    const total = all.length;
-    const start = (page - 1) * pageSize;
-    const list = all.slice(start, start + pageSize).map(t => ctx.summarizeThread(t));
+    const total = pinned.length + rest.length;
+    const firstPageRestCount = Math.max(0, pageSize - pinned.length);
+    const start = page === 1 ? 0 : firstPageRestCount + (page - 2) * pageSize;
+    const ordered = page === 1
+        ? pinned.concat(rest.slice(0, firstPageRestCount))
+        : rest.slice(start, start + pageSize);
+    const list = ordered.map(t => ctx.summarizeThread(t));
 
     sendJSON(res, 200, {
         success: true,
@@ -1393,10 +1411,7 @@ function handleGetThread(req, res, threadId, url) {
     const currentUserId = auth ? auth.clientData.id : null;
     const likedByMe = currentUserId && thread.likedBy ? thread.likedBy.has(currentUserId) : false;
 
-    const allPosts = thread.posts || [];
-    const totalPosts = allPosts.length;
-    const start = (page - 1) * pageSize;
-    const pagePosts = allPosts.slice(start, start + pageSize).map(p => ({
+    const mapPost = (p) => ({
         id: p.id,
         content: p.content,
         contentType: p.contentType || 'text',
@@ -1404,8 +1419,23 @@ function handleGetThread(req, res, threadId, url) {
         createdAt: p.createdAt,
         updatedAt: p.updatedAt || null,
         floor: p.floor || 1,
+        parentId: p.parentId || 0,
         likeCount: (p.likedBy ? p.likedBy.size : 0),
         likedByMe: currentUserId && p.likedBy ? p.likedBy.has(currentUserId) : false
+    });
+    const allPosts = (thread.posts || []).filter(p => !p.parentId);
+    const totalPosts = allPosts.length;
+    const childMap = new Map();
+    (thread.posts || []).forEach(p => {
+        if (!p.parentId) return;
+        const key = String(p.parentId);
+        if (!childMap.has(key)) childMap.set(key, []);
+        childMap.get(key).push(mapPost(p));
+    });
+    const start = (page - 1) * pageSize;
+    const pagePosts = allPosts.slice(start, start + pageSize).map(p => ({
+        ...mapPost(p),
+        children: childMap.get(String(p.id)) || []
     }));
 
     const threadSummary = ctx.serializeThread(thread, false);
@@ -1436,8 +1466,8 @@ async function handleCreateThread(req, res) {
     if (boardId === 'announce' && !auth.clientData.isAdmin) {
         return sendJSON(res, 403, { success: false, error: '无权限：仅管理员可在公告板块发帖' });
     }
-    if (!title || typeof title !== 'string' || title.trim().length === 0 || title.length > 100) {
-        return sendJSON(res, 400, { success: false, error: '标题长度需在 1-100 字符之间' });
+    if (!title || typeof title !== 'string' || title.trim().length === 0 || title.length > 256) {
+        return sendJSON(res, 400, { success: false, error: '标题长度需在 1-256 字符之间' });
     }
     if (!content || typeof content !== 'string' || content.trim().length === 0 || content.length > 100000) {
         return sendJSON(res, 400, { success: false, error: '内容长度需在 1-100000 字符之间' });
@@ -1495,7 +1525,8 @@ async function handleCreatePost(req, res, threadId) {
     if (!auth) return;
 
     const body = await readBody(req);
-    const { content, contentType = 'text' } = body;
+    const { content, contentType = 'text', parentId = 0 } = body;
+    const replyToId = Number(parentId) || 0;
 
     const thread = ctx.forumThreads.find(t => String(t.id) === String(threadId));
     if (!thread) {
@@ -1503,6 +1534,12 @@ async function handleCreatePost(req, res, threadId) {
     }
     if (thread.locked) {
         return sendJSON(res, 400, { success: false, error: '该帖子已被锁定，无法回复' });
+    }
+    if (replyToId) {
+        const parentPost = (thread.posts || []).find(p => String(p.id) === String(replyToId));
+        if (!parentPost || parentPost.parentId) {
+            return sendJSON(res, 400, { success: false, error: '要回复的评论不存在或不支持多级回复' });
+        }
     }
     if (!content || typeof content !== 'string' || content.trim().length === 0 || content.length > 100000) {
         return sendJSON(res, 400, { success: false, error: '回复内容长度需在 1-100000 字符之间' });
@@ -1527,7 +1564,8 @@ async function handleCreatePost(req, res, threadId) {
         createdAt: now,
         updatedAt: null,
         likedBy: new Set(),
-        floor: thread.posts.length + 1
+        floor: thread.posts.length + 1,
+        parentId: replyToId
     };
 
     thread.posts.push(post);
@@ -1543,7 +1581,7 @@ async function handleCreatePost(req, res, threadId) {
             post: {
                 id: post.id, content: post.content, contentType: post.contentType,
                 author: post.author, createdAt: post.createdAt, updatedAt: null,
-                floor: post.floor, likeCount: 0
+                floor: post.floor, parentId: post.parentId, likeCount: 0
             },
             timestamp: now
         }
@@ -1555,7 +1593,7 @@ async function handleCreatePost(req, res, threadId) {
         post: {
             id: post.id, content: post.content, contentType: post.contentType,
             author: post.author, createdAt: post.createdAt, updatedAt: null,
-            floor: post.floor, likeCount: 0, likedByMe: false
+            floor: post.floor, parentId: post.parentId, likeCount: 0, likedByMe: false
         }
     });
 }
@@ -1757,6 +1795,7 @@ function handleDeleteThread(req, res, threadId) {
     if (!isOwner && !auth.clientData.isAdmin) {
         return sendJSON(res, 403, { success: false, error: '无权限删除该帖子' });
     }
+    if (ctx.deleteLinkedFanWork) ctx.deleteLinkedFanWork(thread);
     ctx.forumThreads.splice(idx, 1);
     ctx.saveForumData();
 
@@ -1782,11 +1821,18 @@ function handleDeletePost(req, res, threadId, postId) {
         return sendJSON(res, 404, { success: false, error: '回复不存在' });
     }
     const post = thread.posts[idx];
-    const isOwner = post.author && post.author.id === auth.clientData.id;
-    if (!isOwner && !auth.clientData.isAdmin) {
+    const isOwner = post.author && String(post.author.id) === String(auth.clientData.id);
+    const isThreadOwner = thread.author && String(thread.author.id) === String(auth.clientData.id);
+    if (!isOwner && !isThreadOwner && !auth.clientData.isAdmin) {
         return sendJSON(res, 403, { success: false, error: '无权限删除该回复' });
     }
-    thread.posts.splice(idx, 1);
+    const removedIds = new Set([post.id]);
+    if (!post.parentId) {
+        (thread.posts || []).forEach(p => {
+            if (p && p.parentId && String(p.parentId) === String(post.id)) removedIds.add(p.id);
+        });
+    }
+    thread.posts = thread.posts.filter(p => !removedIds.has(p.id));
     thread.posts.forEach((p, i) => { p.floor = i + 1; });
     ctx.saveForumData();
 
@@ -2325,6 +2371,24 @@ function handleAdminDeleteMessage(req, res, messageId, url) {
     sendJSON(res, 200, { success: true, message: '消息已删除', messageId: messageId });
 }
 
+//  嵌入配置（公开只读，无敏感信息）
+//  插件站点内嵌聊天室时使用专用入口 /xiaoheiwo/chat/embed/，
+//  仅该路径解除 X-Frame-Options 并声明 frame-ancestors *。
+
+function handleEmbedConfig(req, res) {
+    sendJSON(res, 200, {
+        success: true,
+        embedUrl: '/xiaoheiwo/chat/embed/',
+        frameAncestors: '*',
+        usage: '在插件页面用 <iframe src="https://<host>/xiaoheiwo/chat/embed/" allow="clipboard-write"> 内嵌；仅 /embed/ 路径允许被嵌入。',
+        notes: [
+            '主站其他路径仍受 X-Frame-Options SAMEORIGIN 保护，请勿直接内嵌。',
+            '登录态依赖浏览器 Cookie；第三方 Cookie 被禁用时用户需在内嵌页内重新登录。',
+            '该接口为公开只读配置，不返回任何用户数据或令牌。'
+        ]
+    });
+}
+
 //  API 文档
 
 function handleDocs(req, res) {
@@ -2345,6 +2409,9 @@ function handleDocs(req, res) {
                     'POST /auth/sso-login': '通行证Token换sessionToken',
                     'POST /auth/logout': '退出登录',
                     'GET  /auth/me': '获取当前会话用户'
+                },
+                '嵌入': {
+                    'GET  /embed/config': '查询专用嵌入入口配置（公开只读）'
                 },
                 '用户': {
                     'GET  /user/me': '获取我的详细信息',

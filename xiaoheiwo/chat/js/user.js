@@ -44,7 +44,30 @@ const UserManager = {
         // 全局登录结果：以服务器返回的最新用户信息为准
         WebSocketManager.on('loginResult', (data) => {
             if (data.success && data.user) {
-                this.updateCurrentUser(data.user);
+                if (this.currentUser) {
+                    this.updateCurrentUser(data.user);
+                } else {
+                    // Toy 一键登录 / 会话令牌恢
+                    this.currentUser = {
+                        id: data.user.id,
+                        username: data.user.username,
+                        password: '',
+                        nickname: data.user.nickname,
+                        avatar: data.user.avatar,
+                        signature: data.user.signature || '',
+                        title: data.user.title || '',
+                        titleColor: data.user.titleColor || '',
+                        email: data.user.email || '',
+                        status: this.STATUS.ONLINE,
+                        joinedAt: data.user.joinedAt,
+                        lastActive: Date.now(),
+                        isAdmin: data.user.isAdmin || false,
+                        isSuperAdmin: data.user.isSuperAdmin || false,
+                        isToy: !!data.user.isToy,
+                        toyBound: !!data.user.toyBound
+                    };
+                    Storage.saveUserInfo(this.currentUser);
+                }
                 this.emit('userLoggedIn', data.user);
                 if (window.UIManager && typeof UIManager.updateUserInfo === 'function') {
                     UIManager.updateUserInfo();
@@ -132,9 +155,9 @@ const UserManager = {
         return Storage.getAllUsers() || {};
     },
     
-    register(username, password, avatar, callback) {
+    register(username, password, avatar, callback, captchaId, captchaAnswer) {
         
-        WebSocketManager.sendRegister(username, password, avatar);
+        WebSocketManager.sendRegister(username, password, avatar, captchaId, captchaAnswer);
 
         WebSocketManager.once('registerResult', (data) => {
             if (data.success) {
@@ -147,6 +170,7 @@ const UserManager = {
                     avatar: data.user.avatar,
                     signature: data.user.signature || '',
                     title: data.user.title || '',
+                    titleColor: data.user.titleColor || '',
                     email: data.user.email || '',
                     status: this.STATUS.ONLINE,
                     joinedAt: data.user.joinedAt,
@@ -163,9 +187,9 @@ const UserManager = {
         });
     },
     
-    login(username, password, callback) {
+    login(username, password, callback, force, captchaId, captchaAnswer) {
         const doLogin = () => {
-            WebSocketManager.sendLogin(username, password);
+            WebSocketManager.sendLogin(username, password, force === true, captchaId, captchaAnswer);
 
             WebSocketManager.once('loginResult', (data) => {
                 if (data.success) {
@@ -177,6 +201,7 @@ const UserManager = {
                         avatar: data.user.avatar,
                         signature: data.user.signature || '',
                         title: data.user.title || '',
+                    titleColor: data.user.titleColor || '',
                         email: data.user.email || '',
                         status: this.STATUS.ONLINE,
                         joinedAt: data.user.joinedAt,
@@ -189,6 +214,14 @@ const UserManager = {
                     Storage.saveUserInfo(currentUser);
                     WebSocketManager.sendGetFriends();
                     callback(true, data.message);
+                } else if (data.needConfirm) {
+                    // 同账号已在别处登录：提示用户，确认后强制下线旧登录
+                    const ok = window.confirm(data.message || '该账号已在另一处登录，是否强制退出之前的登录？');
+                    if (ok) {
+                        this.login(username, password, callback, true, captchaId, captchaAnswer);
+                    } else {
+                        callback(false, '已取消登录：该账号正在另一处使用中');
+                    }
                 } else {
                     callback(false, data.message);
                 }
@@ -209,9 +242,9 @@ const UserManager = {
         }
     },
 
-    loginWithEmail(email, code, callback) {
+    loginWithEmail(email, code, callback, captchaId, captchaAnswer) {
         const doLogin = () => {
-            WebSocketManager.sendLoginWithEmail(email, code);
+            WebSocketManager.sendLoginWithEmail(email, code, captchaId, captchaAnswer);
 
             WebSocketManager.once('loginResult', (data) => {
                 if (data.success) {
@@ -223,6 +256,7 @@ const UserManager = {
                         avatar: data.user.avatar,
                         signature: data.user.signature || '',
                         title: data.user.title || '',
+                    titleColor: data.user.titleColor || '',
                         email: data.user.email || '',
                         status: this.STATUS.ONLINE,
                         joinedAt: data.user.joinedAt,
@@ -274,9 +308,9 @@ const UserManager = {
         }
     },
 
-    registerWithEmail(username, password, email, code, avatar, callback) {
+    registerWithEmail(username, password, email, code, avatar, callback, captchaId, captchaAnswer) {
         const doRegister = () => {
-            WebSocketManager.sendRegisterWithEmail(username, password, email, code, avatar);
+            WebSocketManager.sendRegisterWithEmail(username, password, email, code, avatar, captchaId, captchaAnswer);
 
             WebSocketManager.once('registerResult', (data) => {
                 if (data.success) {
@@ -313,9 +347,9 @@ const UserManager = {
         }
     },
 
-    resetPassword(email, code, newPassword, callback) {
+    resetPassword(email, code, newPassword, callback, captchaId, captchaAnswer) {
         const doReset = () => {
-            WebSocketManager.sendResetPassword(email, code, newPassword);
+            WebSocketManager.sendResetPassword(email, code, newPassword, captchaId, captchaAnswer);
 
             WebSocketManager.once('resetPasswordResult', (data) => {
                 callback(data.success, data.message);
@@ -381,15 +415,30 @@ const UserManager = {
 
     getAvatarUrl(avatarId) {
         if (!avatarId) {
-            return 'assets/images/lxh.png';
+            return 'assets/images/avatar1.jpg';
         }
+        // Toy 托管在 bilibili 域下：上传的头像要指回聊天室服务器
+        const assetBase = window.__CHAT_API_BASE || '';
         if (avatarId.startsWith('/uploads/')) {
-            return '/xiaoheiwo/chat' + avatarId;
+            return assetBase + '/xiaoheiwo/chat' + avatarId;
+        }
+        if (avatarId.startsWith('/chat/uploads/')) {
+            return assetBase + '/xiaoheiwo' + avatarId;
+        }
+        if (avatarId.startsWith('/api/')) {
+            return avatarId;
         }
         if (avatarId.startsWith('http://') || avatarId.startsWith('https://')) {
             return avatarId;
         }
         if (avatarId.startsWith('data:')) {
+            return avatarId;
+        }
+        // 兼容历史脏数据：avatar 存成了完整路径时直接归一化，避免二次拼接出 404
+        if (avatarId.startsWith('/assets/images/')) {
+            return 'assets/images/' + avatarId.slice('/assets/images/'.length);
+        }
+        if (avatarId.startsWith('assets/images/')) {
             return avatarId;
         }
         if (avatarId === 'system') {

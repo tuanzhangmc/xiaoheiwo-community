@@ -1,0 +1,3 @@
+# /xiaoheiwo/ 旧首页已并入站点根首页，目录访问直接跳到 /
+RedirectMatch 301 ^/xiaoheiwo/?$ /
+Options -Indexes

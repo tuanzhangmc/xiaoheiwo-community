@@ -1,0 +1,4004 @@
+[
+ {
+  "name": "满月",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c238-a.webp",
+  "images": [
+   "c238-1.webp",
+   "c238-2.webp"
+  ]
+ },
+ {
+  "name": "耶闻岚",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "陈思宇",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "天星阁阁主。于600年前成仙，以锁御系闻名，擅长研究灵力的运作，锁御成器。",
+  "note": "",
+  "credit": "",
+  "avatar": "c237-a.webp",
+  "images": [
+   "c237-1.webp",
+   "c237-2.webp"
+  ]
+ },
+ {
+  "name": "宿诃",
+  "alias": "",
+  "race": "妖精",
+  "age": "",
+  "height": "",
+  "cv": "韩家伦",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "会馆执行者",
+  "note": "",
+  "credit": "",
+  "avatar": "c236-a.webp",
+  "images": [
+   "c236-1.webp"
+  ]
+ },
+ {
+  "name": "白游",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "蔺婵婵",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [
+   "生灵系-烛微"
+  ],
+  "desc": "白游是鹿野的前辈，不擅体术，专注于感知，是分馆感知组组长。鹿野因为更为全面的能力坐镇总馆。她们各有所长，是经常合作的伙伴。",
+  "note": "",
+  "credit": "微博@电影罗小黑战记2",
+  "avatar": "c235-a.webp",
+  "images": [
+   "c235-1.webp",
+   "c235-2.webp",
+   "c235-3.webp",
+   "c235-4.webp"
+  ]
+ },
+ {
+  "name": "张舟",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "周健",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "龙岩的师父。名称疑似取自福建省漳州市。",
+  "note": "",
+  "credit": "",
+  "avatar": "c234-a.webp",
+  "images": [
+   "c234-1.webp",
+   "c234-2.webp",
+   "c234-3.webp"
+  ]
+ },
+ {
+  "name": "阿伯",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "「柱子，名字取自有妖气的编辑。」擅长花式种田的阿伯。会玩魔方。",
+  "note": "",
+  "credit": "",
+  "avatar": "c233-a.webp",
+  "images": [
+   "c233-1.webp"
+  ]
+ },
+ {
+  "name": "大志[会馆]",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "在会馆工作的人类。",
+  "note": "",
+  "credit": "",
+  "avatar": "c232-a.webp",
+  "images": [
+   "c232-1.webp"
+  ]
+ },
+ {
+  "name": "晴岚",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "会馆后勤人员，负责照顾没有归属的小妖精。与鹿野相识后一直有来往。",
+  "note": "",
+  "credit": "",
+  "avatar": "c231-a.webp",
+  "images": [
+   "c231-1.webp"
+  ]
+ },
+ {
+  "name": "火花",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "泽宇小队成员",
+  "note": "",
+  "credit": "",
+  "avatar": "c230-a.webp",
+  "images": [
+   "c230-1.webp"
+  ]
+ },
+ {
+  "name": "兴国皇帝",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "「张忠烨，名字取自同名staff。」兴国皇帝，无限好友。",
+  "note": "",
+  "credit": "",
+  "avatar": "c229-a.webp",
+  "images": [
+   "c229-1.webp",
+   "c229-2.webp",
+   "c229-3.webp"
+  ]
+ },
+ {
+  "name": "雪荆",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "泽宇小队成员",
+  "note": "",
+  "credit": "",
+  "avatar": "c224-a.webp",
+  "images": [
+   "c224-1.webp"
+  ]
+ },
+ {
+  "name": "紫罗兰",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [],
+  "desc": "无限捡回来的小花妖，在龙游经营一家花店",
+  "note": "",
+  "credit": "",
+  "avatar": "c223-a.webp",
+  "images": [
+   "c223-1.webp",
+   "c223-2.webp"
+  ]
+ },
+ {
+  "name": "鬼镰",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c222-a.webp",
+  "images": [
+   "c222-1.webp"
+  ]
+ },
+ {
+  "name": "鹤天",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "锁御系阵法大师，几人中最早跟随灵遥，是多年好友。从不倚老卖老，跟其他小年轻也平辈论交。",
+  "note": "",
+  "credit": "",
+  "avatar": "c221-a.webp",
+  "images": [
+   "c221-1.webp"
+  ]
+ },
+ {
+  "name": "鳄鱼",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c220-a.webp",
+  "images": [
+   "c220-1.webp"
+  ]
+ },
+ {
+  "name": "大须",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c219-a.webp",
+  "images": [
+   "c219-1.webp"
+  ]
+ },
+ {
+  "name": "皆逆荒",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c218-a.webp",
+  "images": [
+   "c218-1.webp"
+  ]
+ },
+ {
+  "name": "紫实",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [
+   "御灵系-土",
+   "生灵系-观灵"
+  ],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c216-a.webp",
+  "images": [
+   "c216-1.webp"
+  ]
+ },
+ {
+  "name": "丁",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "池年的徒弟",
+  "note": "",
+  "credit": "",
+  "avatar": "c215-a.webp",
+  "images": [
+   "c215-1.webp"
+  ]
+ },
+ {
+  "name": "芷清",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "赵双",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "池年的徒弟",
+  "note": "",
+  "credit": "",
+  "avatar": "c214-a.webp",
+  "images": [
+   "c214-1.webp"
+  ]
+ },
+ {
+  "name": "乙",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "158cm",
+  "cv": "陈啟刚",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [
+   "御灵系-土"
+  ],
+  "desc": "池年的徒弟",
+  "note": "",
+  "credit": "",
+  "avatar": "c213-a.webp",
+  "images": [
+   "c213-1.webp"
+  ]
+ },
+ {
+  "name": "甲",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "169cm",
+  "cv": "言灵",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [
+   "御灵系-土"
+  ],
+  "desc": "池年的徒弟",
+  "note": "",
+  "credit": "",
+  "avatar": "c212-a.webp",
+  "images": [
+   "c212-1.webp"
+  ]
+ },
+ {
+  "name": "空空",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "孙一鸣",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c211-a.webp",
+  "images": [
+   "c211-1.webp"
+  ]
+ },
+ {
+  "name": "余",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "武桢鑫",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c210-a.webp",
+  "images": [
+   "c210-1.webp"
+  ]
+ },
+ {
+  "name": "洛",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "胡霖",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c209-a.webp",
+  "images": [
+   "c209-1.webp"
+  ]
+ },
+ {
+  "name": "秋辞",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "路扬",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "镜云的徒弟",
+  "note": "",
+  "credit": "",
+  "avatar": "c208-a.webp",
+  "images": [
+   "c208-1.webp"
+  ]
+ },
+ {
+  "name": "夏雨",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "逝枫",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "镜云的徒弟",
+  "note": "",
+  "credit": "",
+  "avatar": "c207-a.webp",
+  "images": [
+   "c207-1.webp"
+  ]
+ },
+ {
+  "name": "郑信毅",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "任景行",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "洞桥会馆馆长。喜欢打麻将。名称取自staff郑心怡",
+  "note": "",
+  "credit": "",
+  "avatar": "c206-a.webp",
+  "images": [
+   "c206-1.webp",
+   "c206-2.webp"
+  ]
+ },
+ {
+  "name": "泽宇",
+  "alias": "",
+  "race": "妖精/隼",
+  "age": "",
+  "height": "180cm",
+  "cv": "任景行",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [
+   "御灵系-金",
+   "生灵系-追毫"
+  ],
+  "desc": "鹿野的徒弟",
+  "note": "",
+  "credit": "",
+  "avatar": "c205-a.webp",
+  "images": [
+   "c205-1.webp",
+   "c205-2.webp"
+  ]
+ },
+ {
+  "name": "西地",
+  "alias": "",
+  "race": "妖精",
+  "age": "",
+  "height": "167cm",
+  "cv": "李绍刚",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c204-a.webp",
+  "images": [
+   "c204-1.webp",
+   "c204-2.webp",
+   "c204-3.webp",
+   "c204-4.webp"
+  ]
+ },
+ {
+  "name": "玄止",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "与希声在会馆结识，成为好兄弟。两位都是顺风耳，可以在战火纷飞中听到敌方将领的言谈，是大战里不可或缺的辅助。",
+  "note": "",
+  "credit": "",
+  "avatar": "c203-a.webp",
+  "images": [
+   "c203-1.webp"
+  ]
+ },
+ {
+  "name": "希声",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "与玄止在会馆结识，成为好兄弟。两位都是顺风耳，可以在战火纷飞中听到敌方将领的言谈，是大战里不可或缺的辅助。",
+  "note": "",
+  "credit": "",
+  "avatar": "c202-a.webp",
+  "images": [
+   "c202-1.webp"
+  ]
+ },
+ {
+  "name": "明月",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "大松的徒弟",
+  "note": "",
+  "credit": "",
+  "avatar": "c201-a.webp",
+  "images": [
+   "c201-1.webp",
+   "c201-2.webp"
+  ]
+ },
+ {
+  "name": "清泉",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "大松的徒弟",
+  "note": "",
+  "credit": "",
+  "avatar": "c200-a.webp",
+  "images": [
+   "c200-1.webp",
+   "c200-2.webp"
+  ]
+ },
+ {
+  "name": "大松",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2",
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "流石会馆馆长，锁御系大师。流石甲是大松独创的法器，低阶版本他曾赠予多位小辈，比如芷清。",
+  "note": "",
+  "credit": "",
+  "avatar": "c199-a.webp",
+  "images": [
+   "c199-1.webp",
+   "c199-2.webp",
+   "c199-3.webp",
+   "c199-4.webp"
+  ]
+ },
+ {
+  "name": "乞峰",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影1",
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c198-a.webp",
+  "images": [
+   "c198-1.webp"
+  ]
+ },
+ {
+  "name": "江泠",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "陌上",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "执行者，昵称阿水",
+  "note": "",
+  "credit": "",
+  "avatar": "c197-a.webp",
+  "images": [
+   "c197-1.webp",
+   "c197-2.webp",
+   "c197-3.webp"
+  ]
+ },
+ {
+  "name": "鲁伊",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c196-a.webp",
+  "images": [
+   "c196-1.webp"
+  ]
+ },
+ {
+  "name": "黑阳",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c195-a.webp",
+  "images": [
+   "c195-1.webp"
+  ]
+ },
+ {
+  "name": "南歌",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c194-a.webp",
+  "images": [
+   "c194-1.webp"
+  ]
+ },
+ {
+  "name": "佳柒",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c193-a.webp",
+  "images": [
+   "c193-1.webp"
+  ]
+ },
+ {
+  "name": "青峰",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "治疗，虽然生灵系能力卓越，但武力也不容小觑。不喜争斗，常做壁上观。他喜欢人类世界，觉得生活丰富有趣，近些年因为一些巧合，常常哼些小情歌。",
+  "note": "",
+  "credit": "",
+  "avatar": "c192-a.webp",
+  "images": [
+   "c192-1.webp"
+  ]
+ },
+ {
+  "name": "木炎",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c191-a.webp",
+  "images": [
+   "c191-1.webp"
+  ]
+ },
+ {
+  "name": "晓月",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "生灵系，治疗。",
+  "note": "",
+  "credit": "",
+  "avatar": "c190-a.webp",
+  "images": [
+   "c190-1.webp"
+  ]
+ },
+ {
+  "name": "叁拾",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c189-a.webp",
+  "images": [
+   "c189-1.webp"
+  ]
+ },
+ {
+  "name": "辛绝",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c188-a.webp",
+  "images": [
+   "c188-1.webp"
+  ]
+ },
+ {
+  "name": "昊天",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2",
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c187-a.webp",
+  "images": [
+   "c187-1.webp"
+  ]
+ },
+ {
+  "name": "绝文",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c186-a.webp",
+  "images": [
+   "c186-1.webp"
+  ]
+ },
+ {
+  "name": "小绿",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c185-a.webp",
+  "images": [
+   "c185-1.webp"
+  ]
+ },
+ {
+  "name": "厌骨",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c184-a.webp",
+  "images": [
+   "c184-1.webp"
+  ]
+ },
+ {
+  "name": "暮影",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c183-a.webp",
+  "images": [
+   "c183-1.webp"
+  ]
+ },
+ {
+  "name": "归月",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c182-a.webp",
+  "images": [
+   "c182-1.webp"
+  ]
+ },
+ {
+  "name": "凌铜",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c181-a.webp",
+  "images": [
+   "c181-1.webp"
+  ]
+ },
+ {
+  "name": "鬼辰",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c180-a.webp",
+  "images": [
+   "c180-1.webp"
+  ]
+ },
+ {
+  "name": "蓝玉",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c179-a.webp",
+  "images": [
+   "c179-1.webp"
+  ]
+ },
+ {
+  "name": "沐夜",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c178-a.webp",
+  "images": [
+   "c178-1.webp"
+  ]
+ },
+ {
+  "name": "樊陪",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c177-a.webp",
+  "images": [
+   "c177-1.webp"
+  ]
+ },
+ {
+  "name": "咪咪",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c176-a.webp",
+  "images": [
+   "c176-1.webp"
+  ]
+ },
+ {
+  "name": "心缘",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c175-a.webp",
+  "images": [
+   "c175-1.webp"
+  ]
+ },
+ {
+  "name": "肖符",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c174-a.webp",
+  "images": [
+   "c174-1.webp"
+  ]
+ },
+ {
+  "name": "星月",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c173-a.webp",
+  "images": [
+   "c173-1.webp"
+  ]
+ },
+ {
+  "name": "莉澄",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c172-a.webp",
+  "images": [
+   "c172-1.webp"
+  ]
+ },
+ {
+  "name": "阿良",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c171-a.webp",
+  "images": [
+   "c171-1.webp"
+  ]
+ },
+ {
+  "name": "稀碎",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c170-a.webp",
+  "images": [
+   "c170-1.webp"
+  ]
+ },
+ {
+  "name": "斑臂",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c169-a.webp",
+  "images": [
+   "c169-1.webp"
+  ]
+ },
+ {
+  "name": "白鬃",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c168-a.webp",
+  "images": [
+   "c168-1.webp"
+  ]
+ },
+ {
+  "name": "镜云",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "一级执行者",
+  "note": "",
+  "credit": "",
+  "avatar": "c167-a.webp",
+  "images": [
+   "c167-1.webp"
+  ]
+ },
+ {
+  "name": "阿吉",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "涂小鸦",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "生灵系，不大喜欢说话，他负责的探查方向指向雇佣兵基地，池长老负责找领导，他负责找若木。",
+  "note": "",
+  "credit": "",
+  "avatar": "c166-a.webp",
+  "images": [
+   "c166-1.webp"
+  ]
+ },
+ {
+  "name": "白宜",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "一级执行者，剑术高手，可惜毫无出手的机会",
+  "note": "",
+  "credit": "",
+  "avatar": "c158-a.webp",
+  "images": [
+   "c158-1.webp"
+  ]
+ },
+ {
+  "name": "肄目",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2",
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "曾经的妖王，现任妖灵会馆执行者。眼睛，长在手心。名字取自staff 肄木",
+  "note": "",
+  "credit": "",
+  "avatar": "c156-a.webp",
+  "images": [
+   "c156-1.webp",
+   "c156-2.webp",
+   "c156-3.webp",
+   "c156-4.webp"
+  ]
+ },
+ {
+  "name": "莽眼",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "170",
+  "cv": "余奇明",
+  "cat": [
+   "电影2",
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "曾经的妖王，现任妖灵会馆执行者",
+  "note": "",
+  "credit": "",
+  "avatar": "c155-a.webp",
+  "images": [
+   "c155-1.webp",
+   "c155-2.webp",
+   "c155-3.webp"
+  ]
+ },
+ {
+  "name": "浩客",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "182",
+  "cv": "",
+  "cat": [
+   "电影2",
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "曾经的妖王，现任妖灵会馆执行者。名字取自同名staff",
+  "note": "",
+  "credit": "",
+  "avatar": "c154-a.webp",
+  "images": [
+   "c154-1.webp",
+   "c154-2.webp",
+   "c154-3.webp"
+  ]
+ },
+ {
+  "name": "天心",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [],
+  "desc": "妖灵会馆执行者，初创高级自由人员，与馆长同级",
+  "note": "",
+  "credit": "",
+  "avatar": "c153-a.webp",
+  "images": [
+   "c153-1.webp",
+   "c153-2.webp"
+  ]
+ },
+ {
+  "name": "静一",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "168cm",
+  "cv": "",
+  "cat": [
+   "电影2",
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "妖灵会馆长老之一",
+  "note": "",
+  "credit": "",
+  "avatar": "c152-a.webp",
+  "images": [
+   "c152-1.webp"
+  ]
+ },
+ {
+  "name": "白无常",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "明王麾下十大得力干将之一。人设为创作过《黑白无双》的漫画家于彦舒",
+  "note": "",
+  "credit": "",
+  "avatar": "c151-a.webp",
+  "images": [
+   "c151-1.webp",
+   "c151-2.webp",
+   "c151-3.webp",
+   "c151-4.webp"
+  ]
+ },
+ {
+  "name": "黑无常",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "明王麾下十大得力干将之一。人设为创作过《黑白无双》的漫画家于彦舒",
+  "note": "",
+  "credit": "",
+  "avatar": "c150-a.webp",
+  "images": [
+   "c150-1.webp",
+   "c150-2.webp",
+   "c150-3.webp",
+   "c150-4.webp"
+  ]
+ },
+ {
+  "name": "帕陀",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "那伽的打手之一",
+  "note": "",
+  "credit": "",
+  "avatar": "c149-a.webp",
+  "images": [
+   "c149-1.webp",
+   "c149-2.webp",
+   "c149-3.webp",
+   "c149-4.webp"
+  ]
+ },
+ {
+  "name": "雨笛",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "115cm",
+  "cv": "",
+  "cat": [
+   "电影2",
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "妖灵会馆总馆长，妖灵会馆最高领导者",
+  "note": "",
+  "credit": "",
+  "avatar": "c148-a.webp",
+  "images": [
+   "c148-1.webp",
+   "c148-2.webp",
+   "c148-3.webp",
+   "c148-4.webp"
+  ]
+ },
+ {
+  "name": "灵遥",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "栾立胜",
+  "cat": [
+   "电影2",
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "妖灵会馆长老之一",
+  "note": "",
+  "credit": "",
+  "avatar": "c147-a.webp",
+  "images": [
+   "c147-1.webp",
+   "c147-2.webp",
+   "c147-3.webp",
+   "c147-4.webp"
+  ]
+ },
+ {
+  "name": "鹿野",
+  "alias": "无限的弟子",
+  "race": "妖精",
+  "age": "",
+  "height": "165cm",
+  "cv": "朱婧",
+  "cat": [
+   "电影2"
+  ],
+  "abilities": [
+   "御灵系 · 金",
+   "生灵系 · 追毫"
+  ],
+  "desc": "无限的关门弟子，罗小黑的师姐，妖精执行者中的最强者。拥有极强的灵力追踪能力，外冷内热。幼时亲历战乱、失去亲人与同伴，因此对战争深恶痛绝。",
+  "note": "无限的关门弟子，罗小黑的师姐。",
+  "credit": "",
+  "avatar": "146-avatar-big.png",
+  "images": [
+   "146-1.webp",
+   "146-2.webp"
+  ]
+ },
+ {
+  "name": "哪吒[漫画]",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "创建妖灵会馆的三神之一，与老君，明王，炎帝等人都是旧识",
+  "note": "",
+  "credit": "",
+  "avatar": "c145-a.webp",
+  "images": [
+   "c145-1.webp",
+   "c145-2.webp",
+   "c145-3.webp",
+   "c145-4.webp"
+  ]
+ },
+ {
+  "name": "炎帝[漫画]",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [
+   "御灵系-火"
+  ],
+  "desc": "最年长的神，与老君，哪吒，明王等人都是旧识",
+  "note": "",
+  "credit": "",
+  "avatar": "c144-a.webp",
+  "images": [
+   "c144-1.webp",
+   "c144-2.webp",
+   "c144-3.webp",
+   "c144-4.webp"
+  ]
+ },
+ {
+  "name": "复奚言",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "明王十大得力干将之一。名字来自活跃在wb超话的同名爱好者@复奚言。",
+  "note": "",
+  "credit": "",
+  "avatar": "c143-a.webp",
+  "images": [
+   "c143-1.webp",
+   "c143-2.webp",
+   "c143-3.webp",
+   "c143-4.webp"
+  ]
+ },
+ {
+  "name": "西木子",
+  "alias": "",
+  "race": "妖精/狐",
+  "age": "",
+  "height": "180cm",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "妖灵会馆长老之一，眯眯眼，穿着时髦。\n名称来自工作室staff栗子",
+  "note": "",
+  "credit": "",
+  "avatar": "c142-a.webp",
+  "images": [
+   "c142-1.webp",
+   "c142-2.webp",
+   "c142-3.webp",
+   "c142-4.webp"
+  ]
+ },
+ {
+  "name": "池年",
+  "alias": "",
+  "race": "妖精/虎",
+  "age": "",
+  "height": "186cm",
+  "cv": "傅晨阳",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [
+   "御灵系-土"
+  ],
+  "desc": "斗帅宫千界大会冠军，\n妖灵会馆长老之一，\n名称来自工作室同名staff",
+  "note": "",
+  "credit": "",
+  "avatar": "c139-a.webp",
+  "images": [
+   "c139-1.webp",
+   "c139-2.webp",
+   "c139-3.webp",
+   "c139-4.webp"
+  ]
+ },
+ {
+  "name": "阿龙",
+  "alias": "",
+  "race": "妖精",
+  "age": "",
+  "height": "",
+  "cv": "林帽帽",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "动画中，在众生之门中与葵纸一起击杀了一名人类玩家。电影中，协力追击了虚淮。",
+  "note": "",
+  "credit": "",
+  "avatar": "c137-a.webp",
+  "images": [
+   "c137-1.webp",
+   "c137-2.webp",
+   "c137-3.webp",
+   "c137-4.webp"
+  ]
+ },
+ {
+  "name": "李雪",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "兴国开国将领，文官，无限好友，名字取自工作室同名staff",
+  "note": "",
+  "credit": "",
+  "avatar": "c136-a.webp",
+  "images": [
+   "c136-1.webp",
+   "c136-2.webp",
+   "c136-3.webp"
+  ]
+ },
+ {
+  "name": "孙锐",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "兴国开国将领，武将，无限好友。名字取自工作室同名staff",
+  "note": "",
+  "credit": "",
+  "avatar": "c135-a.webp",
+  "images": [
+   "c135-1.webp",
+   "c135-2.webp",
+   "c135-3.webp"
+  ]
+ },
+ {
+  "name": "乱步[游戏]",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "李轻扬",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "众生之门中人类高等级玩家之一，名字来源于工作室同名staff",
+  "note": "",
+  "credit": "",
+  "avatar": "c134-a.webp",
+  "images": [
+   "c134-1.webp",
+   "c134-2.webp",
+   "c134-3.webp"
+  ]
+ },
+ {
+  "name": "托比[游戏]",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "黑特",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "众生之门中人类高等级玩家之一，名字来源于工作室staff驼逼",
+  "note": "",
+  "credit": "",
+  "avatar": "c133-a.webp",
+  "images": [
+   "c133-1.webp",
+   "c133-2.webp",
+   "c133-3.webp"
+  ]
+ },
+ {
+  "name": "革少[游戏]",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "李兰陵",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "众生之门中人类高等级玩家之一",
+  "note": "",
+  "credit": "",
+  "avatar": "c132-a.webp",
+  "images": [
+   "c132-1.webp",
+   "c132-2.webp",
+   "c132-3.webp"
+  ]
+ },
+ {
+  "name": "三三[游戏]",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "沈念如",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "众生之门中人类高等级玩家之一，名字来源于工作室同名staff",
+  "note": "",
+  "credit": "",
+  "avatar": "c131-a.webp",
+  "images": [
+   "c131-1.webp",
+   "c131-2.webp",
+   "c131-3.webp"
+  ]
+ },
+ {
+  "name": "小睿[游戏]",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "阎么么",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "众生之门中人类高等级玩家之一，名字来源于工作室同名staff",
+  "note": "",
+  "credit": "",
+  "avatar": "c130-a.webp",
+  "images": [
+   "c130-1.webp",
+   "c130-2.webp",
+   "c130-3.webp"
+  ]
+ },
+ {
+  "name": "阿显[游戏]",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "阎么么",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "众生之门中人类高等级玩家之一，名字来源于工作室同名staff",
+  "note": "",
+  "credit": "",
+  "avatar": "c129-a.webp",
+  "images": [
+   "c129-1.webp",
+   "c129-2.webp"
+  ]
+ },
+ {
+  "name": "硫酸[游戏]",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "瞳音",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "众生之门中人类高等级玩家之一，名字来源于工作室同名staff",
+  "note": "",
+  "credit": "",
+  "avatar": "c128-a.webp",
+  "images": [
+   "c128-1.webp",
+   "c128-2.webp",
+   "c128-3.webp"
+  ]
+ },
+ {
+  "name": "契灯[游戏]",
+  "alias": "",
+  "race": "妖精/？猴",
+  "age": "",
+  "height": "",
+  "cv": "林帽帽",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "妖灵会馆成员，看无限不爽，但是打不过无限",
+  "note": "",
+  "credit": "",
+  "avatar": "c127-a.webp",
+  "images": [
+   "c127-1.webp"
+  ]
+ },
+ {
+  "name": "孙呱[游戏]",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "众生之门人类玩家，原型为工作室staff孙呱，漫画《蓝溪镇》即由她主笔",
+  "note": "",
+  "credit": "",
+  "avatar": "c126-a.webp",
+  "images": [
+   "c126-1.webp"
+  ]
+ },
+ {
+  "name": "黄逗菌[游戏]",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "黄渤",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "众生之门人类玩家，原型为黄渤创立的突破次元壁的平行萌物，黄逗菌",
+  "note": "",
+  "credit": "",
+  "avatar": "c125-a.webp",
+  "images": [
+   "c125-1.webp"
+  ]
+ },
+ {
+  "name": "大志",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "叶知秋",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "众生之门人类玩家，天赋异禀，被鸠老看上收为徒弟。",
+  "note": "",
+  "credit": "",
+  "avatar": "c124-a.webp",
+  "images": [
+   "c124-1.webp",
+   "c124-2.webp",
+   "c124-3.webp"
+  ]
+ },
+ {
+  "name": "鸠老[游戏]",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "陈思宇",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "鸠老在众生之门中的形象，没有长胡须了也依然会出现摸胡须的习惯动作。",
+  "note": "",
+  "credit": "",
+  "avatar": "c122-a.webp",
+  "images": [
+   "c122-1.webp",
+   "c122-2.webp",
+   "c122-3.webp"
+  ]
+ },
+ {
+  "name": "无限[TV]",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "刘明月，陌上",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "无限在众生之门中的形象",
+  "note": "",
+  "credit": "",
+  "avatar": "c121-a.webp",
+  "images": [
+   "c121-1.webp",
+   "c121-2.webp",
+   "c121-3.webp"
+  ]
+ },
+ {
+  "name": "龙岩",
+  "alias": "",
+  "race": "妖精",
+  "age": "",
+  "height": "",
+  "cv": "莫宇微",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "龙岩，众生之门妖精玩家，其余信息不明",
+  "note": "",
+  "credit": "",
+  "avatar": "c120-a.webp",
+  "images": [
+   "c120-1.webp",
+   "c120-2.webp"
+  ]
+ },
+ {
+  "name": "柱子",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c119-a.webp",
+  "images": [
+   "c119-1.webp",
+   "c119-2.webp"
+  ]
+ },
+ {
+  "name": "郑括",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "画家，作为逃兵被老君所救。在蓝溪镇中结识顾婕并成为夫妻，育有一女片片。",
+  "note": "",
+  "credit": "",
+  "avatar": "c118-a.webp",
+  "images": [
+   "c118-1.webp",
+   "c118-2.webp",
+   "c118-3.webp"
+  ]
+ },
+ {
+  "name": "一凡仙人",
+  "alias": "",
+  "race": "妖精",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "脚程很快的仙人，上过月球，与老君是旧识，原型为工作室成员池年",
+  "note": "",
+  "credit": "",
+  "avatar": "c117-a.webp",
+  "images": [
+   "c117-1.webp",
+   "c117-2.webp"
+  ]
+ },
+ {
+  "name": "阎明",
+  "alias": "",
+  "race": "妖精",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "神。明王，阎王。治愈系。老君旧识，老君前徒弟。座下有十大得力干将。",
+  "note": "",
+  "credit": "",
+  "avatar": "c116-a.webp",
+  "images": [
+   "c116-1.webp",
+   "c116-2.webp"
+  ]
+ },
+ {
+  "name": "姝玥",
+  "alias": "",
+  "race": "妖精",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "明王手下十大得力干将之一",
+  "note": "",
+  "credit": "",
+  "avatar": "c115-a.webp",
+  "images": [
+   "c115-1.webp",
+   "c115-2.webp",
+   "c115-3.webp"
+  ]
+ },
+ {
+  "name": "玄离",
+  "alias": "阿根",
+  "race": "上古神兽",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [
+   "神兽之躯",
+   "深不可测"
+  ],
+  "desc": "上古神兽，罗小白的堂哥，也就是大家熟悉的「阿根」。实力深不可测，与老君是故交，曾因理念不同而决裂。性格稳重可靠，始终在暗处守护家人。",
+  "note": "",
+  "credit": "",
+  "avatar": "114-avatar.webp",
+  "images": [
+   "114-1.webp"
+  ]
+ },
+ {
+  "name": "小年",
+  "alias": "",
+  "race": "兔",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "兔子，原型为工作室成员池年的同名宠物兔",
+  "note": "",
+  "credit": "",
+  "avatar": "c113-a.webp",
+  "images": [
+   "c113-1.webp",
+   "c113-2.webp"
+  ]
+ },
+ {
+  "name": "小花",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c112-a.webp",
+  "images": [
+   "c112-1.webp",
+   "c112-2.webp",
+   "c112-3.webp"
+  ]
+ },
+ {
+  "name": "夏诗越",
+  "alias": "",
+  "race": "妖精",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "诗悦楼的掌柜，妖灵会馆燕京分馆馆长。与潘靖关系亲密。",
+  "note": "",
+  "credit": "",
+  "avatar": "c111-a.webp",
+  "images": [
+   "c111-1.webp",
+   "c111-2.webp"
+  ]
+ },
+ {
+  "name": "无限[漫画]",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c110-a.webp",
+  "images": [
+   "c110-1.webp",
+   "c110-2.webp",
+   "c110-3.webp"
+  ]
+ },
+ {
+  "name": "乌咕",
+  "alias": "",
+  "race": "妖精/鹦鹉",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "那伽的小跟班，原型为鹦鹉",
+  "note": "",
+  "credit": "",
+  "avatar": "c109-a.webp",
+  "images": [
+   "c109-1.webp",
+   "c109-2.webp",
+   "c109-3.webp"
+  ]
+ },
+ {
+  "name": "坨坨",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "工作室成员虎妞的猫",
+  "note": "",
+  "credit": "",
+  "avatar": "c108-a.webp",
+  "images": [
+   "c108-1.webp"
+  ]
+ },
+ {
+  "name": "孙力",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "工作室成员城北盒家的猫",
+  "note": "",
+  "credit": "",
+  "avatar": "c107-a.webp",
+  "images": [
+   "c107-1.webp",
+   "c107-2.webp",
+   "c107-3.webp",
+   "c107-4.webp"
+  ]
+ },
+ {
+  "name": "雀儿姐",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c105-a.webp",
+  "images": [
+   "c105-1.webp",
+   "c105-2.webp",
+   "c105-3.webp"
+  ]
+ },
+ {
+  "name": "七刀[雅婷]",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "明王手下十大得力干将之一，曾用名雅婷。雅亭和七刀名称皆来源于工作室staff，其中七刀取自切切的切字拆分。",
+  "note": "",
+  "credit": "",
+  "avatar": "c104-a.webp",
+  "images": [
+   "c104-1.webp",
+   "c104-2.webp",
+   "c104-3.webp"
+  ]
+ },
+ {
+  "name": "片片",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "郑括与顾婕之女，片片。",
+  "note": "",
+  "credit": "",
+  "avatar": "c103-a.webp",
+  "images": [
+   "c103-1.webp",
+   "c103-2.webp",
+   "c103-3.webp",
+   "c103-4.webp"
+  ]
+ },
+ {
+  "name": "潘靖[漫画]",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c102-a.webp",
+  "images": [
+   "c102-1.webp"
+  ]
+ },
+ {
+  "name": "那伽",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [
+   "空间系-领域"
+  ],
+  "desc": "北域神主，原型为蛇，与老君明王皆为旧识，其余信息不明。",
+  "note": "",
+  "credit": "",
+  "avatar": "c101-a.webp",
+  "images": [
+   "c101-1.webp",
+   "c101-2.webp",
+   "c101-3.webp"
+  ]
+ },
+ {
+  "name": "洛伊",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c100-a.webp",
+  "images": [
+   "c100-1.webp",
+   "c100-2.webp"
+  ]
+ },
+ {
+  "name": "李清凝",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [
+   "生灵系-治愈系"
+  ],
+  "desc": "李清凝，玉国人氏。其父李钧，其母谢谷雨，皆已过世。其本人于乱世中被老君所救，拜老君为师后，习得一身医术悬壶济世。后世有称清凝仙子。",
+  "note": "",
+  "credit": "",
+  "avatar": "c99-a.webp",
+  "images": [
+   "c99-1.webp",
+   "c99-2.webp",
+   "c99-3.webp",
+   "c99-4.webp"
+  ]
+ },
+ {
+  "name": "老王",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "老君多年前在乱世中救下的小孩，现任蓝溪镇的管家。",
+  "note": "",
+  "credit": "",
+  "avatar": "c98-a.webp",
+  "images": [
+   "c98-1.webp",
+   "c98-2.webp",
+   "c98-3.webp"
+  ]
+ },
+ {
+  "name": "老君",
+  "alias": "会馆创始人",
+  "race": "妖精",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "tv",
+   "蓝溪镇"
+  ],
+  "abilities": [
+   "生灵系 · 洞察",
+   "心灵系 · 灵誓"
+  ],
+  "desc": "妖灵会馆创始人之一，因实力被称作神仙。早年炼丹、追更《西游记》，乱世中收留无家可归之人建立蓝溪镇。近三十年因誓言闭关，沉迷 ACG，以看书、炼丹、上网、打游戏度日。",
+  "note": "",
+  "credit": "",
+  "avatar": "97-avatar.webp",
+  "images": [
+   "97-2.webp"
+  ]
+ },
+ {
+  "name": "鸠老[漫画]",
+  "alias": "",
+  "race": "妖精",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c96-a.webp",
+  "images": [
+   "c96-1.webp",
+   "c96-2.webp"
+  ]
+ },
+ {
+  "name": "恒娥仙子",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "第一位登上月球的仙",
+  "note": "",
+  "credit": "",
+  "avatar": "c95-a.webp",
+  "images": [
+   "c95-1.webp"
+  ]
+ },
+ {
+  "name": "顾婕",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "脾气火爆的美女，在郑括初到蓝溪镇时就对其心生好感，后两人结为夫妻，育有一女名曰片片。名字来源于工作室成员顾杰，杰哥。",
+  "note": "",
+  "credit": "",
+  "avatar": "c94-a.webp",
+  "images": [
+   "c94-1.webp",
+   "c94-2.webp"
+  ]
+ },
+ {
+  "name": "狗肉丸",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "工作室成员驼逼的狗子",
+  "note": "",
+  "credit": "",
+  "avatar": "c93-a.webp",
+  "images": [
+   "c93-1.webp"
+  ]
+ },
+ {
+  "name": "风华黄泉",
+  "alias": "",
+  "race": "妖精",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "明王手下十大得力干将之一。名字来源于……我！（不是\n来源于B站同名UP主",
+  "note": "",
+  "credit": "",
+  "avatar": "c92-a.webp",
+  "images": [
+   "c92-1.webp",
+   "c92-2.webp",
+   "c92-3.webp"
+  ]
+ },
+ {
+  "name": "谛听[漫画]",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c91-a.webp",
+  "images": [
+   "c91-1.webp",
+   "c91-2.webp"
+  ]
+ },
+ {
+  "name": "大壮",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "清凝旧识，村长爷爷的儿子",
+  "note": "",
+  "credit": "",
+  "avatar": "c90-a.webp",
+  "images": [
+   "c90-1.webp",
+   "c90-2.webp"
+  ]
+ },
+ {
+  "name": "大爽[漫画]",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "留守蓝溪镇新址的故人，蓝溪镇时期还未习得空间系能力。名字来自工作室同名staff",
+  "note": "",
+  "credit": "",
+  "avatar": "c89-a.webp",
+  "images": [
+   "c89-1.webp",
+   "c89-2.webp",
+   "c89-3.webp"
+  ]
+ },
+ {
+  "name": "程北河",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "人类医生，与老君是旧识。在老君的指引下救下了负伤的无限。养有一猫。名字来源于工作室成员城北盒",
+  "note": "",
+  "credit": "",
+  "avatar": "c88-a.webp",
+  "images": [
+   "c88-1.webp",
+   "c88-2.webp"
+  ]
+ },
+ {
+  "name": "阿乐",
+  "alias": "",
+  "race": "",
+  "age": "",
+  "height": "",
+  "cv": "",
+  "cat": [
+   "蓝溪镇"
+  ],
+  "abilities": [],
+  "desc": "",
+  "note": "",
+  "credit": "",
+  "avatar": "c87-a.webp",
+  "images": [
+   "c87-1.webp"
+  ]
+ },
+ {
+  "name": "龙老",
+  "alias": "",
+  "race": "未知",
+  "age": "",
+  "height": "",
+  "cv": "未知",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [],
+  "desc": "给大爽提供人员坐标的妖精，信息不明",
+  "note": "",
+  "credit": "",
+  "avatar": "c86-a.webp",
+  "images": [
+   "c86-1.webp"
+  ]
+ },
+ {
+  "name": "肉山",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "叶知秋",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "御灵系-水"
+  ],
+  "desc": "妖灵会馆成员，水系，电影中协助追击抓捕了虚淮。名字来源于工作室成员弱山。",
+  "note": "",
+  "credit": "",
+  "avatar": "c85-a.webp",
+  "images": [
+   "c85-1.webp",
+   "c85-2.webp"
+  ]
+ },
+ {
+  "name": "画虎",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "林帽帽",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "生灵系*造物系-画灵"
+  ],
+  "desc": "画灵为双系合技，可以制造出无法被吞噬的灵体生物。",
+  "note": "",
+  "credit": "",
+  "avatar": "c84-a.webp",
+  "images": [
+   "c84-1.webp",
+   "c84-2.webp"
+  ]
+ },
+ {
+  "name": "二云",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "宝木中阳",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "人气国漫《拜见女皇陛下》作者ZCloud，客串门卫。口音很有特点。",
+  "note": "",
+  "credit": "",
+  "avatar": "c83-a.webp",
+  "images": [
+   "c83-1.webp",
+   "c83-2.webp"
+  ]
+ },
+ {
+  "name": "羽毛球侠",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "未知",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "工作室成员，TIDIN（阿根）早期绘制的短篇恶搞漫画《羽毛球侠》中的角色。能操控羽毛球。",
+  "note": "",
+  "credit": "",
+  "avatar": "c82-a.webp",
+  "images": []
+ },
+ {
+  "name": "虎妞",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "山新",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "粉末的坐骑，蠢萌。不是，是强，无敌！经常与粉末相爱相杀。名字来源于工作室成员虎妞。",
+  "note": "",
+  "credit": "",
+  "avatar": "c81-a.webp",
+  "images": [
+   "c81-1.webp",
+   "c81-2.webp"
+  ]
+ },
+ {
+  "name": "淑酱",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "幽舞越山",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "友情客串，大叔酱，大角虫漫画、有妖气漫画的代表人物，她所著作的《困病之笼》和《日渐崩坏的世界》（曾被和谐，于2015年1月9日解封）在国产漫画中有着非常高的人气",
+  "note": "",
+  "credit": "",
+  "avatar": "c80-a.webp",
+  "images": [
+   "c80-1.webp"
+  ]
+ },
+ {
+  "name": "寒舞",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "李兰陵",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "友情客串，寒舞，有妖气人气漫画作者，代表作品有《十万个冷笑话》，《囧域漂白研究会》等。",
+  "note": "",
+  "credit": "",
+  "avatar": "c79-a.webp",
+  "images": [
+   "c79-1.webp"
+  ]
+ },
+ {
+  "name": "葵纸",
+  "alias": "",
+  "race": "未知",
+  "age": "",
+  "height": "",
+  "cv": "阎么么",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "于动画第25集登场与小白等人交互了游戏中的联系方式，并在第34集与阿龙一起在众生之门中击败一名人类玩家，其余信息不明",
+  "note": "",
+  "credit": "",
+  "avatar": "c78-a.webp",
+  "images": [
+   "c78-1.webp",
+   "c78-2.webp"
+  ]
+ },
+ {
+  "name": "冬冬",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "叮当",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "于25集登场。居住在龙游的妖精，初登场时拯救了故障飞机“催更号”上的所有人类。",
+  "note": "",
+  "credit": "",
+  "avatar": "c77-a.webp",
+  "images": [
+   "c77-1.webp"
+  ]
+ },
+ {
+  "name": "小吉",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "山新",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "和阿根生活在同一个村子里，家里有一片西瓜田。大吉的弟弟。原型为木头的老婆鼠小吉。",
+  "note": "",
+  "credit": "",
+  "avatar": "c76-a.webp",
+  "images": [
+   "c76-1.webp",
+   "c76-2.webp"
+  ]
+ },
+ {
+  "name": "大吉",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "皇贞季",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "和阿根生活在同一个村子里，家里有一片西瓜田。总是想和阿根比赛然后能赢阿根一次，但是总是失败。家里养一条叫狗剩的狗，在罗小黑来村子之前是村中动物的头。",
+  "note": "",
+  "credit": "",
+  "avatar": "c75-a.webp",
+  "images": [
+   "c75-1.webp",
+   "c75-2.webp"
+  ]
+ },
+ {
+  "name": "三叔",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "无",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "小白的三叔，语言障碍者，会手语，有养一些奇怪的生物。酒量不行。",
+  "note": "",
+  "credit": "",
+  "avatar": "c74-a.webp",
+  "images": [
+   "c74-1.webp"
+  ]
+ },
+ {
+  "name": "千针",
+  "alias": "",
+  "race": "妖精/鼠",
+  "age": "",
+  "height": "",
+  "cv": "藤新",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "无法区别人类和人形妖精。与老府、青丘、酒仙、破老同伙，为救友人而抢夺天明珠。",
+  "note": "",
+  "credit": "",
+  "avatar": "c73-a.webp",
+  "images": [
+   "c73-1.webp",
+   "c73-2.webp"
+  ]
+ },
+ {
+  "name": "酒仙",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "无",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "喜爱喝酒，不爱讲话。似乎是武力担当，与老府、青丘、千针、破老同伙，为救友人而抢夺天明珠。",
+  "note": "",
+  "credit": "",
+  "avatar": "c72-a.webp",
+  "images": [
+   "c72-1.webp",
+   "c72-2.webp"
+  ]
+ },
+ {
+  "name": "破老",
+  "alias": "",
+  "race": "妖精/蛤蟆",
+  "age": "",
+  "height": "",
+  "cv": "图特哈蒙",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "外形像蛤蟆，与老府、青丘酒仙、千针同伙，在同伙中比较受尊敬，为救友人而抢夺天明珠。",
+  "note": "",
+  "credit": "",
+  "avatar": "c71-a.webp",
+  "images": [
+   "c71-1.webp",
+   "c71-2.webp"
+  ]
+ },
+ {
+  "name": "老府",
+  "alias": "天明珠争夺者",
+  "race": "妖精 · 虎",
+  "age": "",
+  "height": "",
+  "cv": "图特哈蒙",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [
+   "莽撞",
+   "虎形妖精"
+  ],
+  "desc": "本体为虎的妖精，性格莽撞，自称讨厌人类，一口东北腔却不是东北虎。曾与青丘、千针、酒仙、破老结伙抢夺天明珠，也因此结识小黑一行。",
+  "note": "性格莽撞，自称讨厌人类，说话东北口音但不是东北虎。",
+  "credit": "",
+  "avatar": "70-avatar.webp",
+  "images": [
+   "70-1.webp",
+   "70-2.webp"
+  ]
+ },
+ {
+  "name": "青丘",
+  "alias": "",
+  "race": "妖精/角兔",
+  "age": "",
+  "height": "",
+  "cv": "藤新",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "锁御师，能够感应天明珠。持有法宝“方寸盒”，为夺取天明珠曾用此法宝困住阿根及幕斯三人组。与老府、千针、酒仙、破老同伙，夺取天明珠的目的是去救一位友人。",
+  "note": "",
+  "credit": "",
+  "avatar": "c69-a.webp",
+  "images": [
+   "c69-1.webp",
+   "c69-2.webp"
+  ]
+ },
+ {
+  "name": "卡里",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "夏侯落枫",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [
+   "御灵系-木"
+  ],
+  "desc": "灵溪妖灵会馆馆长，管理的会馆以经商为主，可利用自身能力催生树木生长，并以卖树赚钱。\n与龙游会馆馆长潘靖是好友，常利用会馆传送门约酒（但两人都不胜酒力）。",
+  "note": "",
+  "credit": "",
+  "avatar": "c68-a.webp",
+  "images": [
+   "c68-1.webp",
+   "c68-2.webp"
+  ]
+ },
+ {
+  "name": "秃贝",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "宝木中阳",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "灵溪会馆馆长助理，为人谦和优雅，负责会馆的接待。",
+  "note": "",
+  "credit": "",
+  "avatar": "c67-a.webp",
+  "images": [
+   "c67-1.webp",
+   "c67-2.webp"
+  ]
+ },
+ {
+  "name": "七果",
+  "alias": "",
+  "race": "精灵/树精灵",
+  "age": "",
+  "height": "",
+  "cv": "叮当",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "一只树精灵，为粉末的朋友。身体曾被木落仙人的灵体入侵并压制，现恢复。",
+  "note": "",
+  "credit": "",
+  "avatar": "c66-a.webp",
+  "images": [
+   "c66-1.webp",
+   "c66-2.webp"
+  ]
+ },
+ {
+  "name": "木落仙人",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "藤新",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [
+   "御灵系-木"
+  ],
+  "desc": "以灵体状态在外游荡三年后入侵树精灵体内，后被迫离开进入了阿根给予的木系灵核中，现与粉末七果常驻灵风山。实力强大。为表感谢给予阿根本命灵石相助。",
+  "note": "",
+  "credit": "",
+  "avatar": "c65-a.webp",
+  "images": [
+   "c65-1.webp",
+   "c65-2.webp"
+  ]
+ },
+ {
+  "name": "粉末",
+  "alias": "",
+  "race": "精灵/花精灵",
+  "age": "",
+  "height": "",
+  "cv": "洛如菲",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "一只花精灵，掌握稀有能力花精灵感应(范围为方圆五百米)，坐骑树虎常伴身边。住在灵风山，在外出寻找治疗朋友七果的药时遇到了罗小黑一行，在其帮助下成功治疗七果。体型较小，见到妖精时大大咧咧，见到人类时拘谨内敛。现师从木落仙人。",
+  "note": "",
+  "credit": "",
+  "avatar": "c64-a.webp",
+  "images": []
+ },
+ {
+  "name": "坛九",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "叮当",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "人气漫画家组合幕星社-坛九友情客串\n于第十七集末登场。融入人类世界的妖精，本职工作为漫画家，与幕斯、阿先同伙，曾一度为了修炼企图偷袭并夺取天明珠。",
+  "note": "",
+  "credit": "",
+  "avatar": "c63-a.webp",
+  "images": [
+   "c63-1.webp"
+  ]
+ },
+ {
+  "name": "阿先",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "叮当",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "人气漫画家组合幕星社-old先友情客串\n第十集末尾登场。与幕斯、坛九同伙，融入人类世界的妖精，本职工作是漫画家，为了修炼与幕斯一起闯进蓝溪镇挑战誓言录任务，一度以天明珠为目标。",
+  "note": "",
+  "credit": "",
+  "avatar": "c62-a.webp",
+  "images": [
+   "c62-1.webp"
+  ]
+ },
+ {
+  "name": "幕斯",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "叮当",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [
+   "御灵系-木"
+  ],
+  "desc": "人气漫画家组合幕星社-幕斯友情客串\n于第十集末尾登场。与阿先、坛九同伙，是融入人类世界的妖精，本职工作为漫画家。为了修炼而设计闯入老君的灵质空间挑战誓言录任务，曾一度以天明珠为目标并企图偷袭阿根（玄离）。武力值似乎不高。",
+  "note": "",
+  "credit": "",
+  "avatar": "c61-a.webp",
+  "images": [
+   "c61-1.webp"
+  ]
+ },
+ {
+  "name": "妈妈",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "琪琪",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "妈妈，面膜不离脸，永远穿睡衣，居家与工作两不误的新时代女性。给予女儿平等自由的成长环境，温柔细致，同时责任感强，魄力超群。据第二集装样看来并不会抽烟。第五集开头部分罗家的墙上出现了妈妈的侧面照，很是漂亮。",
+  "note": "",
+  "credit": "",
+  "avatar": "c60-a.webp",
+  "images": [
+   "c60-1.webp",
+   "c60-2.webp",
+   "c60-3.webp"
+  ]
+ },
+ {
+  "name": "爸爸",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "无",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "爸爸，拿着上书“我是爸爸”的报纸、着条纹睡衣登场，报纸从未离手，动画剧情中没出过声没露过脸，全凭报纸上的图文表达感想。",
+  "note": "",
+  "credit": "",
+  "avatar": "c59-a.webp",
+  "images": [
+   "c59-1.webp",
+   "c59-2.webp",
+   "c59-3.webp"
+  ]
+ },
+ {
+  "name": "皇受",
+  "alias": "",
+  "race": "猫",
+  "age": "",
+  "height": "",
+  "cv": "山新",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "被山新捡回家的灰色虎斑小公猫。开始时对罗小黑感到恐惧，后因被小黑从大狗SATAN身边救下，对小黑产生感情，穷追猛打，被山新称之为小黑的克星。",
+  "note": "",
+  "credit": "",
+  "avatar": "c58-a.webp",
+  "images": [
+   "c58-1.webp",
+   "c58-2.webp"
+  ]
+ },
+ {
+  "name": "比丢",
+  "alias": "团鼠",
+  "race": "团鼠",
+  "age": "",
+  "height": "",
+  "cv": "桃宝",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [
+   "吞噬物质",
+   "变色伪装"
+  ],
+  "desc": "能吃下除金属与生物以外的一切。吃下什么就会染上那种东西的主色，约五分钟后恢复，这是它保护自己的方式。看似呆萌，其实狡猾敏捷，只服小黑。",
+  "note": "由于这样特殊的皮毛而被捕杀，所剩无几。跑到村里觅食时被阿根控制住，因「bi diu~」的叫声而被小白取名比丢并收养。吃了金属和生物会暴走，碰一下即可恢复，但会消耗生命。",
+  "credit": "",
+  "avatar": "57-avatar.webp",
+  "images": [
+   "57-1.webp",
+   "57-2.webp"
+  ]
+ },
+ {
+  "name": "谛听",
+  "alias": "老君的听差",
+  "race": "妖精 · 神兽",
+  "age": "",
+  "height": "",
+  "cv": "皇贞季",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [
+   "御灵系 · 火",
+   "分身 · 穿墙"
+  ],
+  "desc": "上古神兽，听令于老君，有三匹会变出黄色翅膀的鹰犬下属。曾因天明珠被猫妖盗走而主动请缨追捕，把小黑打回原形。面冷心热、身手不凡，讨厌下雨。",
+  "note": "持有法宝「定心镜」（老君给予）。常去漫展帮闭关的老君带场贩，觉得在漫展里很自在。与玄离是旧识，唤阿根为玄离；与虚淮是好友。",
+  "credit": "",
+  "avatar": "56-avatar-big.jpg",
+  "images": [
+   "56-1.webp",
+   "56-2.webp"
+  ]
+ },
+ {
+  "name": "罗云飞",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "皇贞季",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [],
+  "desc": "罗小白的爷爷，初登场时从土里钻出，家中碗柜上书“反清复明”，身手不凡。很爱惜自己的财物，藏了不少私房钱。时常替观众发表官方吐槽。酒量不错。",
+  "note": "",
+  "credit": "",
+  "avatar": "c55-a.webp",
+  "images": [
+   "c55-1.webp",
+   "c55-2.webp"
+  ]
+ },
+ {
+  "name": "山新",
+  "alias": "小白的好友",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "山新",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [
+   "行动力惊人",
+   "魔兽高玩"
+  ],
+  "desc": "罗小白的好朋友，双马尾萌妹子，表情不多但行动力惊人，小白一个电话就能出现在门外。魔兽高玩，包里多橙装，口头禅是「为了部落」。",
+  "note": "在街头捡回小猫小皇陪伴，并与小黑成为很好的朋友。睡相惊人，频繁出入罗小白家及乡下老家。",
+  "credit": "",
+  "avatar": "54-avatar-big.jpg",
+  "images": [
+   "54-1.webp"
+  ]
+ },
+ {
+  "name": "小黑",
+  "alias": "罗小黑",
+  "race": "妖精 · 猫",
+  "age": "10 岁",
+  "height": "",
+  "cv": "山新",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [
+   "空间系 · 传送",
+   "御灵系 · 金"
+  ],
+  "desc": "通体漆黑的猫妖，因家园被毁而流落城市，躲进纸箱避雨时被罗小白捡回家，取名「罗小黑」。天真、勇敢又重情义，拥有罕见的双灵质空间。",
+  "note": "原名小黑，遇见罗小白后由罗小白取名为「罗小黑」。因盗取老君天明珠而被谛听打回原形。尾巴是身长的两倍，可变成翅膀，也可分裂成名为「嘿咻」的有意识体，随着能力变强，嘿咻会越来越多，但总体积不变。",
+  "credit": "",
+  "avatar": "53-avatar-big.jpg",
+  "images": [
+   "53-1.webp",
+   "53-2.webp"
+  ]
+ },
+ {
+  "name": "罗根",
+  "alias": "",
+  "race": "不明",
+  "age": "",
+  "height": "",
+  "cv": "山新",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [
+   "御灵系-冰"
+  ],
+  "desc": "阿根，小白的乡下堂哥，却又被众妖认作上古神兽玄离（在番外篇《初遇》中，有阿根的爷爷云飞救下玄离的场面，虽然目前玄离与阿根的关系尚不明确，但根据大电影结尾的彩蛋，玄离与阿根应当是共存状态）。由于嘲讽体质，寻常动物靠近他都会不自觉地咬他，可以吸收火焰、控制水的形态并凝结成冰（能力、特性与玄离相同），灵质空间据说是有足球场那么大的极寒地狱，可放置有独立意识的分身，妖力强大。",
+  "note": "",
+  "credit": "",
+  "avatar": "c52-a.webp",
+  "images": [
+   "c52-1.webp",
+   "c52-2.webp",
+   "c52-3.webp",
+   "c52-4.webp"
+  ]
+ },
+ {
+  "name": "罗小白",
+  "alias": "小白",
+  "race": "人类",
+  "age": "10 岁",
+  "height": "",
+  "cv": "山新",
+  "cat": [
+   "tv"
+  ],
+  "abilities": [
+   "蓝玉盘"
+  ],
+  "desc": "善良活泼的小学生，脑洞大开，说话常常一针见血。在雨天的纸箱里捡回受伤的小黑并为他取名，从此一起走进妖精与神仙的世界。",
+  "note": "单纯可爱，天然活泼以致有些许冒失，深受哥哥阿根、小黑两人的喜爱与保护。面对危险时可以做到处变不惊。持有法宝「蓝玉盘」（老君赠送）。",
+  "credit": "",
+  "avatar": "51-avatar-big.jpg",
+  "images": [
+   "51-1.webp"
+  ]
+ },
+ {
+  "name": "流藏",
+  "alias": "",
+  "race": "未知",
+  "age": "",
+  "height": "",
+  "cv": "无",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [],
+  "desc": "无更多信息",
+  "note": "",
+  "credit": "",
+  "avatar": "c50-a.webp",
+  "images": [
+   "c50-1.webp"
+  ]
+ },
+ {
+  "name": "硅老",
+  "alias": "",
+  "race": "未知",
+  "age": "",
+  "height": "",
+  "cv": "无",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [],
+  "desc": "无更多信息……",
+  "note": "",
+  "credit": "",
+  "avatar": "c49-a.webp",
+  "images": [
+   "c49-1.webp"
+  ]
+ },
+ {
+  "name": "大爽",
+  "alias": "",
+  "race": "人类",
+  "age": "",
+  "height": "",
+  "cv": "大爽",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "空间系-转移"
+  ],
+  "desc": "清凝的爽叔，人类，空间系“转移”。只能影响灵力低微的生命体，主要负责应急处理，技能强大，可是却打不过任何执行者。",
+  "note": "",
+  "credit": "",
+  "avatar": "c48-a.webp",
+  "images": [
+   "c48-1.webp"
+  ]
+ },
+ {
+  "name": "阿赫",
+  "alias": "",
+  "race": "人类",
+  "age": "22",
+  "height": "",
+  "cv": "李兰陵",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "心灵系-傀儡"
+  ],
+  "desc": "新成员，跟随风息时间不长，算是志同道合吧～\n名字来自工作室同名staff",
+  "note": "",
+  "credit": "",
+  "avatar": "c47-a.webp",
+  "images": [
+   "c47-1.webp",
+   "c47-2.webp",
+   "c47-3.webp"
+  ]
+ },
+ {
+  "name": "叶子",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "54",
+  "height": "",
+  "cv": "张恩泽",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "御灵系-土"
+  ],
+  "desc": "土系的人通常都比较结实。新成员，跟随风息时间不长，算是志同道合吧～\n名字来自工作室同名staff",
+  "note": "",
+  "credit": "",
+  "avatar": "c46-a.webp",
+  "images": [
+   "c46-1.webp",
+   "c46-2.webp",
+   "c46-3.webp"
+  ]
+ },
+ {
+  "name": "虚淮",
+  "alias": "御灵系 · 冰",
+  "race": "妖精",
+  "age": "350 岁以上",
+  "height": "",
+  "cv": "曹云图",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "御灵系 · 冰"
+  ],
+  "desc": "御灵系·冰的妖精，修炼已三百五十年以上，在同辈之中非常强。只是电影里他碰上的是两个「变态强」。",
+  "note": "御灵系是最常见的能力，人人皆可修炼。但是他非常强，可惜电影中他碰到的是两个变态强。",
+  "credit": "",
+  "avatar": "45-avatar.webp",
+  "images": [
+   "45-1.webp",
+   "45-2.webp"
+  ]
+ },
+ {
+  "name": "小黑[电影]",
+  "alias": "",
+  "race": "妖精/猫",
+  "age": "6",
+  "height": "86cm",
+  "cv": "山新",
+  "cat": [
+   "电影1",
+   "电影2"
+  ],
+  "abilities": [
+   "空间系-领域",
+   "空间系-传送",
+   "御灵系-金"
+  ],
+  "desc": "小黑这个时候还不姓罗，在四年后，他会遇到那个小姑娘～",
+  "note": "",
+  "credit": "",
+  "avatar": "c44-a.webp",
+  "images": [
+   "c44-1.webp",
+   "c44-2.webp",
+   "c44-3.webp",
+   "c44-4.webp"
+  ]
+ },
+ {
+  "name": "无限",
+  "alias": "师父",
+  "race": "人类",
+  "age": "437 岁",
+  "height": "174cm",
+  "cv": "刘明月",
+  "cat": [
+   "电影1",
+   "电影2"
+  ],
+  "abilities": [
+   "空间系 · 吞噬",
+   "御灵系 · 金"
+  ],
+  "desc": "妖灵会馆最强的执行者，罗小黑的师父。二十岁便一人一剑逼降一座城，被老君称作「这个世代最强的神灵」。外表冷淡、话少，温柔却藏在每一次抬手之间。",
+  "note": "无限的形象一直很确定，设计的时候也只是服装，唔，下一部想看他穿现代装～",
+  "credit": "",
+  "avatar": "43-avatar.webp",
+  "images": [
+   "43-1.webp",
+   "43-2.webp"
+  ]
+ },
+ {
+  "name": "风息",
+  "alias": "龙游第一妖精",
+  "race": "妖精 · 长鬃豹",
+  "age": "210 岁以上",
+  "height": "",
+  "cv": "郝祥海",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "御灵系 · 木",
+   "生灵系 · 豪夺"
+  ],
+  "desc": "本体为长鬃豹的妖精，御灵系·木兼生灵系·豪夺。因人类侵占家园而失去一切，为创造妖精的净土铤而走险。他不是纯粹的恶人，而是悲剧性的理想主义者，最终化作一棵大树。",
+  "note": "风息的发型一开始就画出来了，但并不满意，在实验了一堆之后，发现一开始设定的真好。",
+  "credit": "",
+  "avatar": "42-avatar.webp",
+  "images": [
+   "42-1.webp",
+   "42-2.webp"
+  ]
+ },
+ {
+  "name": "涅帕",
+  "alias": "",
+  "race": "妖精/食人豹",
+  "age": "80+",
+  "height": "",
+  "cv": "郝祥海",
+  "cat": [
+   "tv",
+   "电影1"
+  ],
+  "abilities": [
+   "御灵系-火"
+  ],
+  "desc": "被无限XX之后，他就加入了会馆",
+  "note": "",
+  "credit": "",
+  "avatar": "c41-a.webp",
+  "images": [
+   "c41-1.webp",
+   "c41-2.webp",
+   "c41-3.webp"
+  ]
+ },
+ {
+  "name": "花轮",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "46+",
+  "height": "",
+  "cv": "无",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "空间系-蕴藏"
+  ],
+  "desc": "执行者，负责后勤",
+  "note": "",
+  "credit": "",
+  "avatar": "c40-a.webp",
+  "images": [
+   "c40-1.webp",
+   "c40-2.webp"
+  ]
+ },
+ {
+  "name": "冠萱",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "薛成",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "心灵系-清洗",
+   "生灵系-念磁"
+  ],
+  "desc": "执行者，应急处理，善后人员。",
+  "note": "",
+  "credit": "",
+  "avatar": "c39-a.webp",
+  "images": [
+   "c39-1.webp",
+   "c39-2.webp"
+  ]
+ },
+ {
+  "name": "逸风",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "李兰陵",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "生灵系-回复"
+  ],
+  "desc": "执行者，负责治疗",
+  "note": "",
+  "credit": "",
+  "avatar": "c38-a.webp",
+  "images": [
+   "c38-1.webp",
+   "c38-2.webp"
+  ]
+ },
+ {
+  "name": "冠旭",
+  "alias": "",
+  "race": "妖精",
+  "age": "",
+  "height": "",
+  "cv": "沈念如",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [],
+  "desc": "毛毛，闵先生的小徒弟，生灵系小家伙，无技能。",
+  "note": "",
+  "credit": "",
+  "avatar": "c37-a.webp",
+  "images": [
+   "c37-1.webp",
+   "c37-2.webp"
+  ]
+ },
+ {
+  "name": "闵翔",
+  "alias": "",
+  "race": "妖精",
+  "age": "",
+  "height": "",
+  "cv": "高枫",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "生灵系-薄音"
+  ],
+  "desc": "闵先生，喜欢二胡，喝茶。",
+  "note": "",
+  "credit": "",
+  "avatar": "c36-a.webp",
+  "images": [
+   "c36-1.webp",
+   "c36-2.webp"
+  ]
+ },
+ {
+  "name": "羽夕",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "未知",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "生灵系-隐匿",
+   "强化系-强化"
+  ],
+  "desc": "龙游馆长保镖，电影里毫无发挥机会的角色",
+  "note": "",
+  "credit": "",
+  "avatar": "c35-a.webp",
+  "images": [
+   "c35-1.webp",
+   "c35-2.webp"
+  ]
+ },
+ {
+  "name": "潘靖",
+  "alias": "龙游馆长",
+  "race": "妖精 · 鸮",
+  "age": "",
+  "height": "187cm",
+  "cv": "李璐",
+  "cat": [
+   "电影1",
+   "电影2"
+  ],
+  "abilities": [
+   "心灵系 · 传音",
+   "生灵系 · 培元",
+   "生灵系 · 化生"
+  ],
+  "desc": "龙游会馆的馆长，本体为鸮。平日喜欢听音乐，曾任燕国国师，与夏掌柜关系亲密。",
+  "note": "龙游馆长，平时喜欢听音乐，前燕国国师，与夏掌柜关系亲密。",
+  "credit": "",
+  "avatar": "34-avatar.webp",
+  "images": [
+   "34-1.webp",
+   "34-2.webp"
+  ]
+ },
+ {
+  "name": "天虎",
+  "alias": "风息的同伴",
+  "race": "妖精 · 虎",
+  "age": "185 岁",
+  "height": "",
+  "cv": "图特哈蒙",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "御灵系 · 火"
+  ],
+  "desc": "本体为虎的妖精，御灵系·火。从小跟着风息他们长大，虽然体型很大只，其实是个乖巧的小弟弟，话不多。",
+  "note": "从小跟着风息他们，虽然很大只，其实是小弟弟，很乖，不大会讲话。",
+  "credit": "",
+  "avatar": "33-avatar.webp",
+  "images": [
+   "33-1.webp",
+   "33-2.webp"
+  ]
+ },
+ {
+  "name": "兆岳",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "邢子皓",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "御灵系-火",
+   "御灵系-土"
+  ],
+  "desc": "在加入会馆前都被无限揍过",
+  "note": "",
+  "credit": "",
+  "avatar": "c32-a.webp",
+  "images": [
+   "c32-1.webp",
+   "c32-2.webp",
+   "c32-3.webp"
+  ]
+ },
+ {
+  "name": "天介",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "",
+  "height": "",
+  "cv": "李铫",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "御灵系-火",
+   "生灵系-焚瘴"
+  ],
+  "desc": "在加入会馆前都被无限揍过",
+  "note": "",
+  "credit": "",
+  "avatar": "c31-a.webp",
+  "images": [
+   "c31-1.webp",
+   "c31-2.webp",
+   "c31-3.webp"
+  ]
+ },
+ {
+  "name": "哪吒",
+  "alias": "罗吒",
+  "race": "妖精",
+  "age": "3000 岁以上",
+  "height": "123cm",
+  "cv": "山新",
+  "cat": [
+   "电影1",
+   "电影2"
+  ],
+  "abilities": [
+   "御灵系 · 火",
+   "锁御系 · 灵御",
+   "生灵系 · 幻化"
+  ],
+  "desc": "活了三千多年的上古妖精，头顶是可拆卸的双丸子头，身穿印着 NAZA 的休闲衫。傲娇毒舌、实力强悍，与老君、冥王一同创立妖灵会馆。",
+  "note": "傲娇系、臭屁，藕霸人人爱。第二部他会是主角团噢。",
+  "credit": "",
+  "avatar": "30-avatar.webp",
+  "images": [
+   "30-1.webp",
+   "30-2.webp"
+  ]
+ },
+ {
+  "name": "鸠老",
+  "alias": "",
+  "race": "妖精/未知",
+  "age": "800+",
+  "height": "",
+  "cv": "陈思宇",
+  "cat": [
+   "电影1",
+   "电影2"
+  ],
+  "abilities": [
+   "造物系-仿生",
+   "生灵系-洞察",
+   "强化系-凌荆"
+  ],
+  "desc": "心很宽的乐天派老妖精～在电影里还没怎么发威，请期待之后新篇章的剧情吧～",
+  "note": "",
+  "credit": "",
+  "avatar": "c29-a.webp",
+  "images": [
+   "c29-1.webp",
+   "c29-2.webp",
+   "c29-3.webp"
+  ]
+ },
+ {
+  "name": "洛竹",
+  "alias": "风息的同伴",
+  "race": "妖精",
+  "age": "197 岁",
+  "height": "",
+  "cv": "叮当",
+  "cat": [
+   "电影1"
+  ],
+  "abilities": [
+   "御灵系 · 木"
+  ],
+  "desc": "风息的同伴，御灵系·木的妖精。在龙游的山林里与风息一同长大，安静温和，是队伍里最柔软的那一个。",
+  "note": "谁会不喜欢洛竹小可爱呢～",
+  "credit": "",
+  "avatar": "28-avatar.webp",
+  "images": [
+   "28-1.webp",
+   "28-2.webp"
+  ]
+ },
+ {
+  "name": "若水",
+  "alias": "",
+  "race": "妖精/狐狸",
+  "age": "24",
+  "height": "",
+  "cv": "杨凝",
+  "cat": [
+   "tv",
+   "电影1"
+  ],
+  "abilities": [
+   "锁御系-制灵",
+   "强化系-巨力"
+  ],
+  "desc": "～狐狸精～本片第一顺位女主角（咦？）",
+  "note": "",
+  "credit": "",
+  "avatar": "c11-a.webp",
+  "images": [
+   "c11-1.webp",
+   "c11-2.webp",
+   "c11-3.webp"
+  ]
+ }
+]

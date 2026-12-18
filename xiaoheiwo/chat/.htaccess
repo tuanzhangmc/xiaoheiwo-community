@@ -12,6 +12,11 @@ Options -Indexes
 # 设置字符集
 AddDefaultCharset UTF-8
 
+# 服务端代码与依赖清单禁止 HTTP 直接下载
+<FilesMatch "^(websocket-server|client-api|generate-toolkit)\.js$|^(package|package-lock)\.json$">
+    Require all denied
+</FilesMatch>
+
 # HTML 文件不缓存（确保 JS/CSS 版本号更新后浏览器加载最新 HTML）
 <IfModule mod_headers.c>
     <FilesMatch "\.html$">

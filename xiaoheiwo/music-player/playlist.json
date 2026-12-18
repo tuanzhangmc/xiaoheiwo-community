@@ -1,0 +1,17 @@
+{
+  "name": "罗小黑音乐",
+  "cover": "music/bg.jpg",
+  "songs": [
+    { "title": "不再流浪", "artist": "周深", "src": "music/不再流浪-周深.mp3", "lrc": "music/不再流浪-周深.lrc" },
+    { "title": "嘘", "artist": "艾索", "src": "music/嘘-艾索.mp3", "lrc": "music/嘘-艾索.lrc" },
+    { "title": "嘘", "artist": "艾索 (Pro)", "src": "music/嘘-艾索pro.mp3", "lrc": "music/嘘-艾索pro.lrc" },
+    { "title": "宝贝别哭", "artist": "艾索", "src": "music/宝贝别哭-艾索.mp3", "lrc": "music/宝贝别哭-艾索.lrc" },
+    { "title": "晚安喵", "artist": "艾索", "src": "music/晚安喵-艾索.mp3", "lrc": "music/晚安喵-艾索.lrc" },
+    { "title": "嘿咻狂想曲", "artist": "", "src": "music/嘿咻狂想曲.mp3" },
+    { "title": "有你为家", "artist": "醉雪", "src": "music/有你为家（《罗小黑战记》无限&amp;小黑原创同人曲）-醉雪.mp3", "lrc": "music/有你为家（《罗小黑战记》无限&amp;小黑原创同人曲）-醉雪.lrc" },
+    { "title": "走过世界每个角落", "artist": "周笔畅", "src": "music/走过世界每个角落-周笔畅.mp3", "lrc": "music/走过世界每个角落-周笔畅.lrc" },
+    { "title": "Unity", "artist": "", "src": "music/unity.mp3" },
+    { "title": "梦游", "artist": "罗小黑战记", "src": "music/梦游-罗小黑战记.m4a", "lrc": "music/梦游-罗小黑战记.lrc", "cover": "music/梦游-罗小黑战记-封面.jpg" }
+  ],
+  "updatedAt": 0
+}

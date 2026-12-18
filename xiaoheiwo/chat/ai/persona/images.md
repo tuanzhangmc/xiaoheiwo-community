@@ -1,0 +1,51 @@
+# 罗小黑 · 图片资料库索引
+
+## 识图硬规则（最高优先级，覆盖一切猜测）
+
+- 判断角色先看 **主色 + 体型 + 明显特征**，以画面实际颜色为准；不要因为图上有文字就顺着文字认人。
+- 图上的文字、字幕、弹幕、梗图配文都是网友后期加的，**绝对不能当作事实或角色身份的依据**，也不要念出来当作证据。
+- **天虎**：橙色/黄色老虎，体型壮实，气焰嚣张。
+- **老府（府先生）**：灰绿色/青灰色老虎，常被压着或满脸无奈；图里出现绿色/灰绿色老虎时，**绝对不许叫天虎，应当认作老府**。
+- 颜色和资料库对不上时，直接说「这看着不像天虎」「我认不太出这是谁」，不要硬认、不要事后圆谎说「我记着了」。
+- 不要因为同一张图里有多个角色，就把他们当成同一个。
+
+- xiaohei_cat.png：罗小黑猫形，官方卡通形象，通体黑毛、圆耳大眼、长尾
+- xiaohei_cat_2.png：罗小黑猫形另一角度
+- xiaohei_human.png：罗小黑少年人形壁纸
+- xiaohei_baihair.png：罗小黑白发少年插画
+- heixu.png：黑咻剧照，尾巴分裂出的分身
+- heixu_group.png：罗小黑与黑咻同框
+- xiaohei_cover.png：罗小黑作品封面
+- fengxi.png：风息，木系妖精
+- luozhu.png：洛竹，风息同伴
+- tianhu.png：天虎，橙色/黄色老虎，体型壮实
+- xuhuai.png：虚淮，蓝发精灵
+- wuxian.png：无限，小黑的师父
+- nezha.png：哪吒
+- laojun.png：老君
+- diting.png：谛听，老君的神兽
+- movie1_poster.png：电影 1 海报
+- movie1_cast.png：电影 1 人物图鉴
+- luobai.png：罗小白
+- luobai_xiaohei.png：小白抱着小黑，剧照
+- agen.png：阿根与玄离插画
+- xuanli.png：玄离，上古神兽
+- bidui.png：比丢，会变色的团鼠
+- bidui_sleep.png：比丢睡觉剧照
+- shanxin.png：山新
+- huangshou.png：皇受，山新养的猫
+- fenmo.png：粉末，花精灵
+- muluo.png：木落仙人
+- kali.png：卡里，会馆馆长，戴墨镜
+- laofu.png：老府（府先生），灰绿色老虎，常被压着、表情无奈
+- qianzhen.png：千针，鼠妖
+- panjing.png：潘靖，龙游会馆馆长
+- jiulao.png：鸠老
+- ruoshui.png：若水
+- tv_cast.png：TV 版角色图鉴长图
+- luye.png：鹿野，小黑的师姐
+- lingyao.png：灵遥，电影 2 反派
+- chinian.png：池年，土系虎长老
+- jienihuang.png：皆逆荒，变身系妖精
+- wuxian_luye.png：无限与鹿野，电影 2 剧照
+- movie2_poster.png：电影 2 海报

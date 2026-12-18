@@ -38,6 +38,7 @@ const cache = new Map(); // 绝对路径 -> 数据（内存缓存，供同步读
 function tableFor(filePath) {
   const f = String(filePath).replace(/\\/g, '/');
   if (f.endsWith('/chat/data/users.json')) return { table: 'chat_users', idKey: 'id' };
+  if (f.endsWith('/chat/data/user-tokens.json')) return { table: 'user_tokens', idKey: 'id' };
   if (f.endsWith('/chat/data/rooms.json')) return { table: 'chat_rooms', idKey: 'id' };
   if (f.endsWith('/chat/data/forum.json')) return { type: 'forum' };
   if (f.endsWith('/chat/plugins/market-meta.json')) return { table: 'plugin_market', single: true };
@@ -50,6 +51,7 @@ function tableFor(filePath) {
   if (f.endsWith('/yaoling-data/yaoling-users.json')) return { table: 'sso_users', objKey: true, col: 'id' };
   if (f.endsWith('/yaoling-data/yaoling-tokens.json')) return { table: 'sso_tokens', objKey: true, col: 'token' };
   if (f.endsWith('/yaoling-data/yaoling-sites.json')) return { table: 'sso_sites', idKey: 'id' };
+  if (f.endsWith('/yaoling-data/yaoling-mc-bindings.json')) return { table: 'sso_mc_bindings', objKey: true, col: 'k' };
   const m = f.match(/\/chat\/old_data\/messages_(.+)\.json$/);
   if (m) return { table: 'room_history', roomId: m[1] };
   return null;
@@ -78,6 +80,7 @@ const ROOT = path.resolve(__dirname, '..');
 async function preload() {
   const suffixes = [
     '/xiaoheiwo/chat/data/users.json',
+    '/xiaoheiwo/chat/data/user-tokens.json',
     '/xiaoheiwo/chat/data/rooms.json',
     '/xiaoheiwo/chat/data/forum.json',
     '/xiaoheiwo/chat/plugins/market-meta.json',

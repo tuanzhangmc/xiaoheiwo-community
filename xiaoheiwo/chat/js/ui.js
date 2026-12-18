@@ -28,6 +28,8 @@ const UIManager = {
 
         this.bindAdminPanelEvents();
 
+        this.bindMuteEvents();
+
         this.hideLoading();
     },
 
@@ -191,6 +193,14 @@ const UIManager = {
                     if (window.App && App.navigateTo) {
                         App.navigateTo('login', { tab: tabName }, true);
                     }
+
+                    // 切换 tab 时若该表单尚无验证码挑战（如页面加载时隐藏表单的请求丢失），补拉一题
+                    const keyMap = { login: 'login', register: 'register', forgot: 'forgot' };
+                    const captchaKey = keyMap[tabName];
+                    const hMap = { login: 'verifyHint', register: 'registerVerifyHint', forgot: 'forgotVerifyHint' };
+                    if (captchaKey && window.__captchaStates && !window.__captchaStates[captchaKey]?.challengeId) {
+                        this.requestCaptcha(captchaKey, hMap[captchaKey]);
+                    }
                 });
             });
             
@@ -223,7 +233,7 @@ const UIManager = {
                             document.getElementById('loginEmail')?.focus();
                         }
                         
-                        this.resetHumanVerify('verifyCanvas');
+                        this.resetHumanVerify('login', 'verifyHint');
                     });
                 });
             }
@@ -273,9 +283,9 @@ const UIManager = {
                 });
             }
             
-            this.initHumanVerify('verifyCanvas', 'humanVerify');
-            this.initHumanVerify('registerVerifyCanvas', 'registerHumanVerify');
-            this.initHumanVerify('forgotVerifyCanvas', 'forgotHumanVerify');
+            this.initHumanVerify('login', 'verifyBox', 'verifyCheckbox', 'verifyPuzzle', 'verifyCanvas', 'verifySlider', 'verifyPiece', 'verifyHandle', 'verifyHint');
+            this.initHumanVerify('register', 'registerVerifyBox', 'registerVerifyCheckbox', 'registerVerifyPuzzle', 'registerVerifyCanvas', 'registerVerifySlider', 'registerVerifyPiece', 'registerVerifyHandle', 'registerVerifyHint');
+            this.initHumanVerify('forgot', 'forgotVerifyBox', 'forgotVerifyCheckbox', 'forgotVerifyPuzzle', 'forgotVerifyCanvas', 'forgotVerifySlider', 'forgotVerifyPiece', 'forgotVerifyHandle', 'forgotVerifyHint');
             
             const avatarOptions = loginModal.querySelectorAll('.avatar-option');
             avatarOptions.forEach(option => {
@@ -380,6 +390,12 @@ const UIManager = {
         
         const settings = Storage.getSettings();
         
+        // 主题单选按当前设置同步（无存值时用 HTML 默认 auto）
+        const savedTheme = settings.theme || 'auto';
+        themeOptions.forEach(option => {
+            option.checked = (option.value === savedTheme);
+        });
+        
         const notificationSound = document.getElementById('notificationSound');
         if (notificationSound) {
             notificationSound.checked = settings.notificationSound;
@@ -417,6 +433,14 @@ const UIManager = {
             showTimestamps.checked = settings.showTimestamps;
             showTimestamps.addEventListener('change', (event) => {
                 Storage.updateSettings({ showTimestamps: event.target.checked });
+            });
+        }
+
+        const developerMode = document.getElementById('developerMode');
+        if (developerMode) {
+            developerMode.checked = settings.developerMode;
+            developerMode.addEventListener('change', (event) => {
+                Storage.updateSettings({ developerMode: event.target.checked });
             });
         }
     },
@@ -540,6 +564,7 @@ const UIManager = {
     showModal(modalId) {
         const modal = document.getElementById(modalId);
         if (modal) {
+            modal.classList.remove('hidden');
             modal.style.display = 'flex';
             document.body.style.overflow = 'hidden';
         }
@@ -747,26 +772,23 @@ const UIManager = {
                 return;
             }
             
-            if (!this.isHumanVerified('verifyCanvas')) {
+            if (!this.isHumanVerified('login')) {
                 this.showError('请先完成人机验证');
                 return;
             }
             
             console.log('[登录调试] 开始账号密码登录...');
+            const captchaData = this.getCaptchaData('login');
             UserManager.login(username, password, (success, message) => {
                 console.log('[登录调试] 账号密码登录结果:', success, message);
                 if (success) {
                     this.closeModal('loginModal');
                     App.initAfterLogin();
-                    ChatManager.handleSystemMessage({
-                        content: `欢迎 ${UserManager.getCurrentUser().nickname} 加入罗小黑聊天室！`,
-                        timestamp: Date.now()
-                    });
                 } else {
                     this.showError(message);
-                    this.resetHumanVerify('verifyCanvas');
+                    this.resetHumanVerify('login', 'verifyHint');
                 }
-            });
+            }, false, captchaData.captchaId, captchaData.captchaAnswer);
         } else {
             const email = document.getElementById('loginEmail').value.trim();
             const code = document.getElementById('loginCode').value.trim();
@@ -783,26 +805,23 @@ const UIManager = {
                 return;
             }
             
-            if (!this.isHumanVerified('verifyCanvas')) {
+            if (!this.isHumanVerified('login')) {
                 this.showError('请先完成人机验证');
                 return;
             }
             
             console.log('[登录调试] 开始邮箱验证码登录...');
+            const captchaData = this.getCaptchaData('login');
             UserManager.loginWithEmail(email, code, (success, message) => {
                 console.log('[登录调试] 邮箱验证码登录结果:', success, message);
                 if (success) {
                     this.closeModal('loginModal');
                     App.initAfterLogin();
-                    ChatManager.handleSystemMessage({
-                        content: `欢迎 ${UserManager.getCurrentUser().nickname} 加入罗小黑聊天室！`,
-                        timestamp: Date.now()
-                    });
                 } else {
                     this.showError(message);
-                    this.resetHumanVerify('verifyCanvas');
+                    this.resetHumanVerify('login', 'verifyHint');
                 }
-            });
+            }, captchaData.captchaId, captchaData.captchaAnswer);
         }
     },
     
@@ -845,11 +864,12 @@ const UIManager = {
             return;
         }
         
-        if (!this.isHumanVerified('registerVerifyCanvas')) {
+        if (!this.isHumanVerified('register')) {
             this.showError('请先完成人机验证');
             return;
         }
         
+        const captchaData = this.getCaptchaData('register');
         UserManager.registerWithEmail(username, password, email, code, avatar, (success, message) => {
             if (success) {
                 const authTabs = document.querySelectorAll('.auth-tab');
@@ -861,13 +881,13 @@ const UIManager = {
                 document.getElementById('loginForm').classList.add('active');
                 
                 form.reset();
-                this.resetHumanVerify('registerVerifyCanvas');
+                this.resetHumanVerify('register', 'registerVerifyHint');
                 this.showSuccess(message);
             } else {
                 this.showError(message);
-                this.resetHumanVerify('registerVerifyCanvas');
+                this.resetHumanVerify('register', 'registerVerifyHint');
             }
-        });
+        }, captchaData.captchaId, captchaData.captchaAnswer);
     },
     
     handleForgotSubmit(event) {
@@ -900,11 +920,12 @@ const UIManager = {
             return;
         }
         
-        if (!this.isHumanVerified('forgotVerifyCanvas')) {
+        if (!this.isHumanVerified('forgot')) {
             this.showError('请先完成人机验证');
             return;
         }
         
+        const captchaData = this.getCaptchaData('forgot');
         UserManager.resetPassword(email, code, newPassword, (success, message) => {
             if (success) {
                 const authTabs = document.querySelectorAll('.auth-tab');
@@ -916,13 +937,13 @@ const UIManager = {
                 document.getElementById('loginForm').classList.add('active');
                 
                 form.reset();
-                this.resetHumanVerify('forgotVerifyCanvas');
+                this.resetHumanVerify('forgot', 'forgotVerifyHint');
                 this.showSuccess(message);
             } else {
                 this.showError(message);
-                this.resetHumanVerify('forgotVerifyCanvas');
+                this.resetHumanVerify('forgot', 'forgotVerifyHint');
             }
-        });
+        }, captchaData.captchaId, captchaData.captchaAnswer);
     },
     
     sendVerificationCode(type) {
@@ -981,127 +1002,389 @@ const UIManager = {
         });
     },
     
-    initHumanVerify(canvasId, containerId) {
-        const canvas = document.getElementById(canvasId);
-        if (!canvas) return;
-        
-        // 移除旧的事件监听器，防止重复绑定
-        if (canvas._verifyClickHandler) {
-            canvas.removeEventListener('click', canvas._verifyClickHandler);
+    // 自写人机验证（服务端拼图滑块
+
+    initHumanVerify(key, boxId, checkboxId, puzzleId, canvasId, sliderId, pieceId, handleId, hintId) {
+        window.__captchaStates = window.__captchaStates || {};
+        if (!window.__captchaStates[key]) {
+            window.__captchaStates[key] = { challengeId: '', targetX: 0, seed: 0, offset: 0, verified: false };
         }
-        
+        const state = window.__captchaStates[key];
+
+        const checkboxEl = document.getElementById(checkboxId);
+        if (checkboxEl) {
+            // 复选框点击/键盘激活：仿 Cloudflare Turnstile，点击即向服务端提交挑战完成认证
+            const activate = () => {
+                if (state.verified) return;
+                // 挑战尚未就绪（请求中或失败），提示稍候
+                if (!state.challengeId) {
+                    // 退出登录后本地挑战已被清空：点击后才重新领取，领到后自动完成校验
+                    state.pendingClick = true;
+                    const hintEl = document.getElementById(hintId);
+                    if (hintEl) hintEl.textContent = '验证加载中，请稍候...';
+                    this.requestCaptcha(key, hintId);
+                    return;
+                }
+                // 点击模式：直接提交（offset 无意义，服务端点击模式仅校验挑战有效性）
+                const slider = document.getElementById(sliderId);
+                const piece = document.getElementById(pieceId);
+                const handle = document.getElementById(handleId);
+                this._submitOffset(key, slider, piece, handle, hintId);
+            };
+            checkboxEl.addEventListener('click', (e) => {
+                e.preventDefault();
+                activate();
+            });
+            checkboxEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    activate();
+                }
+            });
+        }
+
+        // 立即请求一题（每个表单各拿一个独立挑战）
+        this.requestCaptcha(key, hintId);
+    },
+
+    // 打开拼图面板：绘制背景、显示滑块轨道
+    _openPuzzle(key, boxId, puzzleId, canvasId, sliderId, pieceId, handleId, hintId) {
+        const state = window.__captchaStates[key];
+        const puzzleEl = document.getElementById(puzzleId);
+        if (puzzleEl) puzzleEl.style.display = 'block';
+        const hintEl = document.getElementById(hintId);
+        if (hintEl) hintEl.textContent = '请拖动滑块完成拼图';
+
+        const canvas = document.getElementById(canvasId);
+        if (canvas) this._drawPuzzle(canvas, state.seed);
+        this._bindSliderDrag(key, canvasId, sliderId, pieceId, handleId, hintId);
+    },
+
+    // 关闭某表单的拼图面板（切换 tab 或另一表单打开时）
+    _closePuzzle(key) {
+        if (window.__captchaPuzzleOpen === key) window.__captchaPuzzleOpen = null;
+        const keyToPuzzle = {
+            login: 'verifyPuzzle', register: 'registerVerifyPuzzle', forgot: 'forgotVerifyPuzzle'
+        };
+        const puzzleEl = document.getElementById(keyToPuzzle[key]);
+        if (puzzleEl) puzzleEl.style.display = 'none';
+    },
+
+    // 绘制拼图背景：用服务端种子生成确定性图案 + 缺口
+    _drawPuzzle(canvas, seed) {
+        if (!canvas) return;
         const ctx = canvas.getContext('2d');
-        const container = document.getElementById(containerId);
-        
-        let targetX = 0;
-        let targetY = 0;
-        
-        const drawVerify = () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            ctx.fillStyle = '#f0f0f0';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            
-            ctx.strokeStyle = '#ddd';
-            ctx.lineWidth = 1;
-            for (let i = 0; i < canvas.width; i += 40) {
-                ctx.beginPath();
-                ctx.moveTo(i, 0);
-                ctx.lineTo(i, canvas.height);
-                ctx.stroke();
-            }
-            for (let i = 0; i < canvas.height; i += 20) {
-                ctx.beginPath();
-                ctx.moveTo(0, i);
-                ctx.lineTo(canvas.width, i);
-                ctx.stroke();
-            }
-            
-            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-            let text = '';
-            for (let i = 0; i < 4; i++) {
-                text += chars.charAt(Math.floor(Math.random() * chars.length));
-            }
-            
-            targetX = Math.random() * (canvas.width - 60) + 10;
-            targetY = Math.random() * (canvas.height - 20) + 5;
-            
-            ctx.font = 'bold 24px Arial';
-            ctx.fillStyle = '#333';
-            ctx.fillText(text, targetX, targetY + 15);
-            
-            ctx.strokeStyle = '#FF6B6B';
-            ctx.lineWidth = 2;
+        const W = canvas.width, H = canvas.height;
+        // 种子伪随机
+        let s = (seed >>> 0) || 12345;
+        const rnd = () => {
+            s = (s * 1664525 + 1013904223) >>> 0;
+            return s / 4294967296;
+        };
+        // 背景
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, `hsl(${Math.floor(rnd() * 360)}, 45%, 82%)`);
+        grad.addColorStop(1, `hsl(${Math.floor(rnd() * 360)}, 50%, 70%)`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+        // 装饰圆形/波浪
+        for (let i = 0; i < 12; i++) {
             ctx.beginPath();
-            ctx.arc(targetX + 40, targetY, 8, 0, Math.PI * 2);
-            ctx.stroke();
-            
-            canvas.dataset.targetX = targetX + 40;
-            canvas.dataset.targetY = targetY;
-            canvas.dataset.verified = 'false';
-            canvas.classList.remove('verified');
+            ctx.arc(rnd() * W, rnd() * H, 6 + rnd() * 26, 0, Math.PI * 2);
+            ctx.fillStyle = `hsla(${Math.floor(rnd() * 360)}, 55%, 55%, ${0.15 + rnd() * 0.2})`;
+            ctx.fill();
+        }
+        // 缺口：挖出一个 50x50 的方块（用 targetX 定位）
+        // targetX 通过 canvas 的 data-* 传递（_bindSliderDrag 里读取）
+        const targetX = parseInt(canvas.dataset.targetX || '60', 10);
+        const gapY = Math.max(20, Math.floor(H / 2) - 25);
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillRect(targetX, gapY, 50, 50);
+        ctx.restore();
+        // 缺口边框提示
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(targetX, gapY, 50, 50);
+        // 记录缺口纵向位置供滑块使用
+        canvas.dataset.gapY = String(gapY);
+    },
+
+    // 绑定滑块拖拽：拖到与缺口对齐时校验
+    _bindSliderDrag(key, canvasId, sliderId, pieceId, handleId, hintId) {
+        const slider = document.getElementById(sliderId);
+        const piece = document.getElementById(pieceId);
+        const handle = document.getElementById(handleId);
+        const canvas = document.getElementById(canvasId);
+        if (!slider || !piece || !handle || !canvas) return;
+        const state = window.__captchaStates[key];
+        const gapY = parseInt(canvas.dataset.gapY || '0', 10);
+        const maxDrag = slider.clientWidth - handle.offsetWidth;
+
+        let dragging = false;
+        let startX = 0;
+        let startPiece = 0;
+
+        // 记录当前 CSS 像素偏移；提交时映射到画布内部坐标系（canvas.width 像素宽）
+        let currentCssOffset = 0;
+        // CSS 像素 -> 画布内部像素的缩放比例
+        const scaleToCanvas = () => {
+            const sliderW = slider.clientWidth || 1;
+            return canvas.width / sliderW;
         };
-        
-        drawVerify();
-        
-        const clickHandler = (e) => {
-            // 已通过验证则忽略点击
-            if (canvas.dataset.verified === 'true') return;
-            
-            const rect = canvas.getBoundingClientRect();
-            const clickX = e.clientX - rect.left;
-            const clickY = e.clientY - rect.top;
-            const tX = parseFloat(canvas.dataset.targetX);
-            const tY = parseFloat(canvas.dataset.targetY);
-            
-            const distance = Math.sqrt(Math.pow(clickX - tX, 2) + Math.pow(clickY - tY, 2));
-            
-            if (distance < 15) {
-                ctx.fillStyle = 'rgba(76, 175, 80, 0.3)';
-                ctx.beginPath();
-                ctx.arc(tX, tY, 15, 0, Math.PI * 2);
-                ctx.fill();
-                
-                ctx.font = '12px Arial';
-                ctx.fillStyle = '#4CAF50';
-                ctx.fillText('验证成功', canvas.width / 2 - 25, canvas.height - 10);
-                
-                canvas.dataset.verified = 'true';
-                canvas.classList.add('verified');
-                
-                if (container) {
-                    const hint = container.querySelector('.verify-hint');
-                    if (hint) hint.textContent = '验证成功';
-                }
+
+        const onMove = (clientX) => {
+            let dx = clientX - startX;
+            let left = Math.max(0, Math.min(maxDrag, startPiece + dx));
+            piece.style.left = left + 'px';
+            handle.style.left = left + 'px';
+            currentCssOffset = left;
+        };
+
+        const finish = () => {
+            dragging = false;
+            slider.classList.remove('dragging');
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+            document.removeEventListener('touchmove', onTouchMove);
+            document.removeEventListener('touchend', onTouchEnd);
+            // 映射到画布内部坐标后存储，供服务端校验（服务端 targetX 为画布内部像素）
+            state.offset = Math.round(currentCssOffset * scaleToCanvas());
+            // 提交偏移给服务端校验
+            this._submitOffset(key, slider, piece, handle, hintId);
+        };
+
+        const onMouseMove = (e) => { if (dragging) onMove(e.clientX); };
+        const onMouseUp = () => { if (dragging) finish(); };
+        const onTouchMove = (e) => {
+            if (dragging && e.touches.length) onMove(e.touches[0].clientX);
+        };
+        const onTouchEnd = () => { if (dragging) finish(); };
+
+        handle.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            dragging = true;
+            startX = e.clientX;
+            startPiece = parseInt(piece.style.left || '0', 10) || 0;
+            slider.classList.add('dragging');
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        });
+        handle.addEventListener('touchstart', (e) => {
+            if (e.touches.length) {
+                dragging = true;
+                startX = e.touches[0].clientX;
+                startPiece = parseInt(piece.style.left || '0', 10) || 0;
+                slider.classList.add('dragging');
+                document.addEventListener('touchmove', onTouchMove);
+                document.addEventListener('touchend', onTouchEnd);
+            }
+        }, { passive: true });
+    },
+
+    // 提交滑块偏移到服务端校验，通过则标记 verified
+    _submitOffset(key, slider, piece, handle, hintId) {
+        const state = window.__captchaStates[key];
+        if (!state || !state.challengeId) return;
+        const offset = state.offset || 0;
+        if (WebSocketManager.sendVerifyCaptcha) {
+            // 记录待校验上下文，服务端 captcha_verify_result 到达时据此渲染结果
+            window.__captchaPendingVerify = {
+                key,
+                slider,
+                piece,
+                handle,
+                hintId
+            };
+            WebSocketManager.sendVerifyCaptcha(state.challengeId, offset);
+            const hintEl = document.getElementById(hintId);
+            if (hintEl) hintEl.textContent = '验证中...';
+        } else {
+            // 兼容：本地按服务端容差近似判定（不推荐，正式走服务端）
+            const tol = 4;
+            if (Math.abs(offset - state.targetX) <= tol) {
+                this._markVerified(key, slider, piece, handle, hintId);
             } else {
-                drawVerify();
-                if (container) {
-                    const hint = container.querySelector('.verify-hint');
-                    if (hint) hint.textContent = '点击红色圆圈位置完成验证';
+                this._markFailed(slider, piece, handle, hintId);
+            }
+        }
+    },
+
+    // 服务端校验通过后的 UI 状态：绿色对勾 + 收起拼图
+    _markVerified(key, slider, piece, handle, hintId) {
+        const state = window.__captchaStates[key];
+        if (state) state.verified = true;
+        if (slider) slider.classList.add('success');
+        const hintEl = document.getElementById(hintId);
+        if (hintEl) hintEl.textContent = '验证通过 ✓';
+        // 延迟收起拼图，展示成功状态
+        setTimeout(() => {
+            if (window.__captchaPuzzleOpen === key) window.__captchaPuzzleOpen = null;
+            const keyToPuzzle = { login: 'verifyPuzzle', register: 'registerVerifyPuzzle', forgot: 'forgotVerifyPuzzle' };
+            const puzzleEl = document.getElementById(keyToPuzzle[key]);
+            if (puzzleEl) puzzleEl.style.display = 'none';
+            // 复选框变绿
+            const keyToCheckbox = { login: 'verifyCheckbox', register: 'registerVerifyCheckbox', forgot: 'forgotVerifyCheckbox' };
+            const cb = document.getElementById(keyToCheckbox[key]);
+            if (cb) cb.classList.add('checked');
+            const box = cb ? cb.closest('.turnstile-box') : null;
+            if (box) box.classList.add('verified');
+            const label = box ? box.querySelector('.turnstile-label') : null;
+            if (label) label.textContent = '验证通过';
+        }, 400);
+    },
+
+    // 校验失败：提示重试，重置拼图
+    _markFailed(slider, piece, handle, hintId) {
+        if (slider) slider.classList.add('error');
+        const hintEl = document.getElementById(hintId);
+        if (hintEl) hintEl.textContent = '未对齐，请重试';
+        setTimeout(() => {
+            if (slider) { slider.classList.remove('error', 'success'); }
+            if (piece) piece.style.left = '0px';
+            if (handle) handle.style.left = '0px';
+        }, 700);
+    },
+
+    // 向服务端请求新的验证码挑战，收到 captcha_challenge 后渲染
+    // 使用单一全局监听器 + FIFO 队列：每个请求把回调入队，服务器每个挑战弹出队首回调。
+    // 这样登录/注册/忘记密码三个表单各自拿到独立挑战，不会互相覆盖。
+    requestCaptcha(key, hintId) {
+        window.__captchaStates = window.__captchaStates || {};
+        window.__captchaQueue = window.__captchaQueue || [];
+
+        // 若全局监听器尚未注册，注册一个（只注册一次，避免多个监听器共享同一挑战）
+        if (!window.__captchaListenerRegistered) {
+            window.__captchaListenerRegistered = true;
+            WebSocketManager.on('captcha_challenge', (data) => {
+                const cb = window.__captchaQueue.shift();
+                if (cb) cb(data);
+            });
+            // 服务端校验结果回调：captcha_verify_result
+            WebSocketManager.on('captcha_verify_result', (data) => {
+                const pending = window.__captchaPendingVerify;
+                if (!pending) return;
+                window.__captchaPendingVerify = null;
+                if (data && data.success) {
+                    this._markVerified(pending.key, pending.slider, pending.piece, pending.handle, pending.hintId);
+                } else {
+                    this._markFailed(pending.slider, pending.piece, pending.handle, pending.hintId);
                 }
+            });
+        }
+
+        const state = window.__captchaStates[key] || { challengeId: '', targetX: 0, seed: 0, offset: 0, verified: false };
+        window.__captchaStates[key] = state;
+
+        // 重置状态
+        state.verified = false;
+        state.challengeId = '';
+        state.offset = 0;
+        const hintEl = document.getElementById(hintId);
+        if (hintEl) hintEl.textContent = '加载中...';
+
+        // 将渲染回调入队，待服务端挑战到达时分配
+        window.__captchaQueue.push((data) => {
+            if (!data || !data.challengeId) return;
+            state.challengeId = data.challengeId;
+            state.targetX = data.targetX || 0;
+            state.seed = data.seed || 0;
+            state.offset = 0;
+            // 把 targetX 写入各表单 canvas 的 data-*，绘制时读取
+            const keyToCanvas = { login: 'verifyCanvas', register: 'registerVerifyCanvas', forgot: 'forgotVerifyCanvas' };
+            const canvasEl = document.getElementById(keyToCanvas[key]);
+            if (canvasEl) {
+                canvasEl.dataset.targetX = String(state.targetX);
+                // 挑战到达后立即重绘拼图背景（用新 seed）
+                this._drawPuzzle(canvasEl, state.seed);
             }
-        };
-        
-        canvas.addEventListener('click', clickHandler);
-        canvas._verifyClickHandler = clickHandler;
-        canvas.drawVerify = drawVerify;
-    },
-    
-    isHumanVerified(canvasId) {
-        const canvas = document.getElementById(canvasId);
-        return canvas && canvas.dataset.verified === 'true';
-    },
-    
-    resetHumanVerify(canvasId) {
-        const canvas = document.getElementById(canvasId);
-        if (canvas && canvas.drawVerify) {
-            canvas.drawVerify();
-            canvas.classList.remove('verified');
-            const container = canvas.parentElement;
-            if (container) {
-                const hint = container.querySelector('.verify-hint');
-                if (hint) hint.textContent = '请点击验证区域完成人机验证';
+            if (hintEl) hintEl.textContent = '点击复选框完成人机验证';
+            // 用户在挑战加载完成前就点了复选框：领到挑战后自动提交
+            if (state.pendingClick) {
+                state.pendingClick = false;
+                const keyToSlider = { login: 'verifySlider', register: 'registerVerifySlider', forgot: 'forgotVerifySlider' };
+                const keyToPiece = { login: 'verifyPiece', register: 'registerVerifyPiece', forgot: 'forgotVerifyPiece' };
+                const keyToHandle = { login: 'verifyHandle', register: 'registerVerifyHandle', forgot: 'forgotVerifyHandle' };
+                this._submitOffset(
+                    key,
+                    document.getElementById(keyToSlider[key]),
+                    document.getElementById(keyToPiece[key]),
+                    document.getElementById(keyToHandle[key]),
+                    hintId
+                );
             }
+        });
+        WebSocketManager.sendGetCaptcha();
+    },
+
+    // 是否已通过验证（复选框已变绿）
+    isHumanVerified(key) {
+        const states = window.__captchaStates || {};
+        const state = states[key];
+        return !!(state && state.challengeId && state.verified);
+    },
+
+    // 获取验证码数据 { captchaId, captchaAnswer }
+    getCaptchaData(key) {
+        const states = window.__captchaStates || {};
+        const state = states[key];
+        if (!state || !state.challengeId) return { captchaId: '', captchaAnswer: '' };
+        return { captchaId: state.challengeId, captchaAnswer: String(state.offset) };
+    },
+
+    // 只清空本地验证状态与界面，不请求新挑战（退出登录时用）
+    clearHumanVerifyState(key) {
+        window.__captchaStates = window.__captchaStates || {};
+        const state = window.__captchaStates[key];
+        if (state) {
+            state.challengeId = '';
+            state.offset = 0;
+            state.verified = false;
+            state.pendingClick = false;
+        }
+        const keyToHint = { login: 'verifyHint', register: 'registerVerifyHint', forgot: 'forgotVerifyHint' };
+        const hintEl = document.getElementById(keyToHint[key]);
+        if (hintEl) hintEl.textContent = '点击复选框完成人机验证';
+        if (window.__captchaPuzzleOpen === key) window.__captchaPuzzleOpen = null;
+        const keyToPuzzle = { login: 'verifyPuzzle', register: 'registerVerifyPuzzle', forgot: 'forgotVerifyPuzzle' };
+        const puzzleEl = document.getElementById(keyToPuzzle[key]);
+        if (puzzleEl) puzzleEl.style.display = 'none';
+        const keyToCheckbox = { login: 'verifyCheckbox', register: 'registerVerifyCheckbox', forgot: 'forgotVerifyCheckbox' };
+        const cb = document.getElementById(keyToCheckbox[key]);
+        if (cb) {
+            cb.classList.remove('checked');
+            const box = cb.closest('.turnstile-box');
+            if (box) box.classList.remove('verified');
+            const label = box ? box.querySelector('.turnstile-label') : null;
+            if (label) label.textContent = '我不是机器人';
+        }
+    },
+
+    resetHumanVerify(key, hintId) {
+        // 重置并重新请求一题
+        window.__captchaStates = window.__captchaStates || {};
+        if (!window.__captchaStates[key]) {
+            window.__captchaStates[key] = { challengeId: '', targetX: 0, seed: 0, offset: 0, verified: false };
+        }
+        const state = window.__captchaStates[key];
+        state.challengeId = '';
+        state.offset = 0;
+        state.verified = false;
+        // 复位 UI：收起拼图、复选框恢复未选
+        const keyToPuzzle = { login: 'verifyPuzzle', register: 'registerVerifyPuzzle', forgot: 'forgotVerifyPuzzle' };
+        const puzzleEl = document.getElementById(keyToPuzzle[key]);
+        if (puzzleEl) puzzleEl.style.display = 'none';
+        const keyToCheckbox = { login: 'verifyCheckbox', register: 'registerVerifyCheckbox', forgot: 'forgotVerifyCheckbox' };
+        const cb = document.getElementById(keyToCheckbox[key]);
+        if (cb) {
+            cb.classList.remove('checked');
+            const box = cb.closest('.turnstile-box');
+            if (box) box.classList.remove('verified');
+            const label = box ? box.querySelector('.turnstile-label') : null;
+            if (label) label.textContent = '我不是机器人';
+        }
+        if (hintId) {
+            this.requestCaptcha(key, hintId);
         }
     },
     
@@ -1206,10 +1489,14 @@ const UIManager = {
             userItem.dataset.username = user.username;
             const nick = user.nickname || user.username;
             userItem.innerHTML = `
-                <img src="${UserManager.getAvatarUrl(user.avatar)}" alt="${nick}" class="avatar" onerror="this.src='assets/images/lxh.png'">
+                <span class="online-avatar-wrap">
+                    <img src="${UserManager.getAvatarUrl(user.avatar)}" alt="${nick}" class="avatar" onerror="this.src='assets/images/avatar1.jpg'">
+                    ${user.verified ? `<span class="online-avatar-verified ${user.verifyType === 'official' ? 'is-official' : ''}" title="${user.verifyLabel || (user.verifyType === 'official' ? '官方认证' : 'B站UP认证')}"><i class="fas fa-check"></i></span>` : ''}
+                </span>
                 <div class="user-info">
-                    <div class="user-name">${nick}${user.title ? Utils.renderTitleBadge(user.title) : ''}</div>
+                    <div class="user-name">${nick}${Utils.renderUserBadges(user)}</div>
                     <div class="user-status">${user.status === 'online' ? '在线' : user.status === 'away' ? '离开' : '离线'}</div>
+                    ${user.signature ? `<div class="user-signature">${Utils.escapeHtml(user.signature)}</div>` : ''}
                 </div>
                 <span class="status ${user.status}"></span>
             `;
@@ -1278,7 +1565,9 @@ const UIManager = {
         
         const serverStatus = document.getElementById('serverStatus');
         if (serverStatus) {
-            serverStatus.className = `status ${WebSocketManager.isConnected() ? 'online' : 'offline'}`;
+            const isOnline = WebSocketManager.isConnected();
+            serverStatus.className = `status ${isOnline ? 'online' : 'offline'}`;
+            serverStatus.textContent = isOnline ? '在线' : '离线';
         }
         
         const connectionTime = document.getElementById('connectionTime');
@@ -1293,24 +1582,139 @@ const UIManager = {
         }
     },
 
+    // 顶部连接状态横幅：服务器/frp 掉线时明确提示，而不是静默重连
+    showConnectionBanner(message, state, showReload) {
+        let el = document.getElementById('connectionBanner');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'connectionBanner';
+            el.className = 'connection-banner';
+            el.innerHTML = '<span class="conn-dot"></span><span class="conn-text"></span><button type="button" class="conn-reload">刷新页面</button>';
+            document.body.appendChild(el);
+            const btn = el.querySelector('.conn-reload');
+            if (btn) btn.addEventListener('click', () => location.reload());
+        }
+        if (this._connBannerTimer) {
+            clearTimeout(this._connBannerTimer);
+            this._connBannerTimer = null;
+        }
+        el.className = 'connection-banner ' + (state || 'reconnecting');
+        const textEl = el.querySelector('.conn-text');
+        if (textEl) textEl.textContent = message;
+        const btn = el.querySelector('.conn-reload');
+        if (btn) btn.style.display = showReload ? 'inline-flex' : 'none';
+        el.style.display = 'flex';
+    },
+
+    isConnectionBannerVisible() {
+        const el = document.getElementById('connectionBanner');
+        return !!(el && el.style.display !== 'none' && el.style.display !== '');
+    },
+
+    showConnectionRestored() {
+        this.showConnectionBanner('连接已恢复', 'online', false);
+        this._connBannerTimer = setTimeout(() => {
+            this.hideConnectionBanner();
+        }, 2200);
+    },
+
+    hideConnectionBanner() {
+        if (this._connBannerTimer) {
+            clearTimeout(this._connBannerTimer);
+            this._connBannerTimer = null;
+        }
+        const el = document.getElementById('connectionBanner');
+        if (el) el.style.display = 'none';
+    },
+
     showToast(message, type = 'info', duration = 3000) {
-        
+        // 右下角卡片式提示：图标 + 标题 + 内容 + 关闭，堆叠在 #toastStack
+        let stack = document.getElementById('toastStack');
+        if (!stack) {
+            stack = document.createElement('div');
+            stack.id = 'toastStack';
+            document.body.appendChild(stack);
+        }
+
+        const meta = {
+            success: { icon: 'fa-check', title: '成功' },
+            error: { icon: 'fa-times', title: '错误' },
+            warning: { icon: 'fa-exclamation', title: '警告' },
+            info: { icon: 'fa-info', title: '提示' }
+        }[type] || { icon: 'fa-info', title: '提示' };
+
         const toast = document.createElement('div');
         toast.className = `toast toast-${type}`;
-        toast.textContent = message;
-        
-        document.body.appendChild(toast);
-        
-        setTimeout(() => {
-            toast.classList.add('show');
-        }, 100);
-        
-        setTimeout(() => {
+
+        const icon = document.createElement('div');
+        icon.className = 'toast-icon';
+        icon.innerHTML = `<i class="fas ${meta.icon}"></i>`;
+
+        const body = document.createElement('div');
+        body.className = 'toast-body';
+        const title = document.createElement('div');
+        title.className = 'toast-title';
+        title.textContent = meta.title;
+        const msg = document.createElement('div');
+        msg.className = 'toast-msg';
+        if (typeof message === 'string' || typeof message === 'number') {
+            msg.textContent = message;
+        } else if (message && message.nodeType === 1) {
+            msg.appendChild(message);
+        }
+        body.appendChild(title);
+        body.appendChild(msg);
+
+        const closeBtn = document.createElement('button');
+        closeBtn.className = 'toast-close';
+        closeBtn.type = 'button';
+        closeBtn.setAttribute('aria-label', '关闭');
+        closeBtn.textContent = '×';
+
+        toast.appendChild(icon);
+        toast.appendChild(body);
+        toast.appendChild(closeBtn);
+        stack.appendChild(toast);
+
+        let removed = false;
+        const dismiss = () => {
+            if (removed) return;
+            removed = true;
             toast.classList.remove('show');
             setTimeout(() => {
-                document.body.removeChild(toast);
-            }, 300);
-        }, duration);
+                if (toast.parentNode) toast.parentNode.removeChild(toast);
+            }, 280);
+        };
+        closeBtn.addEventListener('click', dismiss);
+
+        requestAnimationFrame(() => toast.classList.add('show'));
+        setTimeout(dismiss, duration);
+    },
+
+    // 顶部同步提示条：历史消息同步期间常驻，避免用户以为卡死
+    showSyncHint(message = '正在同步历史记录') {
+        let el = document.getElementById('historySyncHint');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'historySyncHint';
+            el.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font-size:13px;line-height:1;box-shadow:0 4px 16px rgba(0,0,0,.25);pointer-events:none;transition:opacity .25s ease;backdrop-filter:blur(6px);';
+            el.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i><span></span>';
+            document.body.appendChild(el);
+            el.style.opacity = '0';
+            requestAnimationFrame(() => { el.style.opacity = '1'; });
+        }
+        const text = el.querySelector('span');
+        if (text) text.textContent = message;
+        requestAnimationFrame(() => { el.style.opacity = '1'; });
+    },
+
+    hideSyncHint() {
+        const el = document.getElementById('historySyncHint');
+        if (!el) return;
+        el.style.opacity = '0';
+        setTimeout(() => {
+            if (el.parentNode) el.parentNode.removeChild(el);
+        }, 260);
     },
 
     fileToBase64(file) {
@@ -1509,6 +1913,24 @@ const UIManager = {
                 changeEmailBtnSpan.textContent = '绑定邮箱';
             }
         }
+
+        // 账号安全：B站身份绑定状态（网页端只展示状态与解绑，不提供绑定入口）
+        const toyBindStatus = document.getElementById('toyBindStatus');
+        const toyUnbindBtn = document.getElementById('toyUnbindBtn');
+        const toyBindHint = document.getElementById('toyBindHint');
+        const toyUnbindPassword = document.getElementById('toyUnbindPassword');
+        if (toyBindStatus) {
+            if (user.toyBound) {
+                toyBindStatus.innerHTML = '<span style="color:#16a34a;"><i class="fas fa-check-circle"></i> 已绑定B站身份</span>';
+                if (toyUnbindBtn) toyUnbindBtn.style.display = '';
+                if (toyBindHint) toyBindHint.textContent = '绑定后可在 Toy 内一键登录；解绑后需用账号密码登录';
+            } else {
+                toyBindStatus.textContent = '未绑定';
+                if (toyUnbindBtn) toyUnbindBtn.style.display = 'none';
+                if (toyUnbindPassword) { toyUnbindPassword.style.display = 'none'; toyUnbindPassword.value = ''; }
+                if (toyBindHint) toyBindHint.textContent = '如需绑定，请在 Toy 客户端登录后按提示绑定，账号仍是同一个';
+            }
+        }
     },
     
     bindProfileEvents() {
@@ -1680,6 +2102,67 @@ const UIManager = {
                 this.saveProfile();
             });
         }
+
+        // 账号安全：解绑 B站身份（需密码）
+        const toyUnbindBtn = document.getElementById('toyUnbindBtn');
+        const toyUnbindPassword = document.getElementById('toyUnbindPassword');
+        if (toyUnbindBtn) {
+            toyUnbindBtn.addEventListener('click', () => {
+                const self = this;
+                if (toyUnbindPassword && toyUnbindPassword.style.display === 'none') {
+                    toyUnbindPassword.style.display = '';
+                    toyUnbindPassword.focus();
+                    toyUnbindBtn.querySelector('span').textContent = '确认解绑';
+                    return;
+                }
+                const pwd = toyUnbindPassword ? toyUnbindPassword.value : '';
+                if (!pwd) { self.showToast('请输入登录密码'); return; }
+                toyUnbindBtn.disabled = true;
+                WebSocketManager.once('toyUnbindResult', (data) => {
+                    toyUnbindBtn.disabled = false;
+                    if (data && data.success) {
+                        self.showToast(data.message || '已解绑');
+                        if (UserManager.currentUser) {
+                            UserManager.currentUser.toyBound = false;
+                            Storage.saveUserInfo(UserManager.currentUser);
+                        }
+                        self.fillProfileForm();
+                    } else {
+                        self.showToast((data && data.message) || '解绑失败');
+                    }
+                });
+                WebSocketManager.sendToyUnbind(pwd);
+            });
+        }
+
+        // 账号安全：修改密码
+        const changePasswordBtn = document.getElementById('changePasswordBtn');
+        if (changePasswordBtn) {
+            changePasswordBtn.addEventListener('click', () => {
+                const self = this;
+                const oldPwd = (document.getElementById('oldPasswordInput')?.value || '');
+                const newPwd = (document.getElementById('newPasswordInput')?.value || '');
+                if (newPwd.length < 6) { self.showToast('新密码至少需要 6 位'); return; }
+                changePasswordBtn.disabled = true;
+                WebSocketManager.once('passwordChanged', (data) => {
+                    changePasswordBtn.disabled = false;
+                    if (data && data.success) {
+                        self.showToast(data.message || '密码已更新');
+                        const o = document.getElementById('oldPasswordInput');
+                        const n = document.getElementById('newPasswordInput');
+                        if (o) o.value = '';
+                        if (n) n.value = '';
+                        if (UserManager.currentUser) {
+                            UserManager.currentUser.password = newPwd;
+                            Storage.saveUserInfo(UserManager.currentUser);
+                        }
+                    } else {
+                        self.showToast((data && data.message) || '修改失败');
+                    }
+                });
+                WebSocketManager.sendChangePassword(oldPwd, newPwd);
+            });
+        }
         
         if (copyIdBtn) {
             copyIdBtn.addEventListener('click', () => {
@@ -1837,11 +2320,11 @@ const UIManager = {
             return `
                 <li class="user-item friend-item ${onlineClass}" data-user-id="${friend.id}" data-username="${friend.username}">
                     <div class="user-avatar">
-                        <img src="${avatarUrl}" alt="${Utils.escapeHtml(nick)}" onerror="this.src='assets/images/lxh.png'">
+                        <img src="${avatarUrl}" alt="${Utils.escapeHtml(nick)}" onerror="this.src='assets/images/avatar1.jpg'">
                         <span class="online-status"></span>
                     </div>
                     <div class="user-info">
-                        <span class="user-name">${Utils.escapeHtml(nick)}${friend.title ? Utils.renderTitleBadge(friend.title) : ''}</span>
+                        <span class="user-name">${Utils.escapeHtml(nick)}${Utils.renderUserBadges(friend)}</span>
                         <span class="user-signature">${signature}</span>
                     </div>
                     <div class="friend-arrow">
@@ -1997,39 +2480,6 @@ const UIManager = {
             privateChatEmojiBtn.addEventListener('click', () => {
                 console.log('privateChatEmojiBtn clicked');
                 this.toggleEmojiPanel();
-            });
-        }
-        
-        const privateChatImageBtn = document.getElementById('privateChatImageBtn');
-        const privateChatImageInput = document.getElementById('privateChatImageInput');
-        if (privateChatImageBtn && privateChatImageInput) {
-            privateChatImageBtn.addEventListener('click', () => {
-                privateChatImageInput.click();
-            });
-            privateChatImageInput.addEventListener('change', (event) => {
-                this.handlePrivateChatImageUpload(event);
-            });
-        }
-        
-        const privateChatVideoBtn = document.getElementById('privateChatVideoBtn');
-        const privateChatVideoInput = document.getElementById('privateChatVideoInput');
-        if (privateChatVideoBtn && privateChatVideoInput) {
-            privateChatVideoBtn.addEventListener('click', () => {
-                privateChatVideoInput.click();
-            });
-            privateChatVideoInput.addEventListener('change', (event) => {
-                this.handlePrivateChatVideoUpload(event);
-            });
-        }
-        
-        const privateChatFileBtn = document.getElementById('privateChatFileBtn');
-        const privateChatFileInput = document.getElementById('privateChatFileInput');
-        if (privateChatFileBtn && privateChatFileInput) {
-            privateChatFileBtn.addEventListener('click', () => {
-                privateChatFileInput.click();
-            });
-            privateChatFileInput.addEventListener('change', (event) => {
-                this.handlePrivateChatFileUpload(event);
             });
         }
         
@@ -2332,6 +2782,28 @@ const UIManager = {
             });
         }
 
+        const titleSearchBtn = document.getElementById('adminTitleSearchBtn');
+        if (titleSearchBtn) titleSearchBtn.addEventListener('click', () => this.findTitleUser());
+        const titleSearchInput = document.getElementById('adminTitleSearchInput');
+        if (titleSearchInput) {
+            titleSearchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); this.findTitleUser(); }
+            });
+        }
+        const titleResult = document.getElementById('adminTitleUserResult');
+        if (titleResult) {
+            titleResult.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-title-action]');
+                if (!btn) return;
+                this.setUserTitle(btn.dataset.userId, btn.dataset.titleAction === 'clear');
+            });
+            titleResult.addEventListener('input', (e) => {
+                if (e.target && (e.target.id === 'adminTitleInput' || e.target.id === 'adminTitleColorInput')) {
+                    this.updateTitleBadgePreview();
+                }
+            });
+        }
+
         const refreshRoomBtn = document.getElementById('refreshRoomList');
         if (refreshRoomBtn) {
             refreshRoomBtn.addEventListener('click', () => this.loadAdminRooms());
@@ -2345,6 +2817,15 @@ const UIManager = {
         const confirmCreateRoom = document.getElementById('adminConfirmCreateRoom');
         if (confirmCreateRoom) {
             confirmCreateRoom.addEventListener('click', () => this.adminCreateRoom());
+        }
+
+        const addUserBtn = document.getElementById('adminAddUserBtn');
+        if (addUserBtn) {
+            addUserBtn.addEventListener('click', () => this.showModal('adminAddUserModal'));
+        }
+        const confirmAddUser = document.getElementById('adminConfirmAddUser');
+        if (confirmAddUser) {
+            confirmAddUser.addEventListener('click', () => this.adminAddUser());
         }
 
         const refreshMsgBtn = document.getElementById('refreshMessageList');
@@ -2362,6 +2843,22 @@ const UIManager = {
             sendAnnBtn.addEventListener('click', () => this.adminSendAnnouncement());
         }
 
+        const annRefreshBtn = document.getElementById('chatAdminAnnounceRefresh');
+        if (annRefreshBtn) {
+            annRefreshBtn.addEventListener('click', () => this.loadAdminAnnouncements());
+        }
+
+        // AI 罗小黑配置
+        const aiSaveBtn = document.getElementById('aiSaveBtn');
+        if (aiSaveBtn) {
+            aiSaveBtn.addEventListener('click', () => this.saveAdminAIConfig());
+        }
+        const aiReloadBtn = document.getElementById('aiReloadBtn');
+        if (aiReloadBtn) {
+            aiReloadBtn.addEventListener('click', () => this.loadAdminAIConfig());
+        }
+        WebSocketManager.on('adminAIConfig', (data) => this.renderAdminAIConfig(data));
+
         const annTargetRadios = document.querySelectorAll('input[name="annTarget"]');
         annTargetRadios.forEach(radio => {
             radio.addEventListener('change', (e) => {
@@ -2372,6 +2869,12 @@ const UIManager = {
             });
         });
 
+        WebSocketManager.on('admin_title_user', (data) => this.renderTitleUserResult(data));
+        WebSocketManager.on('admin_title_set_result', (data) => {
+            if (!data) return;
+            this.showToast(data.message || (data.success ? '已更新头衔' : '操作失败'), data.success ? 'success' : 'error');
+            if (data.success && data.title !== undefined) this.syncTitleResultAfterSet(data);
+        });
         WebSocketManager.on('adminStats', (data) => this.renderAdminStats(data));
         WebSocketManager.on('adminUsers', (data) => this.renderAdminUsers(data.users));
         WebSocketManager.on('adminRooms', (data) => this.renderAdminRooms(data.rooms));
@@ -2382,6 +2885,16 @@ const UIManager = {
             this.loadAdminStats();
         });
         WebSocketManager.on('adminUnbanUserResult', (data) => {
+            this.showToast(data.message);
+            this.loadAdminUsers();
+            this.loadAdminStats();
+        });
+        WebSocketManager.on('adminMuteUserResult', (data) => {
+            this.showToast(data.message);
+            this.loadAdminUsers();
+            this.loadAdminStats();
+        });
+        WebSocketManager.on('adminUnmuteUserResult', (data) => {
             this.showToast(data.message);
             this.loadAdminUsers();
             this.loadAdminStats();
@@ -2408,9 +2921,50 @@ const UIManager = {
             this.loadAdminStats();
             this.populateAdminRoomSelects();
         });
+        WebSocketManager.on('adminCreateUserResult', (data) => {
+            this.showToast(data.message);
+            const btn = document.getElementById('adminConfirmAddUser');
+            if (btn) { btn.disabled = false; btn.textContent = '添加'; }
+            if (data.success) {
+                this.closeModal('adminAddUserModal');
+                const u = document.getElementById('adminNewUsername');
+                const n = document.getElementById('adminNewNickname');
+                const p = document.getElementById('adminNewUserPassword');
+                if (u) u.value = '';
+                if (n) n.value = '';
+                if (p) p.value = '';
+                this.loadAdminUsers();
+                this.loadAdminStats();
+            }
+        });
         WebSocketManager.on('adminAnnouncementResult', (data) => {
             this.showToast(data.message);
             this.loadAdminStats();
+            if (data && data.success) this.loadAdminAnnouncements();
+        });
+        // 公告列表 / 删除结果（聊天室后台内置的公告管理）
+        WebSocketManager.on('admin_announcements_list', (data) => {
+            // 聊天室后台只管默认房间（general）的公告，论坛的公告不在这个面板出现
+            if (data && data.scope && data.scope !== 'general') return;
+            this.renderChatAdminAnnouncements(data);
+        });
+        WebSocketManager.on('admin_delete_announcement_result', (data) => {
+            if (!data) return;
+            this.showToast(data.message || (data.success ? '公告已删除' : '删除失败'));
+            if (data.success) {
+                this.loadAdminAnnouncements();
+                this.loadAdminStats();
+            }
+        });
+        WebSocketManager.on('announcement_deleted', (data) => {
+            if (!data || !data.id) return;
+            const box = document.getElementById('chatAdminAnnounceList');
+            if (!box) return;
+            const item = box.querySelector(`[data-announce-id="${data.id}"]`);
+            if (item) item.remove();
+            if (!box.querySelector('.forum-admin-announce-item')) {
+                box.innerHTML = '<div class="forum-admin-announce-meta">暂无公告</div>';
+            }
         });
         WebSocketManager.on('adminDeleteMessageResult', (data) => {
             this.showToast(data.message);
@@ -2454,7 +3008,9 @@ const UIManager = {
             users: '用户管理',
             rooms: '房间管理',
             messages: '消息监控',
-            announcements: '系统公告'
+            announcements: '系统公告',
+            titles: '头衔管理',
+            ai: 'AI 罗小黑'
         };
         const titleEl = document.getElementById('adminPageTitle');
         if (titleEl) {
@@ -2464,6 +3020,86 @@ const UIManager = {
         if (tab === 'users') this.loadAdminUsers();
         if (tab === 'rooms') this.loadAdminRooms();
         if (tab === 'messages') this.loadAdminMessages();
+        if (tab === 'announcements') this.loadAdminAnnouncements();
+        if (tab === 'ai') this.loadAdminAIConfig();
+    },
+
+    loadAdminAIConfig() {
+        WebSocketManager.adminGetAIConfig();
+    },
+
+    renderAdminAIConfig(data) {
+        const cfg = data && data.config;
+        if (!cfg) return;
+        const setVal = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val === undefined || val === null ? '' : val;
+        };
+        const setChecked = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.checked = !!val;
+        };
+
+        setChecked('aiEnabled', cfg.enabled);
+        setVal('aiBaseUrl', cfg.baseUrl || '');
+        setVal('aiModel', cfg.model || '');
+        setVal('aiTriggerKeywords', (cfg.triggerKeywords || []).join('，'));
+        setVal('aiContextLimit', cfg.contextLimit);
+        setVal('aiTemperature', cfg.temperature);
+        setVal('aiMaxTokens', cfg.maxTokens);
+        setVal('aiCooldown', cfg.cooldownMs);
+        setVal('aiMaxReplies', cfg.maxRepliesPerMinute);
+        setChecked('aiSilenceWhenAlone', cfg.silenceWhenAlone);
+        setVal('aiSearchProvider', cfg.searchProvider || 'none');
+        setChecked('aiAutoChatEnabled', cfg.autoChatEnabled);
+        setChecked('aiJoinGreetEnabled', cfg.joinGreetEnabled);
+        setVal('aiAutoChatIntervalMin', cfg.autoChatIntervalMin);
+
+        // 密钥不回显，只提示是否已配置
+        const keyInput = document.getElementById('aiApiKey');
+        if (keyInput) keyInput.value = '';
+        const searchKeyInput = document.getElementById('aiSearchApiKey');
+        if (searchKeyInput) searchKeyInput.value = '';
+        const keyHint = document.getElementById('aiKeyHint');
+        if (keyHint) keyHint.textContent = cfg.hasApiKey ? '已配置 API Key（留空保持不变）' : '尚未配置 API Key';
+        const configHint = document.getElementById('aiConfigHint');
+        if (configHint && data.message) configHint.textContent = data.message;
+    },
+
+    saveAdminAIConfig() {
+        const val = (id) => {
+            const el = document.getElementById(id);
+            return el ? String(el.value || '').trim() : '';
+        };
+        const checked = (id) => {
+            const el = document.getElementById(id);
+            return !!(el && el.checked);
+        };
+        const payload = {
+            enabled: checked('aiEnabled'),
+            baseUrl: val('aiBaseUrl'),
+            model: val('aiModel'),
+            triggerKeywords: val('aiTriggerKeywords'),
+            contextLimit: Number(val('aiContextLimit')),
+            temperature: Number(val('aiTemperature')),
+            maxTokens: Number(val('aiMaxTokens')),
+            cooldownMs: Number(val('aiCooldown')),
+            maxRepliesPerMinute: Number(val('aiMaxReplies')),
+            silenceWhenAlone: checked('aiSilenceWhenAlone'),
+            searchProvider: val('aiSearchProvider') || 'none',
+            autoChatEnabled: checked('aiAutoChatEnabled'),
+            autoChatIntervalMin: Number(val('aiAutoChatIntervalMin')),
+            joinGreetEnabled: checked('aiJoinGreetEnabled')
+        };
+        // 只有填了才提交，避免覆盖已保存的密钥
+        const apiKey = val('aiApiKey');
+        if (apiKey) payload.apiKey = apiKey;
+        const searchKey = val('aiSearchApiKey');
+        if (searchKey) payload.searchApiKey = searchKey;
+
+        const hint = document.getElementById('aiConfigHint');
+        if (hint) hint.textContent = '保存中...';
+        WebSocketManager.adminSetAIConfig(payload);
     },
 
     loadAdminStats() {
@@ -2486,6 +3122,79 @@ const UIManager = {
                 el.textContent = value;
             }
         }
+    },
+
+    findTitleUser() {
+        const input = document.getElementById('adminTitleSearchInput');
+        const identifier = input ? input.value.trim() : '';
+        if (!identifier) { this.showToast('请输入用户名或昵称', 'error'); return; }
+        const btn = document.getElementById('adminTitleSearchBtn');
+        if (btn) btn.disabled = true;
+        WebSocketManager.send({ type: 'admin_find_title_user', data: { identifier, timestamp: Date.now() } });
+    },
+
+    renderTitleUserResult(data) {
+        const btn = document.getElementById('adminTitleSearchBtn');
+        if (btn) btn.disabled = false;
+        const box = document.getElementById('adminTitleUserResult');
+        if (!box) return;
+        if (!data || !data.success || !data.user) {
+            box.innerHTML = `<div class="table-empty">${Utils.escapeHtml((data && data.message) || '未找到该用户')}</div>`;
+            return;
+        }
+        const u = data.user;
+        const avatar = Utils.escapeHtml(u.avatar || 'assets/images/avatar1.jpg');
+        box.innerHTML = `
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+                <img src="${avatar}" alt="头像" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
+                <div>
+                    <div style="font-weight:600;">${Utils.escapeHtml(u.nickname || u.username)}</div>
+                    <div style="font-size:12px;color:var(--text-secondary);">@${Utils.escapeHtml(u.username || '')} · ${Utils.escapeHtml(u.userId || '')}</div>
+                </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+                <input type="text" id="adminTitleInput" class="admin-search-input" maxlength="12" placeholder="小标签文字（最多12字，留空为清除）" value="${Utils.escapeHtml(u.title || '')}" style="flex:1;min-width:180px;">
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;">
+                    颜色
+                    <input type="color" id="adminTitleColorInput" value="${Utils.normalizeTitleColor(u.titleColor) || '#4a9c9c'}" style="width:38px;height:30px;padding:0;border:0;background:none;cursor:pointer;">
+                </label>
+                <span id="adminTitlePreview" class="user-title-badge">${u.title ? Utils.escapeHtml(u.title) : '预览'}</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button class="btn btn-primary" type="button" data-title-action="set" data-user-id="${Utils.escapeHtml(u.userId || '')}">授予/更新</button>
+                <button class="btn btn-secondary" type="button" data-title-action="clear" data-user-id="${Utils.escapeHtml(u.userId || '')}" style="color:#ec4137;border-color:rgba(236,65,55,.4)" ${u.title ? '' : 'disabled'}>撤销标签</button>
+            </div>`;
+        Utils.applyTitleBadgeColor(document.getElementById('adminTitlePreview'), u.titleColor);
+    },
+
+    updateTitleBadgePreview() {
+        const input = document.getElementById('adminTitleInput');
+        const color = document.getElementById('adminTitleColorInput');
+        const preview = document.getElementById('adminTitlePreview');
+        if (!preview) return;
+        preview.textContent = (input && input.value.trim()) || '预览';
+        Utils.applyTitleBadgeColor(preview, color ? color.value : '');
+    },
+
+    syncTitleResultAfterSet(data) {
+        const input = document.getElementById('adminTitleInput');
+        const color = document.getElementById('adminTitleColorInput');
+        const clearBtn = document.querySelector('#adminTitleUserResult [data-title-action="clear"]');
+        if (input) input.value = data.title || '';
+        if (color) color.value = Utils.normalizeTitleColor(data.titleColor) || '#4a9c9c';
+        if (clearBtn) clearBtn.disabled = !(data.title || '');
+        this.updateTitleBadgePreview();
+    },
+
+    setUserTitle(userId, clear) {
+        const input = document.getElementById('adminTitleInput');
+        const colorInput = document.getElementById('adminTitleColorInput');
+        const title = clear ? '' : (input ? input.value.trim() : '');
+        const titleColor = clear ? '' : (colorInput ? colorInput.value : '');
+        WebSocketManager.send({
+            type: 'admin_set_user_title',
+            data: { userId, title, titleColor, timestamp: Date.now() }
+        });
     },
 
     loadAdminUsers() {
@@ -2513,8 +3222,12 @@ const UIManager = {
 
         tbody.innerHTML = filtered.map(user => {
             const avatarUrl = UserManager.getAvatarUrl(user.avatar);
-            const statusClass = user.isBanned ? 'banned' : user.status;
-            const statusText = user.isBanned ? '已封禁' : (user.status === 'online' ? '在线' : '离线');
+            let statusClass = user.isBanned ? 'banned' : user.status;
+            let statusText = user.isBanned ? '已封禁' : (user.status === 'online' ? '在线' : '离线');
+            if (!user.isBanned && user.isMuted) {
+                statusClass = 'muted';
+                statusText = `禁言中 · 剩 ${this.formatMuteRemaining(user.muteInfo && user.muteInfo.until)}`;
+            }
             
             let roleClass, roleText;
             if (user.isAdmin) {
@@ -2534,6 +3247,10 @@ const UIManager = {
                 ? `<button class="action-btn action-btn-unban" data-action="unban" data-user-id="${user.id}">解封</button>`
                 : `<button class="action-btn action-btn-ban" data-action="ban" data-user-id="${user.id}">封禁</button>`;
 
+            const muteBtn = user.isMuted
+                ? `<button class="action-btn action-btn-unmute" data-action="unmute" data-user-id="${user.id}">解除禁言</button>`
+                : `<button class="action-btn action-btn-mute" data-action="mute" data-user-id="${user.id}">禁言</button>`;
+
             const adminBtn = user.isAdmin
                 ? `<button class="action-btn action-btn-admin" data-action="unadmin" data-user-id="${user.id}">取消管理</button>`
                 : `<button class="action-btn action-btn-admin" data-action="admin" data-user-id="${user.id}">设为管理</button>`;
@@ -2544,7 +3261,7 @@ const UIManager = {
 
             return `
                 <tr>
-                    <td><img src="${avatarUrl}" alt="${user.nickname}" onerror="this.src='assets/images/lxh.png'"></td>
+                    <td><img src="${avatarUrl}" alt="${user.nickname}" onerror="this.src='assets/images/avatar1.jpg'"></td>
                     <td>${Utils.escapeHtml(user.username)}</td>
                     <td>${Utils.escapeHtml(user.nickname)}</td>
                     <td><span class="user-status ${statusClass}">${statusText}</span></td>
@@ -2554,6 +3271,7 @@ const UIManager = {
                         <div class="action-btns">
                             ${adminBtn}
                             ${banBtn}
+                            ${muteBtn}
                             ${deleteBtn}
                         </div>
                     </td>
@@ -2588,6 +3306,14 @@ const UIManager = {
                     WebSocketManager.adminUnbanUser(userId);
                 }
                 break;
+            case 'mute':
+                this.openMuteDialog(userId);
+                break;
+            case 'unmute':
+                if (confirm('确定要解除该用户的禁言吗？')) {
+                    WebSocketManager.adminUnmuteUser(userId);
+                }
+                break;
             case 'delete':
                 if (confirm('确定要删除该用户吗？此操作不可恢复！')) {
                     WebSocketManager.adminDeleteUser(userId);
@@ -2604,6 +3330,219 @@ const UIManager = {
                 }
                 break;
         }
+    },
+
+    muteState: null,
+
+    formatMuteRemaining(until) {
+        if (!until) return '';
+        const ms = until - Date.now();
+        if (ms <= 0) return '即将解除';
+        const totalMinutes = Math.ceil(ms / 60000);
+        const days = Math.floor(totalMinutes / 1440);
+        const hours = Math.floor((totalMinutes % 1440) / 60);
+        const minutes = totalMinutes % 60;
+        if (days > 0) return `${days} 天${hours ? ` ${hours} 小时` : ''}`;
+        if (hours > 0) return `${hours} 小时${minutes ? ` ${minutes} 分` : ''}`;
+        return `${minutes} 分钟`;
+    },
+
+    // 管理端：选择禁言时长
+    openMuteDialog(userId) {
+        const existed = document.getElementById('muteDialogOverlay');
+        if (existed) existed.remove();
+
+        const presets = [
+            { hours: 1, label: '1 小时' },
+            { hours: 6, label: '6 小时' },
+            { hours: 12, label: '12 小时' },
+            { hours: 24, label: '1 天' },
+            { hours: 72, label: '3 天' },
+            { hours: 168, label: '7 天' }
+        ];
+        let selectedHours = 1;
+
+        const overlay = document.createElement('div');
+        overlay.id = 'muteDialogOverlay';
+        overlay.className = 'mute-dialog-overlay';
+        overlay.innerHTML = `
+            <div class="mute-dialog" role="dialog" aria-modal="true">
+                <div class="mute-dialog-header">
+                    <h3><i class="fas fa-microphone-slash"></i> 禁言用户</h3>
+                    <button class="mute-dialog-close" title="关闭"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="mute-dialog-body">
+                    <div class="mute-dialog-label">禁言时长</div>
+                    <div class="mute-preset-grid">
+                        ${presets.map((p, i) => `<button type="button" class="mute-preset${i === 0 ? ' active' : ''}" data-hours="${p.hours}">${p.label}</button>`).join('')}
+                    </div>
+                    <div class="mute-custom-row">
+                        <input type="number" id="muteCustomValue" min="1" step="1" placeholder="自定义时长">
+                        <select id="muteCustomUnit">
+                            <option value="hour">小时</option>
+                            <option value="day">天</option>
+                        </select>
+                    </div>
+                    <div class="mute-dialog-label">原因</div>
+                    <input type="text" id="muteReasonInput" maxlength="50" value="违规操作" placeholder="禁言原因">
+                    <p class="mute-dialog-hint">禁言期间用户仍可在线查看消息，但不能发言，到期自动解除。</p>
+                </div>
+                <div class="mute-dialog-footer">
+                    <button type="button" class="btn btn-secondary" data-mute-cancel>取消</button>
+                    <button type="button" class="btn btn-primary" data-mute-confirm>确定禁言</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+
+        const close = () => overlay.remove();
+        const customValue = overlay.querySelector('#muteCustomValue');
+        const customUnit = overlay.querySelector('#muteCustomUnit');
+
+        overlay.querySelectorAll('.mute-preset').forEach(btn => {
+            btn.addEventListener('click', () => {
+                overlay.querySelectorAll('.mute-preset').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedHours = Number(btn.dataset.hours);
+                customValue.value = '';
+            });
+        });
+
+        customValue.addEventListener('input', () => {
+            if (customValue.value) {
+                overlay.querySelectorAll('.mute-preset').forEach(b => b.classList.remove('active'));
+                selectedHours = null;
+            }
+        });
+
+        overlay.querySelector('.mute-dialog-close').addEventListener('click', close);
+        overlay.querySelector('[data-mute-cancel]').addEventListener('click', close);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) close();
+        });
+
+        overlay.querySelector('[data-mute-confirm]').addEventListener('click', () => {
+            let hours = selectedHours;
+            const v = Number(customValue.value);
+            if (v > 0) {
+                hours = customUnit.value === 'day' ? v * 24 : v;
+            }
+            if (!hours || hours < 5 / 60 || hours > 365 * 24) {
+                this.showToast('禁言时长需在 5 分钟到 365 天之间');
+                return;
+            }
+            const reason = (overlay.querySelector('#muteReasonInput').value || '').trim() || '违规操作';
+            WebSocketManager.adminMuteUser(userId, hours, reason);
+            close();
+        });
+    },
+
+    // 被禁言用户：横幅 + 禁用输入
+    applyMuteState(muteInfo) {
+        const inputArea = document.querySelector('.chat-area .input-area') || document.querySelector('.input-area');
+        if (!inputArea) return;
+
+        const muted = !!(muteInfo && muteInfo.muted && muteInfo.until && muteInfo.until > Date.now());
+        const controls = [
+            document.getElementById('messageInput'),
+            document.getElementById('sendBtn'),
+            document.getElementById('imageBtn'),
+            document.getElementById('videoBtn'),
+            document.getElementById('fileBtn')
+        ];
+
+        let banner = document.getElementById('muteBanner');
+
+        if (muted) {
+            this.muteState = { until: muteInfo.until, reason: muteInfo.reason || '' };
+            if (!banner) {
+                banner = document.createElement('div');
+                banner.id = 'muteBanner';
+                banner.className = 'mute-banner';
+                inputArea.insertBefore(banner, inputArea.firstChild);
+            }
+            banner.innerHTML = `<i class="fas fa-microphone-slash"></i><span>您已被禁言，剩余 <b data-mute-remain></b> · 解除时间 ${new Date(muteInfo.until).toLocaleString('zh-CN', { hour12: false })}</span>`;
+            inputArea.classList.add('is-muted');
+            controls.forEach(el => { if (el) el.disabled = true; });
+            this.updateMuteCountdown();
+            if (!this._muteTimer) {
+                this._muteTimer = setInterval(() => this.updateMuteCountdown(), 30000);
+            }
+        } else {
+            this.muteState = null;
+            if (banner) banner.remove();
+            inputArea.classList.remove('is-muted');
+            controls.forEach(el => { if (el) el.disabled = false; });
+            if (this._muteTimer) {
+                clearInterval(this._muteTimer);
+                this._muteTimer = null;
+            }
+        }
+    },
+
+    updateMuteCountdown() {
+        if (!this.muteState) return;
+        if (this.muteState.until <= Date.now()) {
+            this.applyMuteState({ muted: false });
+            WebSocketManager.getMuteStatus();
+            return;
+        }
+        const el = document.querySelector('#muteBanner [data-mute-remain]');
+        if (el) el.textContent = this.formatMuteRemaining(this.muteState.until);
+    },
+
+    bindMuteEvents() {
+        WebSocketManager.on('muteStatus', (data) => {
+            this.applyMuteState(data || { muted: false });
+            if (data && data.muted) {
+                this.showToast(`您已被禁言，${this.formatMuteRemaining(data.until)}后自动解除`);
+            }
+        });
+
+        // 登录成功后主动同步一次禁言状态
+        WebSocketManager.on('loginResult', (data) => {
+            if (data && data.success) {
+                setTimeout(() => WebSocketManager.getMuteStatus(), 300);
+            }
+        });
+
+        // 发送被服务端拦截时，同步状态并提示
+        WebSocketManager.on('serverError', (data) => {
+            if (data && data.code === 'muted') {
+                this.applyMuteState({ muted: true, until: data.muteUntil });
+                this.showError(data.message);
+            }
+        });
+    },
+
+    adminAddUser() {
+        const username = (document.getElementById('adminNewUsername')?.value || '').trim();
+        const nickname = (document.getElementById('adminNewNickname')?.value || '').trim();
+        const password = (document.getElementById('adminNewUserPassword')?.value || '');
+
+        if (!username || username.length < 2) {
+            this.showToast('用户名至少 2 个字符');
+            return;
+        }
+        if (!/^[\u4e00-\u9fa5a-zA-Z0-9_]{2,20}$/.test(username)) {
+            this.showToast('用户名只能包含中文、字母、数字或下划线（2-20位）');
+            return;
+        }
+        if (!password || password.length < 6) {
+            this.showToast('密码至少 6 位');
+            return;
+        }
+
+        const btn = document.getElementById('adminConfirmAddUser');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = '添加中...';
+        }
+        WebSocketManager.adminCreateUser({ username, nickname, password });
+        // 结果回调里统一恢复按钮状态
+        setTimeout(() => {
+            if (btn) { btn.disabled = false; btn.textContent = '添加'; }
+        }, 3000);
     },
 
     loadAdminRooms() {
@@ -2707,7 +3646,7 @@ const UIManager = {
 
             return `
                 <div class="admin-message-item">
-                    <img src="${avatarUrl}" alt="" class="admin-message-avatar" onerror="this.src='assets/images/lxh.png'">
+                    <img src="${avatarUrl}" alt="" class="admin-message-avatar" onerror="this.src='assets/images/avatar1.jpg'">
                     <div class="admin-message-content">
                         <div class="admin-message-header">
                             <span class="admin-message-sender">${Utils.escapeHtml(sender.nickname || '未知')}</span>
@@ -2753,6 +3692,85 @@ const UIManager = {
 
         WebSocketManager.adminSendAnnouncement(content, target, roomId);
         document.getElementById('annContent').value = '';
+    },
+
+    // ===== 公告管理（聊天室后台内直接查看/删除，无需进论坛后台）=====
+    loadAdminAnnouncements() {
+        const user = UserManager.getCurrentUser();
+        if (!user || !user.isAdmin) return;
+        const box = document.getElementById('chatAdminAnnounceList');
+        if (box && !box.querySelector('.forum-admin-announce-item')) {
+            box.innerHTML = '<div class="forum-admin-announce-meta">加载中…</div>';
+        }
+        WebSocketManager.adminGetAnnouncements('general');
+    },
+
+    renderChatAdminAnnouncements(data) {
+        const box = document.getElementById('chatAdminAnnounceList');
+        if (!box) return;
+        const list = (data && data.announcements) || [];
+        if (!list.length) {
+            box.innerHTML = '<div class="forum-admin-announce-meta">暂无公告</div>';
+            return;
+        }
+
+        box.innerHTML = '';
+        // 服务端已按「新的在前」返回，这里不再反转
+        list.forEach(a => {
+            const row = document.createElement('div');
+            row.className = 'forum-admin-announce-item';
+            row.dataset.announceId = a.id;
+
+            const main = document.createElement('div');
+            main.className = 'forum-admin-announce-main';
+
+            const content = document.createElement('div');
+            content.className = 'forum-admin-announce-content';
+            content.textContent = a.content || '';
+            content.title = a.content || '';
+
+            const meta = document.createElement('div');
+            meta.className = 'forum-admin-announce-meta';
+            const scope = a.target === 'room' ? `指定房间：${a.roomId || '未知'}` : '全体用户';
+            const time = a.timestamp ? new Date(a.timestamp).toLocaleString('zh-CN') : '';
+            meta.textContent = `${scope}${time ? ' · ' + time : ''}${a.sender ? ' · ' + a.sender : ''}`;
+
+            main.appendChild(content);
+            main.appendChild(meta);
+
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'forum-btn forum-btn-danger forum-btn-sm forum-admin-announce-del';
+            del.innerHTML = '<i class="fas fa-trash"></i> 删除';
+            del.addEventListener('click', () => this.deleteAdminAnnouncement(a, del));
+
+            row.appendChild(main);
+            row.appendChild(del);
+            box.appendChild(row);
+        });
+    },
+
+    deleteAdminAnnouncement(announce, btn) {
+        if (!announce || !announce.id) return;
+        const raw = String(announce.content || '');
+        const preview = raw.length > 30 ? raw.slice(0, 30) + '…' : raw;
+        if (!confirm(`确定删除这条公告吗？\n\n${preview}`)) return;
+
+        // 标记来源，避免论坛后台的监听器重复弹提示
+        window.__announceDeletedFromChatAdmin = true;
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 删除中';
+        }
+        WebSocketManager.adminDeleteAnnouncement(announce.id);
+
+        // 兜底：无结果反馈时恢复按钮，避免看起来“点了没反应”
+        setTimeout(() => {
+            if (btn && btn.isConnected) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-trash"></i> 删除';
+            }
+        }, 8000);
     },
 
     // 工具方法
@@ -2801,4 +3819,13 @@ if (typeof module !== 'undefined' && module.exports) {
 } else {
     window.UIManager = UIManager;
 }
+
+// 自写人机验证（服务端拼图滑块）全
+window.__captchaStates = window.__captchaStates || {};
+
+// 兼容存根：自动恢复登录不再需要外部人机验证，返回空 token
+// （sessionRestore 登录已由服务端放宽校验，无需验证码）
+window.__executeTurnstile = function () {
+    return Promise.resolve('');
+};
 

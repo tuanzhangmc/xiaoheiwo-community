@@ -1,0 +1,2 @@
+# AI 服务端代码与人设文件：禁止 HTTP 直接访问
+Require all denied

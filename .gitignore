@@ -46,3 +46,13 @@ Desktop.ini
 desktop.ini
 Thumbs.db
 *.log
+# 大体积二进制与构建产物（不提交）
+**/*.zip
+**/*.zip.txt
+**/*.7z
+**/*.rar
+**/*.exe
+**/*.mp4
+# 运行数据与临时目录（含令牌，不提交）
+gitmkc-data/
+.tmp/

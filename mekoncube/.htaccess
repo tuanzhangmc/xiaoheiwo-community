@@ -1,0 +1,16 @@
+# ============================================================
+# mekoncube SPA fallback
+# 站点挂在 /mekoncube/ 子路径下，RewriteBase 必须显式指定
+# ============================================================
+RewriteEngine On
+RewriteBase /mekoncube/
+
+# 已存在的静态文件/目录直接放行
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# 后端 API 已由 httpd.conf 里的全局 ProxyPass 接管（/api/ → 127.0.0.1:3001/api）
+# 上传目录由 Alias 接管（/mekoncube/uploads → backend/mekoncube/uploads）
+# 到这里剩下的路径一律走前端 SPA
+RewriteRule ^(.+)$ index.html [L,QSA]

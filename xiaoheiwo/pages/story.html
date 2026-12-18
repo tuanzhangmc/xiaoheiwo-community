@@ -3,220 +3,436 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>小黑窝 - 剧情介绍</title>
-    <link rel="stylesheet" href="../styles.css?v=20260819">
+    <title>小黑窝 - 海报与立绘</title>
+    <link rel="stylesheet" href="../styles.css?v=20261212f">
     <link rel="icon" href="../../favicon.ico" type="image/x-icon">
     <link rel="shortcut icon" href="../../favicon.ico" type="image/x-icon">
-    <style>
-        .story-timeline {
-            position: relative;
-            padding: 20px 0;
+        <style>
+        @font-face {
+            font-family: 'XiaoheiCute';
+            src: url('/xiaoheiwo/fonts/ZCOOLKuaiLe-subset.woff2?v=20261212g') format('woff2');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
         }
 
-        .story-timeline::before {
-            content: '';
-            position: absolute;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 4px;
-            height: 100%;
-            background: linear-gradient(180deg, rgba(90, 143, 90, 0.7), rgba(122, 184, 122, 0.5), rgba(90, 143, 90, 0.7));
-            border-radius: 2px;
+        /* 海报与立绘页 */
+        body[data-page="resources"] .container {
+            max-width: 1180px;
+            /* 禁用鼠标移动导致的卡片倾斜，避免灯箱定位错位 */
+            transform: none !important;
         }
 
-        .story-item {
+        .pr-intro {
+            max-width: 720px;
+            margin: -14px auto 16px;
+            text-align: center;
+            font-size: 0.95rem;
+            line-height: 1.95;
+            color: #5f6f5c;
+        }
+
+        .pr-declare {
+            max-width: 780px;
+            margin: 0 auto 26px;
+            padding: 9px 18px;
+            text-align: center;
+            font-size: 0.78rem;
+            line-height: 1.8;
+            letter-spacing: 0.3px;
+            color: #7d9179;
+            background: rgba(122, 184, 122, 0.08);
+            border: 1px dashed rgba(122, 184, 122, 0.32);
+            border-radius: 12px;
+        }
+
+        body.dark-theme .pr-declare {
+            color: #9bb097;
+            background: rgba(154, 212, 154, 0.07);
+            border-color: rgba(154, 212, 154, 0.22);
+        }
+
+        .pr-toolbar {
             display: flex;
-            justify-content: flex-end;
-            padding-right: 50%;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .pr-chip {
+            font-family: inherit;
+            font-size: 0.9rem;
+            color: #3d6b3d;
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(90, 143, 90, 0.28);
+            border-radius: 999px;
+            padding: 8px 20px;
+            cursor: pointer;
+            transition: transform 0.25s ease, background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .pr-chip:hover {
+            transform: translateY(-2px);
+            border-color: rgba(90, 143, 90, 0.55);
+        }
+
+        .pr-chip.is-active {
+            color: #fff;
+            background: linear-gradient(135deg, #5a8f5a, #3d6b3d);
+            border-color: transparent;
+            box-shadow: 0 6px 16px rgba(61, 107, 61, 0.28);
+        }
+
+        .pr-search-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .pr-search {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 16px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(90, 143, 90, 0.24);
+            color: #6f8a6b;
+        }
+
+        .pr-search input {
+            font-family: inherit;
+            font-size: 0.86rem;
+            color: #3d5a3a;
+            background: transparent;
+            border: none;
+            outline: none;
+            width: 190px;
+            max-width: 52vw;
+        }
+
+        .pr-search input::placeholder {
+            color: #9bb097;
+        }
+
+        .pr-count {
+            font-size: 0.8rem;
+            color: #7d9179;
+            letter-spacing: 0.5px;
+        }
+
+        .pr-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .pr-card {
+            display: block;
+            width: 100%;
+            font-family: inherit;
+            text-align: left;
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(90, 143, 90, 0.16);
+            border-radius: 16px;
+            padding: 10px;
+            cursor: pointer;
+            overflow: hidden;
+            box-shadow: 0 8px 22px rgba(61, 107, 61, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        .pr-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 16px 34px rgba(61, 107, 61, 0.18);
+            border-color: rgba(90, 143, 90, 0.35);
+        }
+
+        .pr-card.is-hidden {
+            display: none;
+        }
+
+        .pr-thumb {
+            display: block;
             position: relative;
-            margin-bottom: 40px;
+            width: 100%;
+            aspect-ratio: 3 / 4;
+            border-radius: 11px;
+            overflow: hidden;
+            background: linear-gradient(160deg, #eef5ea, #dbe9d6);
         }
 
-        .story-item:nth-child(even) {
-            justify-content: flex-start;
-            padding-right: 0;
-            padding-left: 50%;
+        .pr-thumb img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: top center;
+            transition: transform 0.55s ease;
         }
 
-        .story-content {
-            background: linear-gradient(135deg, rgba(90, 143, 90, 0.85) 0%, rgba(61, 107, 61, 0.9) 100%);
-            border-radius: 15px;
-            padding: 25px;
-            color: white;
-            position: relative;
-            width: calc(100% - 40px);
-            margin-right: 40px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+        .pr-card:hover .pr-thumb img {
+            transform: scale(1.05);
         }
 
-        .story-item:nth-child(even) .story-content {
-            margin-right: 0;
-            margin-left: 40px;
-        }
-
-        .story-content:hover {
-            transform: scale(1.02);
-            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
-        }
-
-        .story-number {
+        .pr-zoom {
             position: absolute;
-            right: -20px;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 40px;
-            height: 40px;
-            background: linear-gradient(135deg, rgba(90, 143, 90, 0.9), rgba(122, 184, 122, 0.8));
+            right: 8px;
+            bottom: 8px;
+            width: 28px;
+            height: 28px;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: bold;
-            font-size: 1.2rem;
-            color: white;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-            z-index: 1;
+            color: #f4f9f1;
+            background: rgba(34, 51, 34, 0.55);
+            opacity: 0;
+            transform: translateY(4px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
         }
 
-        .story-item:nth-child(even) .story-number {
-            right: auto;
-            left: -20px;
+        .pr-card:hover .pr-zoom {
+            opacity: 1;
+            transform: translateY(0);
         }
 
-        .story-icon {
-            width: 50px;
-            height: 50px;
-            margin-bottom: 10px;
-            font-size: 2.5rem;
+        .pr-cap {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-top: 10px;
+            padding: 0 2px 2px;
+        }
+
+        .pr-cap-title {
+            font-size: 0.86rem;
+            color: #2f4a2f;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .pr-cap-size {
+            margin-left: auto;
+            flex: 0 0 auto;
+            font-size: 0.7rem;
+            color: #9bb097;
+        }
+
+        .pr-empty {
+            margin: 34px 0 10px;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #7d9179;
+        }
+
+        /* 灯箱 */
+        .pr-viewer {
+            position: fixed;
+            inset: 0;
+            z-index: 2100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 58px 20px 66px;
+            background: rgba(22, 30, 22, 0.88);
+            backdrop-filter: blur(6px);
+        }
+
+        .pr-viewer.is-open {
+            display: flex;
+        }
+
+        .pr-v-img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 12px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+            background: #fff;
+        }
+
+        .pr-v-btn {
+            position: absolute;
             display: flex;
             align-items: center;
             justify-content: center;
+            width: 42px;
+            height: 42px;
+            border: none;
+            border-radius: 50%;
+            color: #eaf3e6;
+            background: rgba(255, 255, 255, 0.14);
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease;
         }
 
-        .story-title {
-            font-size: 1.4rem;
-            font-weight: bold;
-            margin-bottom: 10px;
+        .pr-v-btn:hover {
+            background: rgba(255, 255, 255, 0.26);
         }
 
-        .story-text {
-            font-size: 1rem;
-            line-height: 1.8;
-            opacity: 0.95;
+        .pr-v-close {
+            top: 12px;
+            right: 14px;
         }
 
-        .page-title {
+        .pr-v-prev {
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .pr-v-next {
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .pr-v-bar {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 16px;
             text-align: center;
-            font-size: 2.5rem;
-            color: #2c3e50;
-            margin-bottom: 50px;
-            position: relative;
+            font-size: 0.86rem;
+            color: #eaf3e6;
+            letter-spacing: 0.5px;
+            padding: 0 60px;
         }
 
-        .page-title::after {
-            content: '';
+        .pr-v-bar small {
             display: block;
-            width: 100px;
-            height: 4px;
-            background: linear-gradient(90deg, rgba(90, 143, 90, 0.8), rgba(122, 184, 122, 0.6));
-            margin: 15px auto 0;
-            border-radius: 2px;
+            margin-top: 3px;
+            font-size: 0.72rem;
+            color: rgba(234, 243, 230, 0.6);
         }
 
-        .story-section {
-            background: linear-gradient(135deg, rgba(90, 143, 90, 0.15) 0%, rgba(61, 107, 61, 0.1) 100%);
-            border-radius: 15px;
-            padding: 30px;
-            margin-bottom: 30px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-            border: 1px solid rgba(90, 143, 90, 0.1);
+        /* 深色模式 */
+        body.dark-theme .pr-intro {
+            color: #9fb39b;
         }
 
-        .section-title {
-            font-size: 1.5rem;
-            color: #2c3e50;
-            margin-bottom: 20px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
+        body.dark-theme .pr-chip {
+            color: #c3d8bd;
+            background: rgba(40, 55, 40, 0.72);
+            border-color: rgba(154, 212, 154, 0.24);
         }
 
-        .section-title::after {
-            content: '';
-            flex: 1;
-            height: 2px;
-            background: linear-gradient(90deg, rgba(90, 143, 90, 0.7), transparent);
+        body.dark-theme .pr-chip.is-active {
+            color: #12210f;
+            background: linear-gradient(135deg, #9ad49a, #7ab87a);
+            border-color: transparent;
+        }
+
+        body.dark-theme .pr-search {
+            background: rgba(40, 55, 40, 0.72);
+            border-color: rgba(154, 212, 154, 0.22);
+            color: #9fb39b;
+        }
+
+        body.dark-theme .pr-search input {
+            color: #dbead6;
+        }
+
+        body.dark-theme .pr-count,
+        body.dark-theme .pr-empty {
+            color: #8ba287;
+        }
+
+        body.dark-theme .pr-card {
+            background: rgba(34, 46, 34, 0.78);
+            border-color: rgba(154, 212, 154, 0.16);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+        }
+
+        body.dark-theme .pr-thumb {
+            background: linear-gradient(160deg, #2b3a2b, #1f2b1f);
+        }
+
+        body.dark-theme .pr-cap-title {
+            color: #dbead6;
+        }
+
+        body.dark-theme .pr-cap-size {
+            color: #7d9179;
+        }
+
+        @media (max-width: 1024px) {
+            .pr-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
         }
 
         @media (max-width: 768px) {
-            .story-timeline::before {
-                left: 20px;
-            }
-
-            .story-item,
-            .story-item:nth-child(even) {
-                justify-content: flex-start;
-                padding-right: 0;
-                padding-left: 50px;
-            }
-
-            .story-content,
-            .story-item:nth-child(even) .story-content {
-                margin-right: 0;
-                margin-left: 0;
-                width: 100%;
-            }
-
-            .story-number,
-            .story-item:nth-child(even) .story-number {
-                right: auto;
-                left: 0;
-            }
-
-            .story-content {
-                backdrop-filter: none;
-            }
-
-            .page-title {
-                font-size: 2rem;
-            }
-
-            .theme-content {
-                grid-template-columns: 1fr;
+            .pr-intro {
+                font-size: 0.9rem;
             }
         }
 
-        @media (max-width: 480px) {
-            .page-title {
-                font-size: 1.5rem;
+        @media (max-width: 640px) {
+            .pr-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
             }
 
-            .story-section {
-                padding: 18px;
-                margin-bottom: 20px;
+            .pr-card {
+                padding: 8px;
+                border-radius: 14px;
             }
 
-            .section-title {
-                font-size: 1.25rem;
+            .pr-cap-title {
+                font-size: 0.8rem;
+            }
+
+            .pr-cap-size {
+                display: none;
+            }
+
+            .pr-chip {
+                font-size: 0.82rem;
+                padding: 7px 15px;
+            }
+
+            .pr-viewer {
+                padding: 56px 12px 62px;
+            }
+
+            .pr-v-prev {
+                left: 8px;
+            }
+
+            .pr-v-next {
+                right: 8px;
+            }
+
+            .pr-v-btn {
+                width: 36px;
+                height: 36px;
             }
         }
 
-        @media (max-width: 360px) {
-            .story-section {
-                padding: 14px;
+        /* 触摸设备不启用位移与缩放 */
+        @media (hover: none) {
+            .pr-card:hover {
+                transform: none;
             }
 
-            .page-title {
-                font-size: 1.35rem;
+            .pr-card:hover .pr-thumb img {
+                transform: none;
+            }
+
+            .pr-card:hover .pr-zoom {
+                opacity: 0;
             }
         }
     </style>
 </head>
-<body>
-    <audio id="bgMusic" loop preload="none">
+<body data-page="resources">
+    <audio id="bgMusic" loop preload="auto">
         <source src="../music/bgm1.mp3" type="audio/mpeg">
     </audio>
     <script>
@@ -359,6 +575,14 @@
                             </svg>
                             音乐 9
                         </div>
+                        <div class="bgm-item" data-bgm="10" onclick="switchBGM(10)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 10
+                        </div>
                     </div>
                     <div class="custom-music">
                         <input type="file" id="customMusicInput" accept="audio/*" style="display: none;" onchange="handleCustomMusic(this)">
@@ -382,13 +606,17 @@
         <div class="nav-container">
                 <div class="logo">小黑窝</div>
                 <ul class="nav-menu">
-                    <li><a href="../index.html">首页</a></li>
+                    <li><a href="/">首页</a></li>
                     <li><a href="xiaoheiwo.html">小黑窝</a></li>
-                    <li><a href="characters.html">角色介绍</a></li>
-                    <li><a href="story.html" class="active">剧情介绍</a></li>
+                    <li><a href="characters.html">角色档案</a></li>
+                    <li><a href="story.html" class="active">海报与立绘</a></li>
                     <li><a href="series.html">作品系列</a></li>
+                    <li><a href="../account.html">通行证</a></li>
                     <li><a href="about.html">关于我们</a></li>
                 </ul>
+            <div class="user-area" id="userArea">
+                <a class="pa-login-btn" href="../account.html#pass">通行证登录</a>
+            </div>
             <div class="hamburger">
                 <span></span>
                 <span></span>
@@ -400,195 +628,276 @@
     <div class="container">
         <div class="decoration"></div>
         <div class="decoration"></div>
-        
-        <h1 class="page-title">剧情介绍</h1>
-        
-        <div class="story-section">
-            <h2 class="section-title">电影剧情</h2>
-            <div class="story-timeline">
-            <div class="story-item">
-                <div class="story-content">
-                    <div class="story-number">1</div>
-                    <div class="story-icon"></div>
-                    <h3 class="story-title">家园被毁</h3>
-                    <p class="story-text">
-                        罗小黑原本生活在一片宁静的森林中，与各种妖精和谐共处。然而人类的城市化进程摧毁了森林，小黑被迫流落城市，在饥寒交迫中对人类充满恐惧与敌意。
-                    </p>
-                </div>
-            </div>
 
-            <div class="story-item">
-                <div class="story-content">
-                    <div class="story-number">2</div>
-                    <div class="story-icon"></div>
-                    <h3 class="story-title">遇见风息</h3>
-                    <p class="story-text">
-                        在城市角落艰难求生时，小黑被木系黑豹精风息所救。风息带他来到海岛据点，认识了虚淮、洛竹、天虎等同伴。小黑第一次变身为人形，以为找到了家，将风息视为亲人。
-                    </p>
-                </div>
-            </div>
+        <h1 class="page-title">海报与立绘</h1>
 
-            <div class="story-item">
-                <div class="story-content">
-                    <div class="story-number">3</div>
-                    <div class="story-icon"></div>
-                    <h3 class="story-title">被无限带走</h3>
-                    <p class="story-text">
-                        妖灵会馆最强执行者无限前来追捕风息，风息一伙不敌，毁掉传送门仓皇逃跑，将小黑遗落在海岛。无限发现小黑拥有罕见的"领域"能力，决定收他为徒，扎竹筏带他离开海岛，一路教导他控制金属。
-                    </p>
-                </div>
-            </div>
+        <p class="pr-intro" id="prIntro">把官方公开过的海报、角色设定稿和立绘都收在这里，按作品与用途分了几个分区，点开任意一张可以看大图。</p>
+        <p class="pr-declare" id="prDeclare">素材均整理自官方公开发布渠道，仅供个人收藏与欣赏，版权归原作者及寒木春华动画工作室所有，禁止商用与二次分发。</p>
 
-            <div class="story-item">
-                <div class="story-content">
-                    <div class="story-number">4</div>
-                    <div class="story-icon"></div>
-                    <h3 class="story-title">风息夺能</h3>
-                    <p class="story-text">
-                        风息先后夺取了闵先生的"薄音"、画虎的"画灵"等能力，最终目标是小黑的"领域"。高铁上，风息的手下抓走小黑，风息用"豪夺"强行夺走小黑的领域能力，引发城市危机。小黑挺身而出保护人类。
-                    </p>
-                </div>
-            </div>
+        <div class="pr-toolbar" id="prToolbar"></div>
 
-            <div class="story-item">
-                <div class="story-content">
-                    <div class="story-number">5</div>
-                    <div class="story-icon"></div>
-                    <h3 class="story-title">双空间逆转</h3>
-                    <p class="story-text">
-                        风息发动领域要将人类赶出城市，无限冲入领域与之对抗。危急时刻，小黑因拥有罕见的双灵质空间，重新夺回对能力的控制，瓦解了风息的领域。风息计划失败，散灵自尽化作一棵大树（后成为风息公园）。小黑拜无限为师。
-                    </p>
-                </div>
+        <div class="pr-search-row">
+            <div class="pr-search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+                </svg>
+                <input type="search" id="prSearch" placeholder="搜索海报 / 立绘 / 角色名" autocomplete="off">
             </div>
-            </div>
+            <span class="pr-count" id="prCount"></span>
         </div>
 
-        <div class="story-section">
-            <h2 class="section-title">第二部剧情（2025年）</h2>
-            <div class="story-timeline">
-                <div class="story-item">
-                    <div class="story-content">
-                        <div class="story-number">1</div>
-                        <div class="story-icon"></div>
-                        <h3 class="story-title">安宁生活被打破</h3>
-                        <p class="story-text">
-                            故事发生在前作两年后，小黑跟随师父无限在山里过着安宁日子，修炼空间法术。流石会馆突然遭到大批人类士兵突袭，馆长大松与手下奋力抵抗但寡不敌众，全馆覆灭，馆藏上古神木"若木"被盗。
-                        </p>
-                    </div>
-                </div>
+        <div class="pr-grid" id="prGrid"></div>
+        <p class="pr-empty" id="prEmpty" style="display:none;">没有找到符合条件的图片。</p>
 
-                <div class="story-item">
-                    <div class="story-content">
-                        <div class="story-number">2</div>
-                        <div class="story-icon"></div>
-                        <h3 class="story-title">无限被诬陷</h3>
-                        <p class="story-text">
-                            若木可被加工成数千万发针对妖精的杀伤性弹药，一旦流入人类世界将激化人妖矛盾。现场所有灵力痕迹都指向无限，作为人类却效力于会馆的无限成为头号嫌疑人，被软禁在哪吒家中。
-                        </p>
-                    </div>
-                </div>
-
-                <div class="story-item">
-                    <div class="story-content">
-                        <div class="story-number">3</div>
-                        <div class="story-icon"></div>
-                        <h3 class="story-title">鹿野与小黑追凶</h3>
-                        <p class="story-text">
-                            无限临行前嘱咐小黑"相信鹿野，听师姐的安排"。鹿野是无限的关门弟子、现任最强妖精执行者，拥有超强灵力追踪能力。两人穿梭于各分会馆之间追查真凶，发现是擅长变形的妖精在伪装作案。
-                        </p>
-                    </div>
-                </div>
-
-                <div class="story-item">
-                    <div class="story-content">
-                        <div class="story-number">4</div>
-                        <div class="story-icon"></div>
-                        <h3 class="story-title">高空危机</h3>
-                        <p class="story-text">
-                            鹿野设下陷阱捕获变形妖作为诱饵，乘坐民航客机押送时遭遇幕后势力劫狱。灵力冲击导致飞机失控，小黑与鹿野被迫联手御敌，成功救下整架飞机上的人类乘客，但两人在救人理念上产生分歧。
-                        </p>
-                    </div>
-                </div>
-
-                <div class="story-item">
-                    <div class="story-content">
-                        <div class="story-number">5</div>
-                        <div class="story-icon"></div>
-                        <h3 class="story-title">真相大白</h3>
-                        <p class="story-text">
-                            幕后黑手是妖灵会馆内部的激进派长老（以池年为代表），企图制造人妖战争。无限单枪匹马冲入人类军队基地取回若木。小黑与鹿野最终锁定并抓获真凶，师徒二人重返山中继续修炼。
-                        </p>
-                    </div>
-                </div>
-            </div>
+            <!-- 灯箱放在 .container 之外：容器有 overflow:hidden 与 backdrop-filter，会裁剪 fixed 定位 -->
+        <div class="pr-viewer" id="prViewer" aria-hidden="true">
+            <button class="pr-v-btn pr-v-close" id="prViewClose" title="关闭" aria-label="关闭">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+            <button class="pr-v-btn pr-v-prev" id="prViewPrev" title="上一张" aria-label="上一张">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </button>
+            <img class="pr-v-img" id="prViewImg" src="" alt="">
+            <button class="pr-v-btn pr-v-next" id="prViewNext" title="下一张" aria-label="下一张">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </button>
+            <div class="pr-v-bar"><span id="prViewTitle"></span><small id="prViewIndex"></small></div>
         </div>
 
-        <div class="story-section">
-            <h2 class="section-title">TV版剧情</h2>
-            <div class="timeline">
-                <div class="story-item">
-                    <div class="story-content">
-                        <div class="story-number">1</div>
-                        <div class="story-icon"></div>
-                        <h3 class="story-title">盗宝受伤</h3>
-                        <p class="story-text">
-                            罗小黑奉师父无限之命盗取老君阁的天明珠，被老君座下神兽谛听发现并打成重伤，失去大部分妖力，无法恢复人形，只能以黑猫形态流落街头。
-                        </p>
-                    </div>
-                </div>
+        <script>
+            (function () {
+                var IMG_BASE = '../images/resources/';
+                var grid = document.getElementById('prGrid');
+                var toolbar = document.getElementById('prToolbar');
+                var countEl = document.getElementById('prCount');
+                var emptyEl = document.getElementById('prEmpty');
+                var searchEl = document.getElementById('prSearch');
+                var viewer = document.getElementById('prViewer');
+                // 容器有 overflow:hidden 与 backdrop-filter，会把 fixed 灯箱裁剪/错位，挂到 body 上
+                if (viewer && viewer.parentNode !== document.body) document.body.appendChild(viewer);
+                var viewImg = document.getElementById('prViewImg');
+                var viewTitle = document.getElementById('prViewTitle');
+                var viewIndex = document.getElementById('prViewIndex');
 
-                <div class="story-item">
-                    <div class="story-content">
-                        <div class="story-number">2</div>
-                        <div class="story-icon"></div>
-                        <h3 class="story-title">被罗小白收养</h3>
-                        <p class="story-text">
-                            受伤流落街头的罗小黑被善良的小学生罗小白发现并收养。小白给他取名"罗小黑"，从此这只猫妖开始与人类一起生活，踏入了神仙与妖怪的世界。
-                        </p>
-                    </div>
-                </div>
+                var GROUPS = [];
+                var ITEMS = [];
+                var currentFilter = 'all';
+                var keyword = '';
+                var currentIndex = -1;
 
-                <div class="story-item">
-                    <div class="story-content">
-                        <div class="story-number">3</div>
-                        <div class="story-icon"></div>
-                        <h3 class="story-title">适应人类生活</h3>
-                        <p class="story-text">
-                            小黑逐渐适应了人类家庭的生活，与罗小白、堂哥阿根（本体为上古神兽玄离）建立了深厚感情。他开始了解人类社会的规则，同时也结识了比丢等各种妖精伙伴。
-                        </p>
-                    </div>
-                </div>
+                function esc(s) {
+                    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                    });
+                }
 
-                <div class="story-item">
-                    <div class="story-content">
-                        <div class="story-number">4</div>
-                        <div class="story-icon"></div>
-                        <h3 class="story-title">发现双空间秘密</h3>
-                        <p class="story-text">
-                            在经历各种冒险后，小黑逐渐发现自己拥有罕见的"双灵质空间"——同时具备"领域"和"传送"两种空间系能力。这一发现让他对自己有了新的认识，也让他意识到自己并非普通妖精。
-                        </p>
-                    </div>
-                </div>
+                function imgSrc(p) {
+                    if (!p) return '';
+                    return (/^(https?:)?\/\//.test(p) || p.charAt(0) === '/') ? p : IMG_BASE + p;
+                }
 
-                <div class="story-item">
-                    <div class="story-content">
-                        <div class="story-number">5</div>
-                        <div class="story-icon"></div>
-                        <h3 class="story-title">寻找归属</h3>
-                        <p class="story-text">
-                            从流浪的"野妖"，到被罗小白收养的"家宠"，再到发现自己是拥有双空间系的"特殊存在"，小黑经历了一段寻找归属的旅程。他在人类世界和妖精世界之间找到了自己的位置。
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
+                function normalize(d) {
+                    var groups = (d && d.groups) || [];
+                    var items = [];
+                    groups.forEach(function (g) {
+                        (g.items || []).forEach(function (it) {
+                            if (!it || !it.src) return;
+                            items.push({
+                                src: it.src,
+                                thumb: it.thumb || it.src,
+                                title: it.title || '',
+                                w: it.w || 0,
+                                h: it.h || 0,
+                                tags: Array.isArray(it.tags) ? it.tags : [],
+                                gid: String(g.id || ''),
+                                gtitle: g.title || ''
+                            });
+                        });
+                    });
+                    return { groups: groups, items: items };
+                }
+
+                function buildCards() {
+                    grid.innerHTML = '';
+                    ITEMS.forEach(function (it, idx) {
+                        var card = document.createElement('button');
+                        card.type = 'button';
+                        card.className = 'pr-card';
+                        card.setAttribute('data-cats', it.gid);
+                        card.setAttribute('data-index', idx);
+                        card.setAttribute('data-key', (it.title + ' ' + it.tags.join(' ') + ' ' + it.gtitle).toLowerCase());
+                        card.innerHTML =
+                            '<span class="pr-thumb">' +
+                                '<img src="' + esc(imgSrc(it.thumb)) + '" alt="' + esc(it.title) + '" loading="lazy">' +
+                                '<span class="pr-zoom">' +
+                                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+                                        '<circle cx="11" cy="11" r="7"></circle>' +
+                                        '<line x1="16.5" y1="16.5" x2="21" y2="21"></line>' +
+                                        '<line x1="11" y1="8" x2="11" y2="14"></line>' +
+                                        '<line x1="8" y1="11" x2="14" y2="11"></line>' +
+                                    '</svg>' +
+                                '</span>' +
+                            '</span>' +
+                            '<span class="pr-cap">' +
+                                '<span class="pr-cap-title">' + esc(it.title) + '</span>' +
+                                (it.w ? '<span class="pr-cap-size">' + it.w + '×' + it.h + '</span>' : '') +
+                            '</span>';
+                        card.addEventListener('click', function () { openViewer(idx); });
+                        grid.appendChild(card);
+                    });
+                }
+
+                function renderChips() {
+                    toolbar.innerHTML = '';
+                    var defs = [{ id: 'all', label: '全部', n: ITEMS.length }].concat(GROUPS.map(function (g) {
+                        var n = ITEMS.filter(function (it) { return it.gid === g.id; }).length;
+                        return { id: String(g.id), label: g.title || '未命名分区', n: n };
+                    }));
+                    defs.forEach(function (def) {
+                        if (!def.n) return;
+                        var btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'pr-chip' + (def.id === currentFilter ? ' is-active' : '');
+                        btn.setAttribute('data-filter', def.id);
+                        btn.textContent = def.label + ' · ' + def.n;
+                        toolbar.appendChild(btn);
+                    });
+                }
+
+                function applyFilter() {
+                    var shown = 0;
+                    Array.prototype.forEach.call(grid.children, function (card) {
+                        var cats = card.getAttribute('data-cats') || '';
+                        var okCat = currentFilter === 'all' || cats === currentFilter;
+                        var okKey = !keyword || (card.getAttribute('data-key') || '').indexOf(keyword) >= 0;
+                        var show = okCat && okKey;
+                        card.classList.toggle('is-hidden', !show);
+                        if (show) shown++;
+                    });
+                    if (countEl) countEl.textContent = '共 ' + ITEMS.length + ' 张 · 当前 ' + shown + ' 张';
+                    if (emptyEl) emptyEl.style.display = shown ? 'none' : '';
+                }
+
+                function render(d) {
+                    var pageTitle = document.querySelector('.page-title');
+                    if (pageTitle && d.title) pageTitle.textContent = d.title;
+                    var intro = document.getElementById('prIntro');
+                    if (intro && d.intro) intro.textContent = d.intro;
+                    var declare = document.getElementById('prDeclare');
+                    if (declare && d.declare) declare.textContent = d.declare;
+
+                    var norm = normalize(d);
+                    GROUPS = norm.groups;
+                    ITEMS = norm.items;
+                    buildCards();
+                    renderChips();
+                    applyFilter();
+                }
+
+                function visibleIndexes() {
+                    var out = [];
+                    Array.prototype.forEach.call(grid.children, function (card, i) {
+                        if (!card.classList.contains('is-hidden')) out.push(i);
+                    });
+                    return out;
+                }
+
+                function openViewer(idx) {
+                    currentIndex = idx;
+                    var list = visibleIndexes();
+                    var pos = list.indexOf(idx);
+                    var it = ITEMS[idx];
+                    if (!it) return;
+                    viewImg.src = imgSrc(it.src);
+                    viewImg.alt = it.title;
+                    viewTitle.textContent = it.title;
+                    viewIndex.textContent = (pos >= 0 ? (pos + 1) + ' / ' + list.length : '') + (it.gtitle ? ' · ' + it.gtitle : '');
+                    viewer.classList.add('is-open');
+                    viewer.setAttribute('aria-hidden', 'false');
+                    document.body.style.overflow = 'hidden';
+                }
+
+                function closeViewer() {
+                    viewer.classList.remove('is-open');
+                    viewer.setAttribute('aria-hidden', 'true');
+                    document.body.style.overflow = '';
+                }
+
+                function step(dir) {
+                    var list = visibleIndexes();
+                    if (!list.length) return;
+                    var pos = list.indexOf(currentIndex);
+                    if (pos < 0) pos = 0;
+                    pos = (pos + dir + list.length) % list.length;
+                    openViewer(list[pos]);
+                }
+
+                document.getElementById('prViewClose').addEventListener('click', closeViewer);
+                document.getElementById('prViewPrev').addEventListener('click', function () { step(-1); });
+                document.getElementById('prViewNext').addEventListener('click', function () { step(1); });
+                viewer.addEventListener('click', function (e) {
+                    if (e.target === viewer) closeViewer();
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (!viewer.classList.contains('is-open')) return;
+                    if (e.key === 'Escape') closeViewer();
+                    else if (e.key === 'ArrowLeft') step(-1);
+                    else if (e.key === 'ArrowRight') step(1);
+                });
+
+                toolbar.addEventListener('click', function (e) {
+                    var btn = e.target.closest('.pr-chip');
+                    if (!btn) return;
+                    currentFilter = btn.getAttribute('data-filter');
+                    Array.prototype.forEach.call(toolbar.children, function (c) { c.classList.remove('is-active'); });
+                    btn.classList.add('is-active');
+                    applyFilter();
+                });
+
+                if (searchEl) {
+                    searchEl.addEventListener('input', function () {
+                        keyword = this.value.trim().toLowerCase();
+                        applyFilter();
+                    });
+                }
+
+                // 内置资源数据
+                fetch('../data/resources.json?v=20261212a')
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (j) { if (j) render(j); })
+                    .catch(function () { });
+
+                // 后台「页面内容 → 海报与立绘」保存的数据优先
+                fetch('/api/yaoLing/site/content', { credentials: 'include', cache: 'no-store' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (j) {
+                        var d = j && j.content && j.content.resources;
+                        if (!d || !Array.isArray(d.groups)) return;
+                        var total = 0;
+                        d.groups.forEach(function (g) { total += (g.items || []).length; });
+                        if (total) render(d);
+                    })
+                    .catch(function () { });
+            })();
+        </script>
+
         <div class="footer">
             <p>© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a></p>
             <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
         </div>
     </div>
 
-    <script src="../script.js?v=20260805"></script>
+
+    <script src="../script.js?v=20261212a"></script>
+<script src="../pass-auth.js?v=20261212d"></script>
+<script src="../site-content.js?v=20261212a"></script>
 </body>
 </html>

@@ -80,4 +80,4 @@ npm start        # 或 node websocket-server.js
 
 ## 许可证
 
-本项目采用 GNU AGPLv3（GNU Affero General Public License v3）开源协议。
+本项目代码版权归作者所有，未经书面授权，禁止复制、分发、修改后发布或用于商业用途。

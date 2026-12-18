@@ -223,63 +223,8 @@
     }
 
     // SSO登录标识
-    function showSsoBadge(nickname) {
-        let badge = document.getElementById('sso-badge');
-        if (!badge) {
-            if (!document.getElementById('sso-badge-style')) {
-                const style = document.createElement('style');
-                style.id = 'sso-badge-style';
-                style.textContent = [
-                    '@keyframes sso-pulse{0%,100%{opacity:1}50%{opacity:0.4}}',
-                    '#sso-badge{position:fixed;top:12px;right:16px;z-index:9998;cursor:pointer;',
-                    'font-size:12px;letter-spacing:0.05em;user-select:none;',
-                    'transition:width 0.3s ease,padding 0.3s ease,background 0.3s ease;',
-                    'overflow:hidden;white-space:nowrap;display:flex;align-items:center;',
-                    'height:24px;border-radius:12px;padding:0 7px;',
-                    'background:rgba(76,175,80,0.12);border:1px solid rgba(76,175,80,0.3);',
-                    'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}',
-                    '#sso-badge:hover{padding:0 14px;height:28px;border-radius:14px;',
-                    'background:rgba(76,175,80,0.18);border-color:rgba(76,175,80,0.5);}',
-                    '#sso-badge .sso-dot{width:8px;height:8px;border-radius:50%;background:#4CAF50;',
-                    'flex-shrink:0;animation:sso-pulse 2s ease-in-out infinite;}',
-                    '#sso-badge .sso-text{max-width:0;opacity:0;overflow:hidden;',
-                    'transition:max-width 0.3s ease,opacity 0.3s ease,margin 0.3s ease;margin-left:0;}',
-                    '#sso-badge:hover .sso-text{max-width:200px;opacity:1;margin-left:6px;}',
-                    '#sso-badge .sso-close{max-width:0;opacity:0;overflow:hidden;',
-                    'transition:max-width 0.3s ease,opacity 0.3s ease;margin-left:0;',
-                    'flex-shrink:0;font-size:14px;line-height:1;color:#4CAF50;}',
-                    '#sso-badge:hover .sso-close{max-width:20px;opacity:0.6;margin-left:8px;}',
-                    '#sso-badge .sso-close:hover{opacity:1;}'
-                ].join('');
-                document.head.appendChild(style);
-            }
-
-            badge = document.createElement('div');
-            badge.id = 'sso-badge';
-            badge.title = '点击返回妖灵社区';
-            document.body.appendChild(badge);
-
-            badge.addEventListener('click', function(e) {
-                if (e.target.classList && e.target.classList.contains('sso-close')) {
-                    e.stopPropagation();
-                    badge.classList.add('sso-collapsed');
-                    badge.innerHTML = '<span class="sso-dot"></span>';
-                    badge.title = '社区账号已登录 · 点击展开';
-                    badge.onclick = function(e) {
-                        badge.classList.remove('sso-collapsed');
-                        badge.innerHTML = '<span class="sso-dot"></span><span class="sso-text">社区账号 · ' + (badge.dataset.nick || '已登录') + '</span><span class="sso-close">×</span>';
-                        badge.onclick = function() { window.location.href = '/index.html'; };
-                    };
-                } else {
-                    window.location.href = '/index.html';
-                }
-            });
-        }
-        badge.dataset.nick = nickname || '已登录';
-        if (!badge.classList.contains('sso-collapsed')) {
-            badge.innerHTML = '<span class="sso-dot"></span><span class="sso-text">社区账号 · ' + (nickname || '已登录') + '</span><span class="sso-close">×</span>';
-        }
-    }
+    // SSO 状态小气泡已移除：不再向页面注入任何标识元素
+    function showSsoBadge() { }
 
     // 主流程
     async function init() {

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>小黑窝 - 作品系列</title>
-    <link rel="stylesheet" href="../styles.css?v=20260819">
+    <link rel="stylesheet" href="../styles.css?v=20261212f">
     <link rel="icon" href="../favicon.ico" type="image/x-icon">
     <link rel="shortcut icon" href="../favicon.ico" type="image/x-icon">
     <style>
@@ -184,7 +184,7 @@
         }
     </style>
 </head>
-<body>
+<body data-page="series">
     <audio id="bgMusic" loop preload="auto">
         <source src="../music/bgm1.mp3" type="audio/mpeg">
     </audio>
@@ -328,6 +328,14 @@
                             </svg>
                             音乐 9
                         </div>
+                        <div class="bgm-item" data-bgm="10" onclick="switchBGM(10)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18V5l12-2v13"></path>
+                                <circle cx="6" cy="18" r="3"></circle>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                            音乐 10
+                        </div>
                     </div>
                     <div class="custom-music">
                         <input type="file" id="customMusicInput" accept="audio/*" style="display: none;" onchange="handleCustomMusic(this)">
@@ -351,13 +359,17 @@
         <div class="nav-container">
             <div class="logo">小黑窝</div>
             <ul class="nav-menu">
-                <li><a href="../index.html">首页</a></li>
+                <li><a href="/">首页</a></li>
                 <li><a href="xiaoheiwo.html">小黑窝</a></li>
-                <li><a href="characters.html">角色介绍</a></li>
-                <li><a href="story.html">剧情介绍</a></li>
+                <li><a href="characters.html">角色档案</a></li>
+                <li><a href="story.html">海报与立绘</a></li>
                 <li><a href="series.html" class="active">作品系列</a></li>
+                <li><a href="../account.html">通行证</a></li>
                 <li><a href="about.html">关于我们</a></li>
             </ul>
+            <div class="user-area" id="userArea">
+                <a class="pa-login-btn" href="../account.html#pass">通行证登录</a>
+            </div>
             <div class="hamburger">
                 <span></span>
                 <span></span>
@@ -614,6 +626,8 @@
         </div>
     </div>
 
-    <script src="../script.js?v=20260805"></script>
+    <script src="../script.js?v=20261212a"></script>
+<script src="../pass-auth.js?v=20261212d"></script>
+<script src="../site-content.js?v=20261212a"></script>
 </body>
 </html>

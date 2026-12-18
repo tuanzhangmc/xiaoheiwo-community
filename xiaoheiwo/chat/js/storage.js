@@ -123,7 +123,15 @@ const Storage = {
         
         try {
             const allMessages = this.getAllMessages();
-            allMessages[room] = messages;
+            // isOwn 是登录态相关字段，不落盘；方向在渲染时按当前账号实时计算
+            allMessages[room] = (messages || []).filter(m => m && m.type !== 'system').map(m => {
+                if (m && m.isOwn !== undefined) {
+                    const copy = Object.assign({}, m);
+                    delete copy.isOwn;
+                    return copy;
+                }
+                return m;
+            });
             localStorage.setItem(this.KEYS.MESSAGES, JSON.stringify(allMessages));
         } catch (error) {
             console.error('保存聊天消息失败:', error);
@@ -135,7 +143,15 @@ const Storage = {
         
         try {
             const allMessages = this.getAllMessages();
-            return allMessages[room] || [];
+            const messages = allMessages[room] || [];
+            // 清理旧缓存里残留的系统消息（进入/退出、欢迎回来等），重新进入后不再显示
+            if (messages.some(m => m && m.type === 'system')) {
+                const cleaned = messages.filter(m => m && m.type !== 'system');
+                allMessages[room] = cleaned;
+                localStorage.setItem(this.KEYS.MESSAGES, JSON.stringify(allMessages));
+                return cleaned;
+            }
+            return messages;
         } catch (error) {
             console.error('获取聊天消息失败:', error);
             return [];
@@ -156,6 +172,8 @@ const Storage = {
 
     addMessage(room, message) {
         if (!this.isSupported()) return;
+        // 进入/退出、欢迎回来等系统消息不写入缓存，重新进入后不再回放（同时管聊天室与论坛）
+        if (message && message.type === 'system') return;
         
         try {
             const messages = this.getMessages(room);
@@ -227,13 +245,14 @@ const Storage = {
 
     getDefaultSettings() {
         return {
-            theme: 'light',
+            theme: 'auto',
             notificationSound: true,
             desktopNotification: true,
             messagePreview: true,
             saveHistory: true,
             showTimestamps: true,
             autoScroll: true,
+            developerMode: false,
             language: 'zh-CN',
             customColorLight: 'green',
             customColorDark: 'green',

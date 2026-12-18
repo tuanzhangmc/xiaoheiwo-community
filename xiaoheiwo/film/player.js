@@ -308,12 +308,14 @@ class LXHPlayer {
     }
     
     play() {
-        this.video.play().catch(err => {
+        const p = this.video.play();
+        p.catch(err => {
             console.log('Playback failed:', err);
             if (err.name === 'NotAllowedError') {
                 this.showCenterPlay();
             }
         });
+        return p;
     }
     
     pause() {
@@ -564,9 +566,72 @@ class LXHPlayer {
     
     setSrc(src) {
         this.options.src = src;
-        this.video.src = src;
-        this.video.load();
+        this.clearHls();
+        const hlsUrl = this.resolveHls(src);
+        if (hlsUrl) {
+            this.loadHls(hlsUrl);
+        } else {
+            this.video.src = src;
+            this.video.load();
+        }
         this.progressBuffered.style.width = '0%';
+    }
+
+    resolveHls(src) {
+        const map = window.LXH_HLS_MAP;
+        if (!map || !src) return '';
+        let key = src.split('?')[0].split('#')[0];
+        try { key = decodeURIComponent(key); } catch (e) {}
+        if (map[key]) return map[key];
+        for (const k in map) {
+            if (key.endsWith(k)) return map[k];
+        }
+        return '';
+    }
+
+    clearHls() {
+        if (this.hls) {
+            try { this.hls.destroy(); } catch (e) {}
+            this.hls = null;
+        }
+        this.hlsActive = false;
+    }
+
+    loadHls(hlsUrl) {
+        const video = this.video;
+        const Hls = window.Hls;
+        const canNative = !!video.canPlayType('application/vnd.apple.mpegurl');
+        Array.prototype.forEach.call(video.querySelectorAll('source'), s => s.remove());
+        video.removeAttribute('src');
+
+        if (Hls && Hls.isSupported() && !canNative) {
+            const wasPlaying = !video.paused;
+            const hls = new Hls({
+                maxBufferLength: 30,
+                maxMaxBufferLength: 60,
+                backBufferLength: 30,
+                enableWorker: true
+            });
+            this.hls = hls;
+            this.hlsActive = true;
+            hls.on(Hls.Events.ERROR, (evt, data) => {
+                if (!data || !data.fatal) return;
+                console.warn('[LXHPlayer] HLS 播放失败，回退 MP4:', data.type, data.details);
+                this.clearHls();
+                video.src = this.options.src;
+                video.load();
+                if (wasPlaying) video.play().catch(() => {});
+            });
+            hls.loadSource(hlsUrl);
+            hls.attachMedia(video);
+        } else if (canNative) {
+            video.src = hlsUrl;
+            this.hlsActive = true;
+            video.load();
+        } else {
+            video.src = this.options.src;
+            video.load();
+        }
     }
     
     setPoster(poster) {
@@ -726,9 +791,24 @@ class LXHPlayer {
     
     destroy() {
         this.video.pause();
+        this.clearHls();
         this.video.src = '';
         this.container.innerHTML = '';
     }
 }
+
+// HLS 分片映射：/video/hls-map.json 由服务器切片脚本生成
+// 形如 { "/video/罗小黑战记TV版/1.mp4": "/video/hls/罗小黑战记TV版__1/index.m3u8" }
+(function loadHlsMap() {
+    const MAP_URL = '/video/hls-map.json';
+    const load = () => {
+        fetch(MAP_URL, { cache: 'no-cache' })
+            .then(res => (res.ok ? res.json() : {}))
+            .then(map => { window.LXH_HLS_MAP = map || {}; })
+            .catch(() => { window.LXH_HLS_MAP = window.LXH_HLS_MAP || {}; });
+    };
+    load();
+    window.LXH_HLS_MAP_RELOAD = load;
+})();
 
 window.LXHPlayer = LXHPlayer;

@@ -41,10 +41,8 @@
     let currentIndex = -1;    // 当前播放的队列下标（-1 表示播放自定义上传音频）
     let currentSong = null;   // 当前队列歌曲对象
 
-    // 默认歌单：罗小黑音乐
-    // music 文件夹中文件名成对（同名 .mp3 / .lrc）即同一首歌；
-    // bg.jpg 为该歌单所有歌曲共用的唱片盒图片。
-    const defaultPlaylist = {
+    // 默认歌单
+    let defaultPlaylist = {
         name: '罗小黑音乐',
         cover: 'music/bg.jpg',
         songs: [
@@ -56,7 +54,8 @@
             { title: '嘿咻狂想曲', artist: '', src: 'music/嘿咻狂想曲.mp3' },
             { title: '有你为家', artist: '醉雪', src: 'music/有你为家（《罗小黑战记》无限&amp;小黑原创同人曲）-醉雪.mp3', lrc: 'music/有你为家（《罗小黑战记》无限&amp;小黑原创同人曲）-醉雪.lrc' },
             { title: '走过世界每个角落', artist: '周笔畅', src: 'music/走过世界每个角落-周笔畅.mp3', lrc: 'music/走过世界每个角落-周笔畅.lrc' },
-            { title: 'Unity', artist: '', src: 'music/unity.mp3' }
+            { title: 'Unity', artist: '', src: 'music/unity.mp3' },
+            { title: '梦游', artist: '罗小黑战记', src: 'music/梦游-罗小黑战记.m4a', lrc: 'music/梦游-罗小黑战记.lrc', cover: 'music/梦游-罗小黑战记-封面.jpg' }
         ]
     };
 
@@ -129,10 +128,10 @@
         // 舞台可能居中偏移，需要换算成相对 .scene 的坐标
         const sceneEl = document.querySelector('.scene');
         const sceneRect = sceneEl ? sceneEl.getBoundingClientRect() : { top: 0 };
-        // 倒影从控制栏正下方开始，水面一直延伸到场景底部
+        // 倒影从控制栏正下方开始，一直延伸到视口最底部（水面吸附底部）
         reflectionStage.style.top = (rect.bottom - sceneRect.top) + 'px';
-        reflectionStage.style.bottom = '0px';
-        reflectionStage.style.height = 'auto';
+        reflectionStage.style.bottom = 'auto';
+        reflectionStage.style.height = Math.max(0, window.innerHeight - rect.bottom) + 'px';
     }
 
     function initReflection() {
@@ -216,7 +215,41 @@
         visualizerRunning = false;
     }
 
-    function init() {
+    // 从后台歌单（playlist.json）加载；失败时保留内置默认歌单
+    async function loadRemotePlaylist() {
+        try {
+            const res = await fetch('playlist.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && Array.isArray(data.songs) && data.songs.length) {
+                defaultPlaylist = {
+                    name: data.name || defaultPlaylist.name,
+                    cover: data.cover || defaultPlaylist.cover,
+                    songs: data.songs
+                };
+            }
+        } catch (e) {
+            console.warn('加载后台歌单失败，使用内置歌单:', e);
+        }
+    }
+
+    // 访问统计：每个浏览器会话上报一次
+    function trackVisit() {
+        try {
+            if (sessionStorage.getItem('mp_visit_logged')) return;
+            sessionStorage.setItem('mp_visit_logged', '1');
+            fetch('/api/yaoLing/music/visit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: '{}',
+                keepalive: true
+            }).catch(() => { /* 统计失败不影响播放 */ });
+        } catch (e) { /* 隐私模式下 sessionStorage 可能不可用 */ }
+    }
+
+    async function init() {
+        await loadRemotePlaylist();
+        trackVisit();
         renderPlaylist();
         // 默认加载歌单第一首（不自动播放，等待用户点击）
         if (defaultPlaylist.songs.length) {
@@ -225,6 +258,7 @@
             parseAndLoadLyrics(defaultLrc);
         }
         setupEventListeners();
+        initBiliSearch();
         audio.volume = 0.8;
         initReflection();
         startRippleAnimation();
@@ -338,10 +372,10 @@
         currentIndex = index;
         currentSong = song;
 
-        // 唱片盒统一使用歌单封面 bg.jpg
+        // 唱片盒默认使用歌单封面 bg.jpg；单曲带 cover 时优先用单曲封面
         const sleeveImg = document.getElementById('sleeveImg');
         if (sleeveImg) {
-            sleeveImg.src = defaultPlaylist.cover;
+            sleeveImg.src = song.cover || defaultPlaylist.cover;
             sleeveImg.style.display = '';
             document.getElementById('sleevePlaceholder').style.display = 'none';
         }
@@ -587,6 +621,340 @@
         const m = Math.floor(seconds / 60);
         const s = Math.floor(seconds % 60);
         return `${m}:${s.toString().padStart(2, '0')}`;
+    }
+
+    let biliPage = 1;
+    let biliKeyword = '';
+    let biliLoading = false;
+    let biliPlaying = false;
+
+    function formatBiliPlay(n) {
+        n = Number(n) || 0;
+        if (n >= 100000000) return (n / 100000000).toFixed(1) + '亿';
+        if (n >= 10000) return (n / 10000).toFixed(1) + '万';
+        return String(n);
+    }
+
+    function setBiliTip(text, isError) {
+        const tip = document.getElementById('biliTip');
+        if (!tip) return;
+        tip.textContent = text;
+        tip.classList.toggle('error', !!isError);
+    }
+
+    function renderBiliResults(items, append) {
+        const list = document.getElementById('biliResults');
+        if (!list) return;
+        if (!append) list.innerHTML = '';
+        items.forEach((item) => {
+            const li = document.createElement('li');
+            li.className = 'bili-item';
+            li.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer">' +
+                '<div class="bi-info"><div class="bi-title"></div><div class="bi-meta"></div></div>';
+            const img = li.querySelector('img');
+            if (item.pic) {
+                img.src = item.pic;
+            } else {
+                img.style.display = 'none';
+            }
+            li.querySelector('.bi-title').textContent = item.title;
+            li.querySelector('.bi-meta').textContent =
+                (item.author || '未知UP') + (item.duration ? ' · ' + item.duration : '') +
+                (item.play ? ' · ' + formatBiliPlay(item.play) + '播放' : '');
+            li.addEventListener('click', () => playBiliItem(item, li));
+            list.appendChild(li);
+        });
+    }
+
+    async function searchBili(reset) {
+        const input = document.getElementById('biliKeyword');
+        const keyword = input ? input.value.trim() : '';
+        if (!keyword) {
+            setBiliTip('请输入要搜索的歌名或 UP 主', true);
+            return;
+        }
+        if (biliLoading) return;
+        if (reset || keyword !== biliKeyword) {
+            biliKeyword = keyword;
+            biliPage = 1;
+        }
+        biliLoading = true;
+        const moreBtn = document.getElementById('biliMore');
+        if (moreBtn) moreBtn.disabled = true;
+        setBiliTip(biliPage === 1 ? '搜索中…' : '加载中…');
+        try {
+            const res = await fetch('/api/yaoLing/bili/search?keyword=' + encodeURIComponent(keyword) + '&page=' + biliPage);
+            const data = await res.json();
+            if (!data.success) {
+                setBiliTip(data.error || '搜索失败', true);
+                return;
+            }
+            renderBiliResults(data.items || [], biliPage > 1);
+            setBiliTip(data.items && data.items.length ? '点击任意结果即可在线播放' : '没有找到相关音乐');
+            if (moreBtn) moreBtn.style.display = data.hasMore ? '' : 'none';
+        } catch (e) {
+            setBiliTip('网络请求失败，请稍后再试', true);
+        } finally {
+            biliLoading = false;
+            if (moreBtn) moreBtn.disabled = false;
+        }
+    }
+
+    async function playBiliItem(item, li) {
+        if (biliPlaying) return;
+        biliPlaying = true;
+        if (li) li.classList.add('loading');
+        setBiliTip('正在解析音频…');
+        try {
+            const token = biliToken();
+            const res = await fetch('/api/yaoLing/bili/audio?bvid=' + encodeURIComponent(item.bvid) +
+                (token ? '&token=' + encodeURIComponent(token) : ''));
+            const data = await res.json();
+            if (!data.success) {
+                setBiliTip(data.error || '解析失败', true);
+                return;
+            }
+            playBiliTrack(data);
+            if (data.needBind) {
+                setBiliTip('B站登录已过期，字幕歌词暂不可用，请到通行证重新扫码绑定', true);
+            } else {
+                setBiliTip((data.lrc ? '正在播放（字幕歌词）：' : '正在播放：') + (data.title || item.title));
+            }
+        } catch (e) {
+            setBiliTip('解析音频失败，请稍后再试', true);
+        } finally {
+            biliPlaying = false;
+            if (li) li.classList.remove('loading');
+        }
+    }
+
+    function playBiliTrack(data) {
+        // 在线播放不属于本地歌单，取消列表高亮
+        currentIndex = -1;
+        currentSong = { title: data.title, artist: data.author || 'B站' };
+
+        const sleeveImg = document.getElementById('sleeveImg');
+        if (sleeveImg) {
+            sleeveImg.src = data.pic || defaultPlaylist.cover;
+            sleeveImg.style.display = '';
+            const placeholder = document.getElementById('sleevePlaceholder');
+            if (placeholder) placeholder.style.display = 'none';
+        }
+
+        audio.src = data.url;
+        if (data.lrc) {
+            parseAndLoadLyrics(data.lrc);
+        } else {
+            parseAndLoadLyrics(makeFallbackLrc(currentSong));
+        }
+        updateTrackInfo();
+        highlightPlaylist();
+
+        audio.play().then(() => {
+            setPlayingState(true);
+            startVisualizer();
+        }).catch(() => { /* 浏览器可能拦截自动播放 */ });
+    }
+
+    // ===== B站登录态（优先复用通行证绑定的身份，其次扫码登录） =====
+    const BILI_TOKEN_KEY = 'biliLoginToken';
+    const BILI_ACCOUNT_URL = '/xiaoheiwo/account.html#biliBindSection';
+    let biliLoginPoller = null;
+    let biliPassport = null; // 通行证绑定状态：{bound, invalid, uname, mid}
+
+    function biliToken() {
+        return localStorage.getItem(BILI_TOKEN_KEY) || '';
+    }
+
+    function setBiliUserState(loggedIn, uname, fromPassport, hint) {
+        const label = document.getElementById('biliUserState');
+        const btn = document.getElementById('biliLoginBtn');
+        if (label) {
+            if (fromPassport) {
+                label.textContent = '通行证已绑定：' + (uname || 'B站用户');
+            } else if (hint) {
+                label.textContent = hint;
+            } else {
+                label.textContent = loggedIn ? ('已登录：' + (uname || 'B站用户')) : '未登录，字幕歌词不可用';
+            }
+            label.title = fromPassport ? '正在复用通行证绑定的 B 站身份，点击右侧按钮可管理绑定' : (hint || '');
+            label.classList.toggle('logged', !!loggedIn);
+        }
+        if (btn) btn.textContent = fromPassport ? '通行证管理' : (loggedIn ? '退出登录' : '扫码登录');
+    }
+
+    function stopBiliLoginPoll() {
+        if (biliLoginPoller) {
+            clearInterval(biliLoginPoller);
+            biliLoginPoller = null;
+        }
+    }
+
+    function closeBiliLogin() {
+        stopBiliLoginPoll();
+        const modal = document.getElementById('biliLoginModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    async function refreshBiliLogin() {
+        // 先看通行证是否绑定了 B 站：绑定有效时直接复用，无需在播放器里扫码
+        biliPassport = null;
+        try {
+            const r = await fetch('/api/yaoLing/bili/bind/status');
+            const b = await r.json();
+            if (b && b.success && b.bound) biliPassport = b;
+        } catch (e) { /* 未登录通行证或网络异常，走默认扫码登录 */ }
+
+        if (biliPassport && !biliPassport.invalid) {
+            setBiliUserState(true, biliPassport.uname, true);
+            return;
+        }
+        if (biliPassport && biliPassport.invalid) {
+            setBiliUserState(false, '', false, '通行证 B 站登录已过期，请重新扫码');
+        }
+
+        const token = biliToken();
+        if (!token) {
+            if (!biliPassport) setBiliUserState(false);
+            return;
+        }
+        try {
+            const res = await fetch('/api/yaoLing/bili/login/status?token=' + encodeURIComponent(token));
+            const data = await res.json();
+            if (!data.loggedIn) {
+                localStorage.removeItem(BILI_TOKEN_KEY);
+                if (!biliPassport) setBiliUserState(false);
+                return;
+            }
+            setBiliUserState(true, data.uname);
+        } catch (e) {
+            if (!biliPassport) setBiliUserState(false);
+        }
+    }
+
+    async function openBiliLogin() {
+        // 通行证已绑定 → 去通行证页面管理绑定；过期也提供入口，但保留默认扫码
+        if (biliPassport && !biliPassport.invalid) {
+            window.open(BILI_ACCOUNT_URL, '_blank', 'noopener');
+            return;
+        }
+        if (biliToken()) {
+            const token = biliToken();
+            localStorage.removeItem(BILI_TOKEN_KEY);
+            setBiliUserState(false);
+            fetch('/api/yaoLing/bili/login/logout?token=' + encodeURIComponent(token)).catch(() => {});
+            return;
+        }
+        const modal = document.getElementById('biliLoginModal');
+        const wrap = document.getElementById('biliQrWrap');
+        const tip = document.getElementById('biliLoginTip');
+        if (!modal || !wrap || !tip) return;
+        modal.style.display = 'flex';
+        wrap.innerHTML = '';
+        tip.textContent = '正在获取二维码…';
+        tip.classList.remove('error');
+        stopBiliLoginPoll();
+        try {
+            const res = await fetch('/api/yaoLing/bili/login/qr');
+            const data = await res.json();
+            if (!data.success) {
+                tip.textContent = data.error || '获取二维码失败';
+                tip.classList.add('error');
+                return;
+            }
+            wrap.innerHTML = data.qr;
+            tip.textContent = '请使用 B 站手机客户端扫码';
+            const token = data.token;
+            biliLoginPoller = setInterval(async () => {
+                try {
+                    const pr = await fetch('/api/yaoLing/bili/login/poll?token=' + encodeURIComponent(token));
+                    const pd = await pr.json();
+                    if (!pd.success) {
+                        tip.textContent = pd.error || '登录失败';
+                        tip.classList.add('error');
+                        stopBiliLoginPoll();
+                        return;
+                    }
+                    if (pd.status === 'scanned') {
+                        tip.textContent = '已扫码，请在手机上确认';
+                        return;
+                    }
+                    if (pd.status === 'expired') {
+                        tip.textContent = '二维码已失效，请重新打开';
+                        tip.classList.add('error');
+                        stopBiliLoginPoll();
+                        return;
+                    }
+                    if (pd.loggedIn && pd.status === 'success') {
+                        localStorage.setItem(BILI_TOKEN_KEY, token);
+                        setBiliUserState(true, pd.uname);
+                        stopBiliLoginPoll();
+                        closeBiliLogin();
+                        setBiliTip('已登录 B 站，播放时会显示字幕歌词');
+                    }
+                } catch (e) { /* 单次轮询失败继续 */ }
+            }, 2500);
+        } catch (e) {
+            tip.textContent = '获取二维码失败，请稍后再试';
+            tip.classList.add('error');
+        }
+    }
+
+    function initBiliSearch() {
+        const panel = document.getElementById('biliPanel');
+        const toggle = document.getElementById('biliToggle');
+        const content = document.getElementById('biliContent');
+        const btn = document.getElementById('biliSearchBtn');
+        const input = document.getElementById('biliKeyword');
+        const more = document.getElementById('biliMore');
+        if (!panel || !toggle || !content) return;
+
+        toggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const opening = content.style.display === 'none';
+            content.style.display = opening ? '' : 'none';
+            toggle.classList.toggle('active', opening);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!panel.contains(e.target) && content.style.display !== 'none') {
+                content.style.display = 'none';
+                toggle.classList.remove('active');
+            }
+        });
+
+        if (btn) btn.addEventListener('click', () => searchBili(true));
+        if (input) {
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    searchBili(true);
+                }
+            });
+        }
+        if (more) {
+            more.addEventListener('click', () => {
+                biliPage += 1;
+                searchBili(false);
+            });
+        }
+
+        const loginBtn = document.getElementById('biliLoginBtn');
+        if (loginBtn) {
+            loginBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openBiliLogin();
+            });
+        }
+        const loginClose = document.getElementById('biliLoginClose');
+        if (loginClose) loginClose.addEventListener('click', closeBiliLogin);
+        const loginModal = document.getElementById('biliLoginModal');
+        if (loginModal) {
+            loginModal.addEventListener('click', (e) => {
+                if (e.target === loginModal) closeBiliLogin();
+            });
+        }
+        refreshBiliLogin();
     }
 
     // 事件监听

@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人主页 · Gitmkc 创作平台</title>
+    <link rel="icon" href="/gitmkc/img/logo.png" type="image/png">
+    <link rel="stylesheet" href="/gitmkc/css/gitmkc-ui.css?v=24">
+</head>
+<body>
+    <nav class="g-nav" id="g-nav"></nav>
+
+    <div class="g-container">
+        <div id="not-found" class="g-empty" style="display:none;">
+            <div class="g-empty-icon">◌</div>
+            <p>用户不存在</p>
+        </div>
+
+        <div id="user-body" style="display:none;">
+            <div class="u-banner">
+                <div class="u-banner-bg" id="u-banner-bg"></div>
+                <button class="u-banner-edit" id="u-banner-edit" style="display:none;">更换横幅</button>
+                <div class="u-banner-inner">
+                    <div class="u-avatar-wrap">
+                        <div class="u-avatar" id="u-avatar"></div>
+                        <button class="u-avatar-edit" id="u-avatar-edit" style="display:none;" title="更换头像">✎</button>
+                    </div>
+                    <div class="u-info">
+                        <div class="u-name-row">
+                            <span class="u-name" id="u-name"></span>
+                            <span class="g-lv" id="u-lv" style="display:none;"></span>
+                            <span class="u-badge-admin" id="u-admin" style="display:none;">管理员</span>
+                            <button class="g-btn g-btn-ghost g-btn-sm" id="u-edit-btn" style="display:none;">编辑简介</button>
+                        </div>
+                        <div class="u-login" id="u-login"></div>
+                        <p class="u-bio" id="u-bio"></p>
+                        <div class="u-joined" id="u-joined"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="u-stats">
+                <div class="u-stat">
+                    <div class="u-stat-num" id="st-works">0</div>
+                    <div class="u-stat-label">作品</div>
+                </div>
+                <div class="u-stat">
+                    <div class="u-stat-num" id="st-repos">0</div>
+                    <div class="u-stat-label">仓库</div>
+                </div>
+                <div class="u-stat">
+                    <div class="u-stat-num" id="st-likes">0</div>
+                    <div class="u-stat-label">点赞</div>
+                </div>
+                <div class="u-stat">
+                    <div class="u-stat-num" id="st-downloads">0</div>
+                    <div class="u-stat-label">下载</div>
+                </div>
+                <div class="u-stat">
+                    <div class="u-stat-num" id="st-views">0</div>
+                    <div class="u-stat-label">浏览</div>
+                </div>
+            </div>
+
+            <div class="u-bind" id="u-bind" style="display:none;">
+                <div class="u-bind-info">
+                    <span class="u-bind-title">账号绑定</span>
+                    <span class="u-bind-desc" id="u-bind-desc"></span>
+                </div>
+                <div class="u-bind-actions" id="u-bind-actions"></div>
+                <div class="u-bind-divider"></div>
+                <div class="u-bind-info">
+                    <span class="u-bind-title">联系方式</span>
+                </div>
+                <div class="u-contact-row" id="u-contact-email"></div>
+                <div class="u-contact-row" id="u-contact-phone"></div>
+                <div class="u-bind-divider"></div>
+                <div class="u-bind-info">
+                    <span class="u-bind-title">登录设置</span>
+                </div>
+                <div id="u-login-area" style="display:flex;flex-direction:column;gap:8px;"></div>
+                <div class="u-bind-divider"></div>
+                <div class="u-bind-info">
+                    <span class="u-bind-title">通知设置</span>
+                </div>
+                <div id="u-notify-area" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+
+            <div class="u-tabs">
+                <button class="g-tab active" data-tab="works">作品</button>
+                <button class="g-tab" data-tab="repos">代码仓库</button>
+            </div>
+            <div id="tab-works" class="g-grid" style="margin-top:18px;"></div>
+            <div id="tab-repos" style="display:none;margin-top:18px;"></div>
+        </div>
+    </div>
+
+    <div class="u-edit-mask" id="u-edit-mask" style="display:none;">
+        <div class="u-edit-box">
+            <h3>编辑简介</h3>
+            <textarea id="u-bio-input" maxlength="120" rows="3" placeholder="写点什么介绍自己吧..."></textarea>
+            <div class="u-edit-actions">
+                <button class="g-btn" id="u-edit-cancel">取消</button>
+                <button class="g-btn g-btn-primary" id="u-edit-save">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="g-footer">©2026 墨盒立方工作室 · <a href="/gitmkc/terms.html">用户协议</a> · <a href="/gitmkc/privacy.html">隐私政策</a></footer>
+
+    <script src="/gitmkc/js/common.js?v=20260912sso"></script>
+    <script>
+    (function () {
+        const login = (new URLSearchParams(location.search).get('u') || '').trim();
+        if (!login) { document.getElementById('not-found').style.display = ''; return; }
+
+        let me = null;
+        let userData = null;
+        let editBox = null;
+
+        function fmtDate(t) {
+            if (!t) return '';
+            const d = new Date(t);
+            return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0');
+        }
+
+        function renderAvatar(el, user) {
+            if (user.avatarUrl) {
+                el.innerHTML = '<img src="' + user.avatarUrl + '" alt="" onerror="this.style.display=\'none\'">' +
+                    '<span class="u-avatar-fallback">' + GMK.esc((user.name || user.login || '?').charAt(0).toUpperCase()) + '</span>';
+            } else {
+                el.textContent = (user.name || user.login || '?').charAt(0).toUpperCase();
+                el.style.background = GMK.avatarColor(user.name || user.login || '?');
+            }
+        }
+
+        function renderBind() {
+            const desc = document.getElementById('u-bind-desc');
+            const actions = document.getElementById('u-bind-actions');
+            actions.innerHTML = '';
+            const platforms = [
+                { key: 'github', name: 'GitHub', bound: 'githubBound', login: 'githubLogin' },
+                { key: 'gitee', name: 'Gitee', bound: 'giteeBound', login: 'giteeLogin' }
+            ];
+            const boundList = platforms
+                .filter(p => userData[p.bound])
+                .map(p => p.name + '：@' + (userData[p.login] || '已绑定'));
+            desc.textContent = boundList.length ? boundList.join('　') : '未绑定第三方账号';
+            // 第三方绑定仅限本地账号；GitHub/Gitee 登录用户只补绑邮箱/手机
+            if (!userData.isLocal) {
+                actions.style.display = 'none';
+            } else {
+                actions.style.display = '';
+                platforms.forEach(p => {
+                    const btn = document.createElement('button');
+                    if (userData[p.bound]) {
+                        btn.className = 'g-btn g-btn-ghost g-btn-sm';
+                        btn.textContent = '解绑 ' + p.name;
+                        btn.onclick = async () => {
+                            try {
+                                await GMK.api('/auth/' + p.key + '/unbind', { method: 'POST' });
+                                userData[p.bound] = false;
+                                userData[p.login] = '';
+                                renderBind();
+                                GMK.toast('已解绑 ' + p.name);
+                            } catch (e) { GMK.toast(e.message, 'error'); }
+                        };
+                    } else {
+                        btn.className = 'g-btn g-btn-primary g-btn-sm';
+                        btn.textContent = '绑定 ' + p.name;
+                        btn.onclick = () => { window.location.href = '/gitmkc/api/auth/' + p.key + '?bind=1'; };
+                        GMK.api('/auth/providers').then(d => {
+                            if (!(d.providers && d.providers[p.key])) {
+                                btn.disabled = true;
+                                btn.textContent = p.name + ' 未配置';
+                            }
+                        }).catch(() => {});
+                    }
+                    actions.appendChild(btn);
+                });
+            }
+        }
+
+        // ===== 邮箱 / 手机号绑定（复用验证码） =====
+        function renderContacts() {
+            renderContact('email', '邮箱', userData.email || '');
+            renderContact('phone', '手机', userData.phone || '');
+        }
+
+        function renderContact(kind, label, value) {
+            const row = document.getElementById('u-contact-' + kind);
+            row.innerHTML = '';
+            const lbl = document.createElement('span');
+            lbl.className = 'u-contact-label';
+            lbl.textContent = label + '：';
+            row.appendChild(lbl);
+            if (value) {
+                const val = document.createElement('span');
+                val.className = 'u-contact-val';
+                val.textContent = value;
+                row.appendChild(val);
+                const btn = document.createElement('button');
+                btn.className = 'g-btn g-btn-ghost g-btn-sm';
+                btn.textContent = '解绑';
+                btn.onclick = async () => {
+                    try {
+                        const d = await GMK.api('/users/' + encodeURIComponent(userData.login) + '/unbind-' + kind, { method: 'POST' });
+                        userData.email = d.email || '';
+                        userData.phone = d.phone || '';
+                        renderContacts();
+                        GMK.toast('已解绑' + label);
+                    } catch (e) { GMK.toast(e.message, 'error'); }
+                };
+                row.appendChild(btn);
+                return;
+            }
+            const input = document.createElement('input');
+            input.className = 'auth-input u-contact-input';
+            input.maxLength = 80;
+            input.placeholder = label === '邮箱' ? '邮箱地址' : '11 位手机号';
+            row.appendChild(input);
+            const code = document.createElement('input');
+            code.className = 'auth-input u-contact-code';
+            code.maxLength = 6;
+            code.placeholder = '验证码';
+            row.appendChild(code);
+            const sendBtn = document.createElement('button');
+            sendBtn.className = 'g-btn auth-code-btn u-contact-btn';
+            sendBtn.type = 'button';
+            sendBtn.textContent = '获取验证码';
+            row.appendChild(sendBtn);
+            const bindBtn = document.createElement('button');
+            bindBtn.className = 'g-btn g-btn-primary u-contact-btn';
+            bindBtn.type = 'button';
+            bindBtn.textContent = '绑定';
+            row.appendChild(bindBtn);
+
+            let cdTimer = null;
+            sendBtn.onclick = async () => {
+                const v = input.value.trim();
+                if (!v) { GMK.toast('请输入' + label, 'error'); return; }
+                try {
+                    const body = kind === 'email' ? { email: v } : { phone: v };
+                    const d = await GMK.api('/auth/send-code', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body)
+                    });
+                    let n = 60;
+                    sendBtn.disabled = true;
+                    sendBtn.textContent = '重新获取 (' + n + 's)';
+                    cdTimer = setInterval(() => {
+                        n--;
+                        if (n <= 0) {
+                            clearInterval(cdTimer);
+                            sendBtn.disabled = false;
+                            sendBtn.textContent = '获取验证码';
+                        } else {
+                            sendBtn.textContent = '重新获取 (' + n + 's)';
+                        }
+                    }, 1000);
+                    GMK.toast(d.devCode ? '测试验证码：' + d.devCode : '验证码已发送');
+                } catch (e) { GMK.toast(e.message, 'error'); }
+            };
+            bindBtn.onclick = async () => {
+                const v = input.value.trim();
+                const c = code.value.trim();
+                if (!v) { GMK.toast('请输入' + label, 'error'); return; }
+                if (!c) { GMK.toast('请输入验证码', 'error'); return; }
+                try {
+                    const body = { code: c };
+                    if (kind === 'email') body.email = v; else body.phone = v;
+                    const d = await GMK.api('/users/' + encodeURIComponent(userData.login) + '/bind-' + kind, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body)
+                    });
+                    userData.email = d.email || '';
+                    userData.phone = d.phone || '';
+                    renderContacts();
+                    GMK.toast(label + '绑定成功');
+                } catch (e) { GMK.toast(e.message, 'error'); }
+            };
+        }
+
+        // ===== 登录设置（认证登录用户可补设密码；已设密码可修改） =====
+        function renderLoginArea() {
+            const area = document.getElementById('u-login-area');
+            area.innerHTML = '';
+            if (!userData.isLocal) {
+                const t = document.createElement('p');
+                t.className = 'u-bind-desc';
+                t.textContent = '该账号暂无本地登录凭据，绑定邮箱或手机后即可设置登录密码。';
+                area.appendChild(t);
+                return;
+            }
+            // 当前登录方式
+            const ways = [];
+            if (userData.githubBound) ways.push('GitHub');
+            if (userData.giteeBound) ways.push('Gitee');
+            if (userData.hasPassword) ways.push('账号密码');
+            if (!ways.length) ways.push('本地账号');
+            const wayRow = document.createElement('div');
+            wayRow.className = 'u-contact-row';
+            const lb = document.createElement('span');
+            lb.className = 'u-contact-label';
+            lb.textContent = '登录方式：';
+            const val = document.createElement('span');
+            val.className = 'u-contact-val';
+            val.textContent = ways.join('、') + (userData.hasPassword ? '' : '（未设置密码）');
+            wayRow.appendChild(lb);
+            wayRow.appendChild(val);
+            area.appendChild(wayRow);
+
+            if (userData.hasPassword) {
+                const row = document.createElement('div');
+                row.className = 'u-contact-row';
+                const l2 = document.createElement('span');
+                l2.className = 'u-contact-label';
+                l2.textContent = '登录密码：';
+                const v2 = document.createElement('span');
+                v2.className = 'u-contact-val';
+                v2.style.color = 'var(--g-green-bright)';
+                v2.textContent = '已设置';
+                row.appendChild(l2);
+                row.appendChild(v2);
+                const modBtn = document.createElement('button');
+                modBtn.className = 'g-btn g-btn-ghost g-btn-sm';
+                modBtn.type = 'button';
+                modBtn.textContent = '修改密码';
+                modBtn.onclick = () => {
+                    const cur = area.querySelector('#u-pw-form');
+                    if (cur) { cur.remove(); return; }
+                    area.appendChild(mkPwForm(true));
+                };
+                row.appendChild(modBtn);
+                area.appendChild(row);
+                return;
+            }
+            const hint = document.createElement('p');
+            hint.className = 'u-bind-desc';
+            hint.textContent = '当前只能通过第三方登录。设置密码后，即可在登录页用「用户名（' + userData.login + '）+ 密码」登录。';
+            area.appendChild(hint);
+            area.appendChild(mkPwForm(false));
+        }
+
+        // ===== 通知设置（系统通知 / 公告的邮件推送开关） =====
+        function renderNotifyArea() {
+            const area = document.getElementById('u-notify-area');
+            if (!area) return;
+            area.innerHTML = '';
+            const row = document.createElement('div');
+            row.className = 'u-contact-row';
+            const lb = document.createElement('label');
+            lb.style.cssText = 'display:flex;align-items:center;gap:8px;cursor:pointer;';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.id = 'u-mail-notify';
+            cb.style.cssText = 'width:15px;height:15px;accent-color:var(--g-green);cursor:pointer;flex:none;';
+            cb.checked = userData.mailNotify !== false;
+            const tx = document.createElement('span');
+            tx.className = 'u-contact-val';
+            tx.textContent = '接收邮件通知';
+            lb.appendChild(cb);
+            lb.appendChild(tx);
+            row.appendChild(lb);
+            area.appendChild(row);
+
+            const desc = document.createElement('p');
+            desc.className = 'u-bind-desc';
+            desc.textContent = userData.email
+                ? '系统通知与全站公告会发到 ' + userData.email
+                : '还没绑定邮箱，绑定邮箱后才会收到邮件通知。';
+            area.appendChild(desc);
+
+            cb.onchange = async () => {
+                cb.disabled = true;
+                try {
+                    await GMK.api('/users/' + encodeURIComponent(userData.login) + '/profile', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ mailNotify: cb.checked })
+                    });
+                    userData.mailNotify = cb.checked;
+                    GMK.toast(cb.checked ? '已开启邮件通知' : '已关闭邮件通知');
+                } catch (e) {
+                    cb.checked = !cb.checked;
+                    GMK.toast(e.message, 'error');
+                }
+                cb.disabled = false;
+            };
+        }
+
+        function mkPwForm(needOld) {
+            const f = document.createElement('div');
+            f.id = 'u-pw-form';
+            f.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+            const oldIn = needOld ? (function () {
+                const r = document.createElement('div');
+                r.className = 'u-contact-row';
+                const l = document.createElement('span');
+                l.className = 'u-contact-label';
+                l.textContent = '原密码：';
+                const i = document.createElement('input');
+                i.type = 'password';
+                i.className = 'auth-input u-contact-input';
+                i.autocomplete = 'current-password';
+                i.placeholder = '当前登录密码';
+                r.appendChild(l);
+                r.appendChild(i);
+                f.appendChild(r);
+                return i;
+            })() : null;
+            const r2 = document.createElement('div');
+            r2.className = 'u-contact-row';
+            const l2 = document.createElement('span');
+            l2.className = 'u-contact-label';
+            l2.textContent = '新密码：';
+            const ni = document.createElement('input');
+            ni.type = 'password';
+            ni.className = 'auth-input u-contact-input';
+            ni.autocomplete = 'new-password';
+            ni.placeholder = '至少 6 位';
+            const ci = document.createElement('input');
+            ci.type = 'password';
+            ci.className = 'auth-input u-contact-input';
+            ci.autocomplete = 'new-password';
+            ci.placeholder = '再次输入';
+            r2.appendChild(l2);
+            r2.appendChild(ni);
+            r2.appendChild(ci);
+            f.appendChild(r2);
+            const r3 = document.createElement('div');
+            r3.className = 'u-contact-row';
+            const save = document.createElement('button');
+            save.className = 'g-btn g-btn-primary g-btn-sm';
+            save.type = 'button';
+            save.textContent = needOld ? '确认修改' : '保存密码';
+            save.onclick = async () => {
+                const np = ni.value;
+                if (np.length < 6) { GMK.toast('密码至少 6 位', 'error'); return; }
+                if (np !== ci.value) { GMK.toast('两次输入的密码不一致', 'error'); return; }
+                const body = { password: np, confirm: np };
+                if (oldIn) body.oldPassword = oldIn.value;
+                save.disabled = true;
+                try {
+                    await GMK.api('/users/' + encodeURIComponent(userData.login) + '/password', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body)
+                    });
+                    userData.hasPassword = true;
+                    renderLoginArea();
+                    GMK.toast(needOld ? '密码已修改' : '登录密码已设置，可用用户名登录');
+                } catch (e) {
+                    save.disabled = false;
+                    GMK.toast(e.message, 'error');
+                }
+            };
+            r3.appendChild(save);
+            f.appendChild(r3);
+            return f;
+        }
+
+        function renderHeader() {
+            document.getElementById('u-name').textContent = userData.name || userData.login;
+            const lvel = document.getElementById('u-lv');
+            if (userData.lvInfo) {
+                lvel.style.display = '';
+                lvel.textContent = 'Lv' + userData.lvInfo.lv;
+                lvel.title = '经验 ' + userData.lvInfo.exp + (userData.lvInfo.next ? '，距升级还需 ' + userData.lvInfo.need : '，已达最高级');
+            }
+            document.getElementById('u-login').textContent = '@' + userData.login;
+            document.getElementById('u-bio').textContent = userData.bio || '这个人很神秘，还没有写简介';
+            document.getElementById('u-joined').textContent = '加入于 ' + fmtDate(userData.joinedAt);
+            document.title = (userData.name || userData.login) + ' 的主页 · Gitmkc 创作平台';
+            const bg = document.getElementById('u-banner-bg');
+            if (userData.bannerUrl) {
+                bg.style.backgroundImage = "url('" + userData.bannerUrl + "')";
+                bg.style.backgroundSize = 'cover';
+                bg.style.backgroundPosition = 'center';
+            } else {
+                bg.style.backgroundImage = '';
+                bg.style.backgroundSize = '';
+                bg.style.backgroundPosition = '';
+            }
+            renderAvatar(document.getElementById('u-avatar'), userData);
+            if (userData.admin) document.getElementById('u-admin').style.display = '';
+            if (userData.isSelf) {
+                document.getElementById('u-edit-btn').style.display = '';
+                document.getElementById('u-edit-btn').onclick = () => {
+                    document.getElementById('u-bio-input').value = userData.bio || '';
+                    document.getElementById('u-edit-mask').style.display = 'flex';
+                };
+                document.getElementById('u-avatar-edit').style.display = '';
+                document.getElementById('u-avatar-edit').onclick = () => pickMedia('avatar');
+                document.getElementById('u-banner-edit').style.display = '';
+                document.getElementById('u-banner-edit').onclick = () => pickMedia('banner');
+                if (userData.isSelf) {
+                    document.getElementById('u-bind').style.display = '';
+                    renderBind();
+                    renderContacts();
+                    renderLoginArea();
+                    renderNotifyArea();
+                }
+            }
+            document.getElementById('st-works').textContent = GMK.fmtNum(userData.stats.works);
+            document.getElementById('st-repos').textContent = GMK.fmtNum(userData.stats.repos);
+            document.getElementById('st-likes').textContent = GMK.fmtNum(userData.stats.likes);
+            document.getElementById('st-downloads').textContent = GMK.fmtNum(userData.stats.downloads);
+            document.getElementById('st-views').textContent = GMK.fmtNum(userData.stats.views);
+        }
+
+        // 选择并上传头像/横幅
+        function pickMedia(kind) {
+            const inp = document.createElement('input');
+            inp.type = 'file';
+            inp.accept = 'image/*';
+            inp.onchange = async () => {
+                const f = inp.files && inp.files[0];
+                if (!f) return;
+                if (f.size > (kind === 'avatar' ? 2 : 4) * 1024 * 1024) {
+                    GMK.toast(kind === 'avatar' ? '头像最大 2MB' : '横幅最大 4MB', 'error');
+                    return;
+                }
+                const fd = new FormData();
+                fd.append('file', f);
+                try {
+                    GMK.toast('上传中...');
+                    const d = await GMK.api('/users/' + encodeURIComponent(login) + '/' + kind, { method: 'POST', body: fd });
+                    if (kind === 'avatar') userData.avatarUrl = d.url; else userData.bannerUrl = d.url;
+                    renderHeader();
+                    GMK.toast(kind === 'avatar' ? '头像已更新' : '横幅已更新');
+                } catch (e) {
+                    GMK.toast(e.message, 'error');
+                }
+            };
+            inp.click();
+        }
+
+        function renderWorks(list) {
+            const grid = document.getElementById('tab-works');
+            grid.innerHTML = '';
+            if (!list.length) {
+                grid.innerHTML = '<div class="g-empty" style="grid-column:1/-1;padding:50px 20px;"><div class="g-empty-icon">✎</div><p>还没有发布过作品</p></div>';
+                return;
+            }
+            list.forEach(w => grid.appendChild(GMK.buildCard(w)));
+        }
+
+        function renderRepos(list) {
+            const box = document.getElementById('tab-repos');
+            box.innerHTML = '';
+            if (!list.length) {
+                box.innerHTML = '<div class="g-empty" style="padding:50px 20px;"><div class="g-empty-icon">⑂</div><p>还没有代码仓库</p></div>';
+                return;
+            }
+            list.forEach(r => {
+                const item = document.createElement('div');
+                item.className = 'g-list-item';
+                item.onclick = () => { window.location.href = '/gitmkc/git/' + r.owner + '/' + r.repo + '/'; };
+                const badge = r.visibility === 'private' ? ' <span style="color:#ef4444;">私有</span>' : ' <span style="color:var(--g-green-bright);">公开</span>';
+                const fork = r.forkOf ? ' <span style="color:var(--g-text-faint);font-size:12px;">fork 自 ' + GMK.esc(r.forkOf.owner + '/' + r.forkOf.repo) + '</span>' : '';
+                item.innerHTML =
+                    '<div class="g-list-info" style="min-width:0;">' +
+                    '<div class="g-list-title">' + GMK.esc(r.owner + '/' + r.repo) + badge + fork + '</div>' +
+                    '<div class="g-list-meta">' + GMK.esc(r.description || (r.title && r.title !== r.repo ? r.title : '暂无简介')) +
+                    (r.lastCommit ? ' · 最近提交 ' + GMK.esc(r.lastCommit.date || '') : '') + '</div>' +
+                    '</div>' +
+                    '<div class="g-list-actions" style="color:var(--g-text-faint);font-size:12px;">' +
+                    '<span>★ ' + (r.stars || 0) + '</span>' +
+                    '<span>⑂ ' + (r.forks || 0) + '</span>' +
+                    '</div>';
+                box.appendChild(item);
+            });
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.u-tabs .g-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.getElementById('tab-works').style.display = tab === 'works' ? '' : 'none';
+            document.getElementById('tab-repos').style.display = tab === 'repos' ? '' : 'none';
+        }
+
+        document.querySelectorAll('.u-tabs .g-tab').forEach(b => {
+            b.onclick = () => switchTab(b.dataset.tab);
+        });
+
+        document.getElementById('u-edit-cancel').onclick = () => { document.getElementById('u-edit-mask').style.display = 'none'; };
+        document.getElementById('u-edit-save').onclick = async () => {
+            const bio = document.getElementById('u-bio-input').value.trim();
+            try {
+                await GMK.api('/users/' + encodeURIComponent(login) + '/profile', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ bio })
+                });
+                userData.bio = bio;
+                document.getElementById('u-bio').textContent = bio || '这个人很神秘，还没有写简介';
+                document.getElementById('u-edit-mask').style.display = 'none';
+                GMK.toast('简介已更新');
+            } catch (e) {
+                GMK.toast(e.message, 'error');
+            }
+        };
+
+        (async function init() {
+            await GMK.renderNav();
+            try {
+                const [u, w, r] = await Promise.all([
+                    GMK.api('/users/' + encodeURIComponent(login)),
+                    GMK.api('/users/' + encodeURIComponent(login) + '/works'),
+                    GMK.api('/users/' + encodeURIComponent(login) + '/repos')
+                ]);
+                userData = u.user;
+                document.getElementById('user-body').style.display = '';
+                renderHeader();
+                renderWorks(w.works || []);
+                renderRepos(r.repos || []);
+                const qp = new URLSearchParams(location.search);
+                if (qp.get('rebind') === '1') {
+                    GMK.toast('关联成功，该 Gitee 已从原账号解绑');
+                } else if (qp.get('bound') === '1') {
+                    GMK.toast('第三方账号绑定成功');
+                }
+            } catch (e) {
+                if (e.status === 404) { document.getElementById('not-found').style.display = ''; return; }
+                GMK.toast(e.message, 'error');
+            }
+        })();
+    })();
+    </script>
+</body>
+</html>

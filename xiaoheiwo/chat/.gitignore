@@ -1,9 +1,2 @@
-# Capacitor 平台产物（体积大、可重建，不入仓库）
-android/
-ios/
-
-# Capacitor 打包前置产物（由 build-apk.js 从当前目录生成）
-www/
-
 # Node
 node_modules/

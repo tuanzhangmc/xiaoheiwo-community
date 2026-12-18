@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第三方登录 · Gitmkc 创作平台</title>
+<link rel="icon" href="/gitmkc/img/logo.png" type="image/png">
+<script>
+// 主题初始化（防闪烁，与全站 localStorage 同步）
+(function () {
+  try {
+    var t = localStorage.getItem('g-theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+})();
+</script>
+<style>
+:root {
+  --bg: #15171c;
+  --card: #13151b;
+  --border: #23262e;
+  --text: #d8dae0;
+  --dim: #9aa0ab;
+  --faint: #6b7280;
+  --green: #10b981;
+  --green-deep: #059669;
+  --red: #ef4444;
+  --amber: #f59e0b;
+}
+[data-theme="light"] {
+  --bg: #f3f6f4;
+  --card: #ffffff;
+  --border: #dde4de;
+  --text: #1d2320;
+  --dim: #57605b;
+  --faint: #8a948e;
+  --green: #0ea471;
+  --green-deep: #04855c;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 36px 30px 28px;
+  text-align: center;
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.3);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.brand img { width: 30px; height: 30px; }
+.brand b { font-size: 16px; font-weight: 700; letter-spacing: 0.5px; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.badge.ok { background: var(--green); }
+.badge.cancel { background: var(--amber); }
+.badge.error { background: var(--red); }
+.icon {
+  width: 52px;
+  height: 52px;
+  margin: 4px auto 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  line-height: 1;
+}
+.icon.cancel { background: rgb(245 158 11 / 0.14); color: var(--amber); }
+.icon.error { background: rgb(239 68 68 / 0.14); color: var(--red); }
+.icon.ok { background: rgb(16 185 129 / 0.14); color: var(--green); }
+.icon .spinner {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid rgb(16 185 129 / 0.25);
+  border-top-color: var(--green);
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+h1 { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+p.desc { font-size: 13.5px; color: var(--dim); margin-bottom: 24px; }
+.btnrow { display: flex; flex-direction: column; gap: 10px; }
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+}
+.btn:active { transform: scale(0.98); }
+.btn[disabled] { opacity: 0.6; cursor: default; }
+.btn[disabled]:active { transform: none; }
+.btn-primary { background: var(--green); color: #fff; }
+.btn-primary:hover { background: var(--green-deep); }
+[data-theme="light"] .btn-primary:hover { background: var(--green-deep); }
+.btn-ghost { border-color: var(--border); color: var(--dim); }
+.btn-ghost:hover { background: var(--border); color: var(--text); }
+.foot { margin-top: 18px; font-size: 12.5px; }
+.foot a { color: var(--dim); text-decoration: none; transition: color 0.15s; }
+.foot a:hover { color: var(--green); }
+.tip { margin-top: 14px; font-size: 12px; color: var(--faint); display: none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand"><img src="/gitmkc/img/logo.png" alt="Gitmkc"><b>Gitmkc 创作平台</b></div>
+  <div class="icon ok" id="icon"><div class="spinner"></div></div>
+  <div class="badge ok" id="badge">正在授权</div>
+  <h1 id="title">正在安全连接 GitHub…</h1>
+  <p class="desc" id="desc">Gitmkc 正在与你选择的第三方平台完成登录授权，请稍候。</p>
+  <div class="btnrow" id="btns"></div>
+  <div class="tip" id="tip">长时间无响应？<a href="/gitmkc/" style="color:var(--green)">返回创作平台</a> 后重试</div>
+  <div class="foot"><a href="/gitmkc/">返回创作平台首页</a></div>
+</div>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const icon = $('icon'), badge = $('badge'), title = $('title'), desc = $('desc'), btns = $('btns'), tip = $('tip');
+
+  // 查询参数
+  const q = new URLSearchParams(location.search);
+  const provider = (q.get('provider') || 'github') === 'gitee' ? 'gitee' : 'github';
+  const pname = provider === 'gitee' ? 'Gitee' : 'GitHub';
+  const authUrl = '/gitmkc/api/auth/' + provider;
+
+  const btn = (label, href, primary) => {
+    const a = document.createElement('a');
+    a.className = 'btn ' + (primary ? 'btn-primary' : 'btn-ghost');
+    a.textContent = label;
+    a.href = href;
+    return a;
+  };
+  // 触发动作的按钮（非跳转链接）
+  const actionBtn = (label, onClick, primary) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn ' + (primary ? 'btn-primary' : 'btn-ghost');
+    b.textContent = label;
+    b.addEventListener('click', onClick);
+    return b;
+  };
+
+  // 通用：错误 / 取消 面板
+  function showPanel(kind, t, d, buttons) {
+    icon.className = 'icon ' + kind;
+    icon.innerHTML = kind === 'cancel' ? '&#10005;' : '!';
+    badge.className = 'badge ' + kind;
+    badge.textContent = kind === 'cancel' ? '已取消授权' : '授权未完成';
+    title.textContent = t;
+    desc.textContent = d;
+    btns.innerHTML = '';
+    (buttons || []).forEach(b => btns.appendChild(typeof b === 'object' && b.nodeType ? b : btn(b.label, b.href, b.primary)));
+    tip.style.display = 'block';
+    document.title = title.textContent + ' · Gitmkc 创作平台';
+  }
+
+  function exchange() {
+    // 更新为当前平台的加载文案
+    title.textContent = '正在安全连接 ' + pname + '…';
+    desc.textContent = 'Gitmkc 正在与 ' + pname + ' 完成登录授权，请稍候。';
+    badge.textContent = '正在授权';
+    document.title = title.textContent + ' · Gitmkc 创作平台';
+    const url = '/gitmkc/api/auth/oauth/exchange?provider=' + provider +
+      '&code=' + encodeURIComponent(q.get('code') || '') +
+      '&state=' + encodeURIComponent(q.get('state') || '');
+    fetch(url, { headers: { 'Accept': 'application/json' } }).then(async r => {
+      let data = null;
+      try { data = await r.json(); } catch (e) {}
+      if (r.ok && data && data.success) {
+        // 授权成功：平滑跳回平台
+        icon.className = 'icon ok';
+        badge.textContent = '授权成功';
+        title.textContent = '授权成功，正在进入…';
+        desc.textContent = '即将返回 Gitmkc 创作平台。';
+        setTimeout(function () { location.assign(data.location || '/gitmkc/'); }, 400);
+        return;
+      }
+      fail(data || {});
+    }).catch(function () { fail({ r: 'net' }); });
+  }
+
+  // 授权失败面板（code 见后端 /api/auth/oauth/exchange 返回的 r 字段）
+  function fail(data) {
+    data = data || {};
+    const code = data.r || '';
+    const home = { label: '使用其他方式登录', href: '/gitmkc/auth.html' };
+    const main = (label, href) => [{ label, href, primary: true }, home];
+    let t = '授权未能完成';
+    let d = data.error || '发生未知错误，请重试。';
+    let buttons = [];
+    if (code === 'need_login') { t = '登录已过期'; d = '请先登录 Gitmkc，再从个人主页发起绑定。'; buttons = main('前往登录', '/gitmkc/auth.html'); }
+    else if (code === 'no_local') { t = '暂不支持绑定'; d = '仅本地账号可绑定第三方平台，请先用本地账号登录后再绑定。'; buttons = main('前往登录', '/gitmkc/auth.html'); }
+    else if (code === 'bound_other') {
+      if (data.claim) {
+        // 该 Gitee 已绑定他人：可一键解绑原账号并关联到当前登录账号
+        const who = (data.holder && data.holder.login) || '其他用户';
+        t = '该 Gitee 账号已被绑定';
+        d = '此 Gitee 账号已绑定账号 ' + who + '。你可以把它解绑并关联到你当前登录的账号（原账号的作品等数据不受影响）。为防误操作，同一 Gitee 24 小时内仅可操作一次。';
+        buttons = [actionBtn('解绑并关联到此账号', function () { claimFlow(String(data.claim)); }, true), { label: '返回登录页', href: '/gitmkc/auth.html' }];
+      } else {
+        t = '该账号已被绑定';
+        d = '此 ' + pname + ' 账号已绑定其他 Gitmkc 用户，请先在其账号中解绑后再试。';
+        buttons = main('返回登录页', '/gitmkc/auth.html');
+      }
+    }
+    else if (code === 'bad_state') { t = '授权已失效'; d = '本次授权链接已超时或重复使用，请重新发起授权。'; buttons = main('重新授权', authUrl); }
+    else if (code === 'net') { t = '连接超时'; d = '连接 ' + pname + ' 超时，可能是网络不稳定。请重试或稍后再来。'; buttons = main('重新授权', authUrl); }
+    else if (code === 'no_user') { t = '获取账号失败'; d = '未能从 ' + pname + ' 获取到账号信息，请重试。'; buttons = main('重新授权', authUrl); }
+    else { buttons = main('重新授权', authUrl); }
+    showPanel('error', t, d, buttons);
+  }
+
+  // bound_other 面板的「解绑并关联到此账号」：把该 Gitee 从原账号解绑并关联到当前登录账号
+  function claimFlow(token) {
+    icon.className = 'icon ok';
+    icon.innerHTML = '<div class="spinner"></div>';
+    badge.className = 'badge ok';
+    badge.textContent = '正在关联';
+    title.textContent = '正在解绑并关联…';
+    desc.textContent = '正在把该 Gitee 账号从原账号解绑并关联到当前登录的账号，请稍候。';
+    btns.innerHTML = '';
+    const wait = actionBtn('处理中…', null, true);
+    wait.disabled = true;
+    btns.appendChild(wait);
+    tip.style.display = 'block';
+    document.title = title.textContent + ' · Gitmkc 创作平台';
+    fetch('/gitmkc/api/auth/oauth/claim', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ provider: 'gitee', token: token })
+    }).then(function (r) {
+      return r.json().then(function (data) { return { status: r.status, ok: r.ok, data: data || {} }; }, function () { return { status: r.status, ok: r.ok, data: {} }; });
+    }).then(function (res) {
+      if (res.ok && res.data.success) {
+        icon.className = 'icon ok';
+        icon.innerHTML = '&#10003;';
+        badge.className = 'badge ok';
+        badge.textContent = '关联成功';
+        title.textContent = '关联成功';
+        desc.textContent = '该 Gitee 账号已关联到当前账号，正在返回…';
+        btns.innerHTML = '';
+        setTimeout(function () { location.assign(res.data.location || '/gitmkc/'); }, 600);
+        return;
+      }
+      if (res.status === 401) { location.href = '/gitmkc/auth.html'; return; }
+      const msg = res.data.error || (res.status === 429 ? '该 Gitee 账号 24 小时内刚完成过关联调整，请稍后再试。' : '操作未完成，请重试。');
+      showPanel('error', '关联未完成', msg, [
+        { label: '返回登录页', href: '/gitmkc/auth.html' },
+        { label: '返回创作平台', href: '/gitmkc/', primary: true }
+      ]);
+    }).catch(function () {
+      showPanel('error', '网络异常', '请求失败，请检查网络后重试。', [
+        { label: '返回登录页', href: '/gitmkc/auth.html' },
+        { label: '返回创作平台', href: '/gitmkc/', primary: true }
+      ]);
+    });
+  }
+
+  // 状态分发
+  const r = q.get('r');
+  if (r === 'cancel') {
+    icon.className = 'icon cancel';
+    icon.innerHTML = '&#10005;';
+    badge.className = 'badge cancel';
+    badge.textContent = '已取消授权';
+    title.textContent = '已取消 ' + pname + ' 授权';
+    desc.textContent = '你取消了授权，Gitmkc 不会获取你的任何账号信息。想继续的话，可以重新授权或使用其他方式登录。';
+    btns.innerHTML = '';
+    btns.appendChild(btn('重新授权', authUrl, true));
+    btns.appendChild(btn('使用其他方式登录', '/gitmkc/auth.html'));
+    tip.style.display = 'block';
+    document.title = title.textContent + ' · Gitmkc 创作平台';
+    return;
+  }
+  if (r === 'missing' || r === 'bad_state' || !q.get('code')) {
+    showPanel('error', r === 'missing' ? '未收到授权结果' : '授权链接无效',
+      r === 'missing' ? 'Gitmkc 没有收到 ' + pname + ' 的授权结果，可能是你取消了授权，请重新发起。' : '请从 Gitmkc 登录页重新发起授权，不要直接打开本链接。',
+      [{ label: '重新授权', href: authUrl, primary: true }, { label: '使用其他方式登录', href: '/gitmkc/auth.html' }]);
+    return;
+  }
+  exchange();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "id": "encoding-converter",
+  "name": "编码转换工具",
+  "version": "1.0.0",
+  "description": "URL / Unicode / UTF-8 / Base64 / Hex / 图片 / 二进制 编码转换工具，已适配手机端",
+  "author": "墨核立方工作室",
+  "type": "plugin",
+  "permissions": [
+    "clipboard"
+  ],
+  "entry": "initEncodingConverter",
+  "ui": {
+    "entry": "button",
+    "mount": "floating",
+    "label": "编码转换",
+    "icon": "fas fa-code",
+    "action": "openEncodingConverter"
+  }
+}

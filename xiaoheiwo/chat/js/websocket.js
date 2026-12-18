@@ -14,6 +14,14 @@ const WebSocketManager = {
         
         USER_MESSAGE: 'user_message',
         
+        AI_STREAM: 'ai_stream',
+        
+        AI_STREAM_END: 'ai_stream_end',
+        
+        AI_TYPING: 'ai_typing',
+        
+        AI_TYPING_STOP: 'ai_typing_stop',
+        
         JOIN_ROOM: 'join_room',
         
         LEAVE_ROOM: 'leave_room',
@@ -37,6 +45,18 @@ const WebSocketManager = {
         LOGIN: 'login',
         
         LOGIN_RESULT: 'login_result',
+
+        // Toy / B站 身份
+        TOY_BIND: 'toy_bind',
+        TOY_BIND_RESULT: 'toy_bind_result',
+        TOY_UNBIND: 'toy_unbind',
+        TOY_UNBIND_RESULT: 'toy_unbind_result',
+        CHANGE_PASSWORD: 'change_password',
+        PASSWORD_CHANGED: 'password_changed',
+        
+        SESSION_KICKED: 'session_kicked',
+        
+        AUTH_REQUIRED: 'auth_required',
         
         CREATE_ROOM: 'create_room',
         
@@ -94,15 +114,35 @@ const WebSocketManager = {
         
         ANNOUNCEMENT: 'announcement',
         
+        ANNOUNCEMENTS_LIST: 'announcements_list',
+        
         MESSAGE_DELETED: 'message_deleted',
+        
+        RECALL_MESSAGE: 'recall_message',
+
+        EDIT_MESSAGE: 'edit_message',
+
+        MESSAGE_EDITED: 'message_edited',
+
+        MESSAGE_EDIT_RESULT: 'message_edit_result',
         
         ADMIN_GET_STATS: 'admin_get_stats',
         
         ADMIN_STATS: 'admin_stats',
         
+        ADMIN_GET_AI_CONFIG: 'admin_get_ai_config',
+        
+        ADMIN_SET_AI_CONFIG: 'admin_set_ai_config',
+        
+        ADMIN_AI_CONFIG: 'admin_ai_config',
+        
         ADMIN_GET_USERS: 'admin_get_users',
         
         ADMIN_USERS: 'admin_users',
+        
+        ADMIN_CREATE_USER: 'admin_create_user',
+        
+        ADMIN_CREATE_USER_RESULT: 'admin_create_user_result',
         
         ADMIN_BAN_USER: 'admin_ban_user',
         
@@ -111,6 +151,18 @@ const WebSocketManager = {
         ADMIN_UNBAN_USER: 'admin_unban_user',
         
         ADMIN_UNBAN_USER_RESULT: 'admin_unban_user_result',
+        
+        ADMIN_MUTE_USER: 'admin_mute_user',
+        
+        ADMIN_MUTE_USER_RESULT: 'admin_mute_user_result',
+        
+        ADMIN_UNMUTE_USER: 'admin_unmute_user',
+        
+        ADMIN_UNMUTE_USER_RESULT: 'admin_unmute_user_result',
+        
+        GET_MUTE_STATUS: 'get_mute_status',
+        
+        MUTE_STATUS: 'mute_status',
         
         ADMIN_DELETE_USER: 'admin_delete_user',
         
@@ -141,7 +193,6 @@ const WebSocketManager = {
         ADMIN_MESSAGES: 'admin_messages',
         
         ADMIN_DELETE_MESSAGE: 'admin_delete_message',
-        
         ADMIN_DELETE_MESSAGE_RESULT: 'admin_delete_message_result',
         
         SEND_VERIFICATION_CODE: 'send_verification_code',
@@ -169,9 +220,15 @@ const WebSocketManager = {
 
     reconnectInterval: 3000,
 
-    heartbeatInterval: 30000,
+    heartbeatInterval: 60000,
 
     heartbeatTimer: null,
+
+    // 最近一次收到服务端 pong 的时间：用于发现 frp 切换等「假在线」掉线
+    lastPongAt: 0,
+
+    // 是否成功建立过连接，避免首次就连不上时误报「掉线」
+    hasEverOpened: false,
 
     reconnectTimer: null,
 
@@ -180,6 +237,8 @@ const WebSocketManager = {
     init(url) {
         this.url = url;
         this.status = this.STATUS.CLOSED;
+        // 服务端是否已确认登录身份（未登录的连接不能携带本地缓存的用户资料）
+        this.isAuthenticated = false;
     },
 
     connect() {
@@ -202,7 +261,16 @@ const WebSocketManager = {
     
     tryConnect() {
         try {
-            
+            // 兜底：URL 未初始化时按当前站点推导，避免 new WebSocket(null) 连到 ".../null"
+            if (!this.url) {
+                if (window.__CHAT_WS_URL) {
+                    // 页面显式声明了地址（Toy 静态托管在 bilibili 域下，必须连回聊天室服务器）
+                    this.url = window.__CHAT_WS_URL;
+                } else {
+                    const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+                    this.url = isLocal ? 'ws://localhost:8080/ws' : `wss://${location.host}/xiaoheiwo/chat/ws`;
+                }
+            }
             this.status = this.STATUS.CONNECTING;
             this.ws = new WebSocket(this.url);
 
@@ -230,9 +298,29 @@ const WebSocketManager = {
     },
 
     send(message) {
-        
-        if (this.status !== this.STATUS.OPEN) {
-            if (this.status === this.STATUS.CONNECTING || this.status === this.STATUS.RECONNECTING) {
+        // 登录类消息统一附带设备指纹，服务端按 user_id + device_id 签发独立 Refresh Token
+        if (message && message.data && window.AuthManager &&
+            /^(login|register|sso_login|toy_login|toy_register|login_with_email|register_with_email)$/.test(message.type)) {
+            message.data.deviceId = AuthManager.getDeviceId();
+            // 每个标签页一个稳定实例 ID（sessionStorage 刷新后保留、其他标签页不同）：
+            // 服务端只在同一个标签页重连时才静默接管，避免多标签/多设备互相顶号
+            try {
+                let clientId = sessionStorage.getItem('xhw_client_id');
+                if (!clientId) {
+                    clientId = 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+                    sessionStorage.setItem('xhw_client_id', clientId);
+                }
+                message.data.clientId = clientId;
+            } catch (e) {}
+        }
+        // 以原生 socket 的 readyState 为准：status 可能被旧连接的事件提前置为 OPEN，
+        // 此时直接调用 send 会抛 "Still in CONNECTING state" 并丢失消息。
+        const nativeReadyState = (this.ws && typeof this.ws.readyState === 'number') ? this.ws.readyState : null;
+        const nativeBusy = nativeReadyState !== null && nativeReadyState !== WebSocket.OPEN;
+
+        if (this.status !== this.STATUS.OPEN || nativeBusy) {
+            if (this.status === this.STATUS.CONNECTING || this.status === this.STATUS.RECONNECTING ||
+                nativeReadyState === WebSocket.CONNECTING) {
                 // 连接中：暂存消息，连接建立后自动补发，避免静默丢失
                 if (!this._pendingQueue) this._pendingQueue = [];
                 this._pendingQueue.push(message);
@@ -267,17 +355,20 @@ const WebSocketManager = {
         this.send(message);
     },
 
-    joinRoom(room) {
-        const message = {
-            type: this.MESSAGE_TYPES.JOIN_ROOM,
-            data: {
-                room: room,
-                user: UserManager.getCurrentUser(),
-                timestamp: Date.now()
-            }
+    joinRoom(room, known) {
+        const data = {
+            room: room,
+            timestamp: Date.now()
         };
-        
-        this.send(message);
+        if (Array.isArray(known) && known.length) data.known = known;
+        // 只有服务端已认证的连接才上报用户资料，否则游客会冒用本地缓存的账号昵称
+        if (this.isAuthenticated) {
+            data.user = UserManager.getCurrentUser();
+        }
+        this.send({
+            type: this.MESSAGE_TYPES.JOIN_ROOM,
+            data
+        });
     },
 
     leaveRoom(room) {
@@ -293,13 +384,15 @@ const WebSocketManager = {
         this.send(message);
     },
 
-    sendRegister(username, password, avatar) {
+    sendRegister(username, password, avatar, captchaId, captchaAnswer) {
         const message = {
             type: this.MESSAGE_TYPES.REGISTER,
             data: {
                 username: username,
                 password: password,
                 avatar: avatar,
+                captchaId: captchaId || '',
+                captchaAnswer: captchaAnswer || '',
                 timestamp: Date.now()
             }
         };
@@ -307,12 +400,39 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    sendLogin(username, password) {
+    // 请求新的人机验证挑战（自写服务端拼图滑块）
+    sendGetCaptcha() {
+        this.ensureSend({
+            type: 'get_captcha',
+            data: { timestamp: Date.now() }
+        });
+    },
+
+    // 提交滑块偏移，请求服务端校验（自写拼图滑块）
+    sendVerifyCaptcha(challengeId, offset) {
+        this.ensureSend({
+            type: 'verify_captcha',
+            data: {
+                challengeId: challengeId || '',
+                offset: offset || 0,
+                timestamp: Date.now()
+            }
+        });
+    },
+
+    sendLogin(username, password, force, captchaId, captchaAnswer, sessionRestore, token, device) {
         const message = {
             type: this.MESSAGE_TYPES.LOGIN,
             data: {
                 username: username,
                 password: password,
+                force: force === true,
+                captchaId: captchaId || '',
+                captchaAnswer: captchaAnswer || '',
+                sessionRestore: sessionRestore === true,
+                token: token || '',
+                // Toy 内恢复会话必须声明设备，否则会占用网页端的连接槽（把网页端顶下线）
+                device: device === 'toy' ? 'toy' : 'web',
                 timestamp: Date.now()
             }
         };
@@ -320,12 +440,30 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    sendLoginWithEmail(email, code) {
+    // 解绑 B站身份（需密码）
+    sendToyUnbind(password) {
+        this.ensureSend({
+            type: this.MESSAGE_TYPES.TOY_UNBIND,
+            data: { password: password, timestamp: Date.now() }
+        });
+    },
+
+    // 修改密码
+    sendChangePassword(oldPassword, newPassword) {
+        this.ensureSend({
+            type: this.MESSAGE_TYPES.CHANGE_PASSWORD,
+            data: { oldPassword: oldPassword, newPassword: newPassword, timestamp: Date.now() }
+        });
+    },
+
+    sendLoginWithEmail(email, code, captchaId, captchaAnswer) {
         const message = {
             type: this.MESSAGE_TYPES.LOGIN_WITH_EMAIL,
             data: {
                 email: email,
                 code: code,
+                captchaId: captchaId || '',
+                captchaAnswer: captchaAnswer || '',
                 timestamp: Date.now()
             }
         };
@@ -346,7 +484,7 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    sendRegisterWithEmail(username, password, email, code, avatar) {
+    sendRegisterWithEmail(username, password, email, code, avatar, captchaId, captchaAnswer) {
         const message = {
             type: this.MESSAGE_TYPES.REGISTER_WITH_EMAIL,
             data: {
@@ -355,6 +493,8 @@ const WebSocketManager = {
                 email: email,
                 code: code,
                 avatar: avatar,
+                captchaId: captchaId || '',
+                captchaAnswer: captchaAnswer || '',
                 timestamp: Date.now()
             }
         };
@@ -362,13 +502,15 @@ const WebSocketManager = {
         this.ensureSend(message);
     },
 
-    sendResetPassword(email, code, newPassword) {
+    sendResetPassword(email, code, newPassword, captchaId, captchaAnswer) {
         const message = {
             type: this.MESSAGE_TYPES.RESET_PASSWORD,
             data: {
                 email: email,
                 code: code,
                 newPassword: newPassword,
+                captchaId: captchaId || '',
+                captchaAnswer: captchaAnswer || '',
                 timestamp: Date.now()
             }
         };
@@ -411,7 +553,7 @@ const WebSocketManager = {
         this.send(message);
     },
 
-    sendGetHistory(roomId, limit = 50) {
+    sendGetHistory(roomId, limit = 50, known) {
         const message = {
             type: this.MESSAGE_TYPES.GET_HISTORY,
             data: {
@@ -420,8 +562,37 @@ const WebSocketManager = {
                 timestamp: Date.now()
             }
         };
+        if (Array.isArray(known) && known.length) message.data.known = known;
         
-        this.send(message);
+        // 连接未就绪时入队，避免进入页面瞬间的历史请求被静默丢弃
+        this.ensureSend(message);
+    },
+
+    // 撤回消息：交给服务端校验并落库，成功后服务端广播 message_deleted 给房间内所有人
+    sendRecallMessage(roomId, messageId) {
+        const message = {
+            type: this.MESSAGE_TYPES.RECALL_MESSAGE,
+            data: {
+                roomId: roomId,
+                messageId: messageId,
+                timestamp: Date.now()
+            }
+        };
+        this.ensureSend(message);
+    },
+
+    // 编辑消息：交给服务端校验归属/类型并落库，成功后服务端广播 message_edited
+    sendEditMessage(roomId, messageId, content) {
+        const message = {
+            type: this.MESSAGE_TYPES.EDIT_MESSAGE,
+            data: {
+                roomId: roomId,
+                messageId: messageId,
+                content: content,
+                timestamp: Date.now()
+            }
+        };
+        this.ensureSend(message);
     },
 
     sendUpdateProfile(profile) {
@@ -509,8 +680,26 @@ const WebSocketManager = {
         this.ensureSend({ type: this.MESSAGE_TYPES.ADMIN_GET_STATS });
     },
 
+    adminGetAIConfig() {
+        this.ensureSend({ type: this.MESSAGE_TYPES.ADMIN_GET_AI_CONFIG });
+    },
+
+    adminSetAIConfig(data) {
+        this.ensureSend({
+            type: this.MESSAGE_TYPES.ADMIN_SET_AI_CONFIG,
+            data: data
+        });
+    },
+
     adminGetUsers() {
         this.ensureSend({ type: this.MESSAGE_TYPES.ADMIN_GET_USERS });
+    },
+
+    adminCreateUser(data) {
+        this.ensureSend({
+            type: this.MESSAGE_TYPES.ADMIN_CREATE_USER,
+            data: data
+        });
     },
 
     adminBanUser(userId, reason = '违规操作') {
@@ -525,6 +714,25 @@ const WebSocketManager = {
             type: this.MESSAGE_TYPES.ADMIN_UNBAN_USER,
             data: { userId }
         });
+    },
+
+    // 限时禁言：durationHours 可为小数（如 0.5 表示 30 分钟）
+    adminMuteUser(userId, durationHours, reason = '违规操作') {
+        this.ensureSend({
+            type: this.MESSAGE_TYPES.ADMIN_MUTE_USER,
+            data: { userId, durationHours, reason }
+        });
+    },
+
+    adminUnmuteUser(userId) {
+        this.ensureSend({
+            type: this.MESSAGE_TYPES.ADMIN_UNMUTE_USER,
+            data: { userId }
+        });
+    },
+
+    getMuteStatus() {
+        this.ensureSend({ type: this.MESSAGE_TYPES.GET_MUTE_STATUS });
     },
 
     adminDeleteUser(userId) {
@@ -587,6 +795,21 @@ const WebSocketManager = {
         });
     },
 
+    adminGetAnnouncements(scope) {
+        this.ensureSend({
+            type: 'admin_get_announcements',
+            // scope：聊天室后台传 general，论坛后台传 forum，只取对应房间的公告
+            data: { scope: scope || '', timestamp: Date.now() }
+        });
+    },
+
+    adminDeleteAnnouncement(id) {
+        this.ensureSend({
+            type: 'admin_delete_announcement',
+            data: { id, timestamp: Date.now() }
+        });
+    },
+
     sendPing() {
         const message = {
             type: this.MESSAGE_TYPES.PING,
@@ -599,8 +822,17 @@ const WebSocketManager = {
     },
 
     handleOpen(event) {
+        // 重连时旧的 socket 事件可能迟到：若事件来自已被替换的连接，直接关闭忽略，
+        // 否则会把 status 置 OPEN 而 this.ws 仍在 CONNECTING，导致消息发送失败。
+        if (event && event.target && this.ws && event.target !== this.ws) {
+            try { event.target.close(); } catch (e) {}
+            return;
+        }
         console.log('WebSocket连接已打开');
         this.status = this.STATUS.OPEN;
+        this.isAuthenticated = false;
+        this.hasEverOpened = true;
+        this.lastPongAt = Date.now();
         // 连接成功，清零重连次数
         this.reconnectAttempts = 0;
         
@@ -622,7 +854,7 @@ const WebSocketManager = {
             
             switch (message.type) {
                 case this.MESSAGE_TYPES.PONG:
-                    
+                    this.lastPongAt = Date.now();
                     break;
                 case this.MESSAGE_TYPES.ONLINE_USERS:
                     
@@ -644,6 +876,22 @@ const WebSocketManager = {
                     
                     this.emit('message', message.data);
                     break;
+                case this.MESSAGE_TYPES.AI_STREAM:
+                    
+                    this.emit('aiStream', message.data);
+                    break;
+                case this.MESSAGE_TYPES.AI_STREAM_END:
+                    
+                    this.emit('aiStreamEnd', message.data);
+                    break;
+                case this.MESSAGE_TYPES.AI_TYPING:
+                    
+                    this.emit('aiTyping', message.data);
+                    break;
+                case this.MESSAGE_TYPES.AI_TYPING_STOP:
+                    
+                    this.emit('aiTypingStop', message.data);
+                    break;
                 case this.MESSAGE_TYPES.SYSTEM:
                     
                     this.emit('systemMessage', message.data);
@@ -653,8 +901,38 @@ const WebSocketManager = {
                     this.emit('registerResult', message.data);
                     break;
                 case this.MESSAGE_TYPES.LOGIN_RESULT:
-                    
+                    if (message.data && message.data.success) this.isAuthenticated = true;
+                    if (window.AuthManager && typeof AuthManager.initFromLoginResult === 'function') {
+                        AuthManager.initFromLoginResult(message.data);
+                    }
+                    // 持久化会话令牌：刷新/重连时用它免密码恢复登录，避免频繁被踢成未登录
+                    try {
+                        if (message.data && message.data.success && message.data.token) {
+                            localStorage.setItem('xhw_session_token', message.data.token);
+                        } else if (message.data && !message.data.success && !message.data.needConfirm) {
+                            localStorage.removeItem('xhw_session_token');
+                        }
+                    } catch (e) { /* ignore */ }
                     this.emit('loginResult', message.data);
+                    break;
+                case this.MESSAGE_TYPES.TOY_BIND_RESULT:
+                    this.emit('toyBindResult', message.data);
+                    break;
+                case this.MESSAGE_TYPES.TOY_UNBIND_RESULT:
+                    this.emit('toyUnbindResult', message.data);
+                    break;
+                case this.MESSAGE_TYPES.PASSWORD_CHANGED:
+                    this.emit('passwordChanged', message.data);
+                    break;
+                case this.MESSAGE_TYPES.SESSION_KICKED:
+                    // 被其他页面顶下线：停止自动重连，避免两端反复互踢
+                    this.manuallyClosed = true;
+                    this.isAuthenticated = false;
+                    this.emit('sessionKicked', message.data);
+                    break;
+                case this.MESSAGE_TYPES.AUTH_REQUIRED:
+                    // 服务端拒绝未认证连接进入房间/发送消息
+                    this.emit('authRequired', message.data);
                     break;
                 case this.MESSAGE_TYPES.VERIFICATION_CODE_RESULT:
                     
@@ -736,9 +1014,22 @@ const WebSocketManager = {
                     
                     this.emit('announcement', message.data);
                     break;
+                case this.MESSAGE_TYPES.ANNOUNCEMENTS_LIST:
+                    
+                    this.emit('announcementsList', message.data);
+                    break;
                 case this.MESSAGE_TYPES.MESSAGE_DELETED:
                     
                     this.emit('messageDeleted', message.data);
+                    break;
+                case this.MESSAGE_TYPES.MESSAGE_EDITED:
+                    this.emit('messageEdited', message.data);
+                    break;
+                case this.MESSAGE_TYPES.MESSAGE_EDIT_RESULT:
+                    this.emit('messageEditResult', message.data);
+                    break;
+                case 'history_cleared':
+                    this.emit('historyCleared', message.data);
                     break;
                 case this.MESSAGE_TYPES.ADMIN_STATS:
                     
@@ -748,6 +1039,10 @@ const WebSocketManager = {
                     
                     this.emit('adminUsers', message.data);
                     break;
+                case this.MESSAGE_TYPES.ADMIN_CREATE_USER_RESULT:
+                    
+                    this.emit('adminCreateUserResult', message.data);
+                    break;
                 case this.MESSAGE_TYPES.ADMIN_BAN_USER_RESULT:
                     
                     this.emit('adminBanUserResult', message.data);
@@ -755,6 +1050,18 @@ const WebSocketManager = {
                 case this.MESSAGE_TYPES.ADMIN_UNBAN_USER_RESULT:
                     
                     this.emit('adminUnbanUserResult', message.data);
+                    break;
+                case this.MESSAGE_TYPES.ADMIN_MUTE_USER_RESULT:
+                    
+                    this.emit('adminMuteUserResult', message.data);
+                    break;
+                case this.MESSAGE_TYPES.ADMIN_UNMUTE_USER_RESULT:
+                    
+                    this.emit('adminUnmuteUserResult', message.data);
+                    break;
+                case this.MESSAGE_TYPES.MUTE_STATUS:
+                    
+                    this.emit('muteStatus', message.data);
                     break;
                 case this.MESSAGE_TYPES.ADMIN_DELETE_USER_RESULT:
                     
@@ -783,6 +1090,10 @@ const WebSocketManager = {
                 case this.MESSAGE_TYPES.ADMIN_ANNOUNCEMENT_RESULT:
                     
                     this.emit('adminAnnouncementResult', message.data);
+                    this.emit('admin_announcement_result', message.data);
+                    break;
+                case 'admin_changelog_result':
+                    this.emit('admin_changelog_result', message.data);
                     break;
                 case this.MESSAGE_TYPES.ADMIN_MESSAGES:
                     
@@ -792,6 +1103,10 @@ const WebSocketManager = {
                     
                     this.emit('adminDeleteMessageResult', message.data);
                     break;
+                case this.MESSAGE_TYPES.ADMIN_AI_CONFIG:
+                    
+                    this.emit('adminAIConfig', message.data);
+                    break;
                 case 'avatar_upload_result':
                     
                     this.emit('avatar_upload_result', message);
@@ -799,6 +1114,9 @@ const WebSocketManager = {
                 case 'title_granted':
                     
                     this.emit('title_granted', message.data);
+                    break;
+                case 'user_title_updated':
+                    this.emit('userTitleUpdated', message.data);
                     break;
                 case 'room_plugins':
                     
@@ -817,6 +1135,22 @@ const WebSocketManager = {
                     
                     this.emit('forum_data', message.data);
                     break;
+                case 'admin_announcements_list':
+                    
+                    this.emit('admin_announcements_list', message.data);
+                    break;
+                case 'admin_delete_announcement_result':
+                    
+                    this.emit('admin_delete_announcement_result', message.data);
+                    break;
+                case 'announcement_deleted':
+                    
+                    this.emit('announcement_deleted', message.data);
+                    break;
+                case 'changelog_updated':
+                    
+                    this.emit('changelog_updated', message.data);
+                    break;
                 case 'forum_board_threads':
                     
                     this.emit('forum_board_threads', message.data);
@@ -824,6 +1158,9 @@ const WebSocketManager = {
                 case 'forum_thread':
                     
                     this.emit('forum_thread', message.data);
+                    break;
+                case 'forum_thread_card':
+                    this.emit('forum_thread_card', message.data);
                     break;
                 case 'forum_thread_created':
                     
@@ -849,6 +1186,16 @@ const WebSocketManager = {
                     
                     this.emit('forum_post_deleted', message.data);
                     break;
+                case 'forum_thread_edited':
+                    this.emit('forum_thread_edited', message.data);
+                    break;
+                case 'forum_post_edited':
+                    this.emit('forum_post_edited', message.data);
+                    break;
+                case 'message_deleted':
+
+                    this.emit('messageDeleted', message.data);
+                    break;
                 case 'forum_thread_pinned':
                     
                     this.emit('forum_thread_pinned', message.data);
@@ -868,6 +1215,112 @@ const WebSocketManager = {
                 case 'forum_error':
                     
                     this.emit('forum_error', message.data);
+                    break;
+                // 站点侧栏：签到 / 友链 / 站点运营配置
+                case 'forum_checkin_result':
+                    this.emit('forum_checkin_result', message.data);
+                    break;
+                case 'checkin_log':
+                    this.emit('checkin_log', message.data);
+                    break;
+                case 'forum_sidebar':
+                    this.emit('forum_sidebar', message.data);
+                    break;
+                case 'forum_image_uploaded':
+                    this.emit('forum_image_uploaded', message.data);
+                    break;
+                // 官方素材库（官方海报 / 官方立绘）
+                case 'official_gallery':
+                    this.emit('official_gallery', message.data);
+                    break;
+                case 'admin_official_gallery_result':
+                    this.emit('admin_official_gallery_result', message.data);
+                    break;
+                // 插件身份票据（伴侣服务按用户隔离登录态）
+                case 'plugin_ticket':
+                    this.emit('plugin_ticket', message.data);
+                    break;
+                // 新版个人主页：概览 / B站绑定 / UP认证
+                case 'profile_overview':
+                    this.emit('profile_overview', message.data);
+                    break;
+                case 'bili_bind_started':
+                    this.emit('bili_bind_started', message.data);
+                    break;
+                case 'bili_bind_result':
+                    this.emit('bili_bind_result', message.data);
+                    break;
+                case 'bili_unbind_result':
+                    this.emit('bili_unbind_result', message.data);
+                    break;
+                case 'bili_up_result':
+                    this.emit('bili_up_result', message.data);
+                    break;
+                case 'official_verify_started':
+                    this.emit('official_verify_started', message.data);
+                    break;
+                case 'official_verify_submitted':
+                    this.emit('official_verify_submitted', message.data);
+                    break;
+                case 'official_verify_result':
+                    this.emit('official_verify_result', message.data);
+                    break;
+                case 'official_verify_updated':
+                    this.emit('official_verify_updated', message.data);
+                    break;
+                case 'official_verify_new':
+                    this.emit('official_verify_new', message.data);
+                    break;
+                case 'admin_verify_requests':
+                    this.emit('admin_verify_requests', message.data);
+                    break;
+                case 'admin_verify_result':
+                    this.emit('admin_verify_result', message.data);
+                    break;
+                case 'admin_verify_user':
+                    this.emit('admin_verify_user', message.data);
+                    break;
+                case 'admin_verify_granted':
+                    this.emit('admin_verify_granted', message.data);
+                    break;
+                case 'admin_title_user':
+                    this.emit('admin_title_user', message.data);
+                    break;
+                case 'admin_title_set_result':
+                    this.emit('admin_title_set_result', message.data);
+                    break;
+                case 'report_result':
+                    this.emit('report_result', message.data);
+                    break;
+                case 'admin_report_new':
+                    this.emit('admin_report_new', message.data);
+                    break;
+                case 'admin_report_updated':
+                    this.emit('admin_report_updated', message.data);
+                    break;
+                case 'admin_report_list_result':
+                    this.emit('admin_report_list_result', message.data);
+                    break;
+                case 'admin_report_handle_result':
+                    this.emit('admin_report_handle_result', message.data);
+                    break;
+                case 'friend_links':
+                    this.emit('friend_links', message.data);
+                    break;
+                case 'friend_link_applied':
+                    this.emit('friend_link_applied', message.data);
+                    break;
+                case 'admin_friend_links':
+                    this.emit('admin_friend_links', message.data);
+                    break;
+                case 'admin_friend_link_result':
+                    this.emit('admin_friend_link_result', message.data);
+                    break;
+                case 'admin_site_config':
+                    this.emit('admin_site_config', message.data);
+                    break;
+                case 'admin_site_config_result':
+                    this.emit('admin_site_config_result', message.data);
                     break;
                 // 动态时间线
                 case 'timeline':
@@ -928,6 +1381,22 @@ const WebSocketManager = {
                 case 'update_username_result':
                     this.emit('update_username_result', message.data);
                     break;
+                // 自写人机验证：服务端推送的拼图滑块挑战
+                case 'captcha_challenge':
+                    this.emit('captcha_challenge', message.data);
+                    break;
+                // 自写人机验证：服务端推送的校验结果
+                case 'captcha_verify_result':
+                    this.emit('captcha_verify_result', message.data);
+                    break;
+                // 聊天未读提醒：服务端推送「你不在这个房间」的新消息轻量事件
+                case 'chat_unread_ping':
+                    this.emit('chat_unread_ping', message.data);
+                    break;
+                case 'error':
+                    
+                    this.emit('serverError', message.data);
+                    break;
                 default:
                     
                     this.emit('unknownMessage', message);
@@ -939,6 +1408,8 @@ const WebSocketManager = {
     },
 
     handleClose(event) {
+        // 忽略已被替换的旧连接触发的 close，避免误判当前连接状态并触发多余重连
+        if (event && event.target && this.ws && event.target !== this.ws) return;
         // 关闭时不重连
         if (this.manuallyClosed) {
             this.status = this.STATUS.CLOSED;
@@ -946,6 +1417,7 @@ const WebSocketManager = {
         }
         console.log('WebSocket连接已关闭');
         this.status = this.STATUS.CLOSED;
+        this.isAuthenticated = false;
         
         this.clearTimers();
         
@@ -955,6 +1427,8 @@ const WebSocketManager = {
     },
 
     handleError(event) {
+        // 忽略已被替换的旧连接的错误
+        if (event && event.target && this.ws && event.target !== this.ws) return;
         console.error('WebSocket错误:', event, '连接地址:', this.url);
         
         this.emit('error', event);
@@ -964,6 +1438,7 @@ const WebSocketManager = {
         
         if (this.reconnectAttempts >= this.maxReconnectAttempts) {
             console.error('WebSocket重连失败，已达最大尝试次数');
+            this.emit('reconnectFailed', { attempts: this.reconnectAttempts });
             return;
         }
         
@@ -984,9 +1459,15 @@ const WebSocketManager = {
         this.clearHeartbeatTimer();
         
         this.heartbeatTimer = setInterval(() => {
-            if (this.status === this.STATUS.OPEN) {
-                this.sendPing();
+            if (this.status !== this.STATUS.OPEN) return;
+            // 页面在后台时定时器会被浏览器降频，不做超时判断，避免误杀正常连接
+            const hidden = typeof document !== 'undefined' && document.hidden;
+            if (!hidden && this.lastPongAt && Date.now() - this.lastPongAt > 180000) {
+                console.warn('WebSocket心跳超时，主动断开以触发重连');
+                try { if (this.ws) this.ws.close(); } catch (e) {}
+                return;
             }
+            this.sendPing();
         }, this.heartbeatInterval);
     },
 
@@ -1205,7 +1686,7 @@ const WebSocketManager = {
 
     reset() {
         this.disconnect();
-        this.url = null;
+        // 保留 this.url：重置后若再次 connect，不应因 url 为空而连到 ".../null"
         this.eventListeners.clear();
         this.status = this.STATUS.CLOSED;
     }

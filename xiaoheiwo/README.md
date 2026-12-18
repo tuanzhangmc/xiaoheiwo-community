@@ -50,7 +50,6 @@
 ```
 xiaoheiwo/
 ├── README.md            # 本文件
-├── LICENSE              # 整体开源协议（GNU AGPLv3）
 ├── index.html           # 站点首页
 ├── script.js / styles.css          # 首页逻辑与样式
 ├── emoji-system.js      # 表情体系（与聊天室表情同源）
@@ -236,6 +235,6 @@ npm start        # 或 node websocket-server.js
 - 上传文件不入库：聊天室在 `chat/uploads/`，同人创作在 `fan/uploads/`
 - 同步 / 备份时切勿覆盖线上运行数据，否则会丢失用户数据
 
-## 开源
+## 版权
 
-小黑窝妖灵社区是一个整体开源项目，所有模块统一采用 GNU AGPLv3（GNU Affero General Public License v3）协议，见 [LICENSE](LICENSE)。
+本仓库代码与素材版权归作者所有，未经书面授权，禁止复制、分发、修改后发布或用于商业用途。

@@ -1,0 +1,28 @@
+{
+  "id": "biliterminal",
+  "name": "哔哩终端",
+  "version": "1.1.0",
+  "description": "B站第三方客户端（BiliTerminal），推荐/热门/排行榜/直播/动态/评论/表情/扫码登录。桌面端悬浮窗、手机端小程序全屏；界面经同源代理加载，伴侣服务未启动时给出引导",
+  "author": "墨核立方",
+  "permissions": [
+    "theme"
+  ],
+  "ui": {
+    "entry": "button",
+    "mount": "floating",
+    "label": "哔哩终端",
+    "action": "biliTerminalOpen",
+    "mobileMode": "miniprogram"
+  },
+  "window": {
+    "width": 1080,
+    "height": 700
+  },
+  "companion": {
+    "basePath": "/apps/biliterminal/",
+    "entry": "index.html",
+    "health": "index.html",
+    "startHint": "cd /d E:\\项目\\Mekon OS\\BiliTerminal && set PORT=8090&& node server.js"
+  },
+  "entry": "biliTerminalInit"
+}

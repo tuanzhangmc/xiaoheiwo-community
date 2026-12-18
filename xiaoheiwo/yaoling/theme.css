@@ -1,0 +1,161 @@
+/* 小黑窝 · 妖灵通行证主题覆盖
+   把原妖灵社区（宣纸红金风格）统一为小黑窝的绿白奶油风。
+   只覆盖变量与少量关键样式，不改动页面结构。 */
+
+:root {
+  --yl-bg: #f7f3ea;
+  --yl-bg-2: #ffffff;
+  --yl-ink: #3a3a3a;
+  --yl-paper: #ffffff;
+  --yl-paper-warm: #f5f0e6;
+  --yl-vermilion: #5a8f5a;
+  --yl-vermilion-deep: #3d6b3d;
+  --yl-gold: #7ab87a;
+  --yl-gold-bright: #5a8f5a;
+  --yl-gold-deep: #3d6b3d;
+  --yl-jade: #5a8f5a;
+  --yl-jade-soft: #3d6b3d;
+  --yl-text: #3a3a3a;
+  --yl-text-dim: #666666;
+  --yl-text-mute: #999999;
+  --yl-border: rgba(90, 143, 90, 0.22);
+  --yl-border-gold: rgba(90, 143, 90, 0.35);
+  --yl-glow-gold: rgba(90, 143, 90, 0.18);
+  --yl-glow-red: rgba(90, 143, 90, 0.20);
+}
+
+body {
+  font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif !important;
+  background: var(--yl-bg) !important;
+  line-height: 1.8;
+}
+
+/* 去掉原来的宣纸红晕纹理，换成柔和的绿色光晕 */
+body::before {
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(122, 184, 122, 0.10) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 60% at 20% 90%, rgba(232, 213, 183, 0.22) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 60% at 80% 90%, rgba(90, 143, 90, 0.08) 0%, transparent 50%),
+    linear-gradient(180deg, #f7f3ea 0%, #ffffff 45%, #f7f3ea 100%) !important;
+}
+
+h1, h2, h3, .hero h1, .section-title, .pass-card-title {
+  font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif !important;
+  letter-spacing: 0.02em;
+}
+
+/* 导航栏：与小站一致的半透明白底 + 圆角 + 轻阴影 */
+.nav {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border-bottom: 1px solid rgba(90, 143, 90, 0.12) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06) !important;
+  backdrop-filter: blur(10px);
+}
+
+.nav-brand-text {
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
+/* 顶栏 logo：小黑窝社区标志 */
+.nav-logo-img {
+  height: 52px;
+  filter: none;
+  mix-blend-mode: multiply;
+}
+@media (max-width: 640px) {
+  .nav-logo-img { height: 44px; }
+}
+
+.nav-links a {
+  font-family: inherit !important;
+  border-radius: 8px;
+  transition: background .2s, color .2s;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+  background: rgba(90, 143, 90, 0.10);
+  color: var(--primary-dark) !important;
+}
+
+/* 按钮统一成小站的绿色胶囊风格 */
+.btn-primary,
+.login-btn,
+button.btn-primary {
+  background: linear-gradient(135deg, #7ab87a 0%, #5a8f5a 100%) !important;
+  color: #fff !important;
+  border: none !important;
+  border-radius: 12px !important;
+  font-family: inherit !important;
+  box-shadow: 0 4px 14px rgba(90, 143, 90, 0.28) !important;
+  text-shadow: none !important;
+}
+
+.btn-primary:hover,
+.login-btn:hover {
+  background: linear-gradient(135deg, #5a8f5a 0%, #3d6b3d 100%) !important;
+}
+
+.btn-ghost,
+.btn-outline {
+  border: 2px solid var(--yl-border-gold) !important;
+  color: var(--primary-dark) !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+}
+
+/* 卡片/面板：白底圆角，去掉金线描边感 */
+.pass-card,
+.hall-card,
+.doc-card,
+.modal-content,
+.form-card,
+.site-card {
+  border-radius: 16px !important;
+  border: 1px solid rgba(90, 143, 90, 0.16) !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07) !important;
+  background: #fff !important;
+}
+
+input, textarea, select {
+  font-family: inherit !important;
+  border-radius: 10px !important;
+}
+
+/* 徽标/角标颜色跟随主题 */
+.nav-pass-badge,
+.pass-badge {
+  color: var(--primary-dark) !important;
+}
+
+/* 页脚 */
+footer, .footer {
+  background: #f5f0e6 !important;
+  color: var(--yl-text-dim) !important;
+  border-top: 1px solid rgba(90, 143, 90, 0.12) !important;
+}
+
+/* 顶部加一条返回小黑窝的入口 */
+.xhw-back {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #3d6b3d;
+  font-size: 13px;
+  text-decoration: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(90, 143, 90, 0.2);
+}
+
+.xhw-back:hover {
+  background: #5a8f5a;
+  color: #fff;
+}

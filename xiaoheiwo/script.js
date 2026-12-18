@@ -34,7 +34,8 @@ const bgmList = [
     '/xiaoheiwo/music/bgm6.mp3',
     '/xiaoheiwo/music/bgm7.mp3',
     '/xiaoheiwo/music/bgm8.mp3',
-    '/xiaoheiwo/music/bgm9.mp3'
+    '/xiaoheiwo/music/bgm9.mp3',
+    '/xiaoheiwo/music/bgm10.mp3'
 ];
 
 function initMusic() {
@@ -68,20 +69,22 @@ function initMusic() {
         bgMusic.src = bgmList[currentBGM - 1];
     }
     bgMusic.volume = 0.3;
-    
-    if (savedTime) {
-        bgMusic.currentTime = parseFloat(savedTime);
+
+    const pendingTime = savedTime ? parseFloat(savedTime) : 0;
+
+    function seekToSavedTime() {
+        if (!pendingTime || !isFinite(pendingTime) || pendingTime < 0.3) return;
+        const duration = bgMusic.duration;
+        if (isFinite(duration) && pendingTime >= duration - 1.5) return;
+        try {
+            bgMusic.currentTime = pendingTime;
+        } catch (e) {}
     }
-    
-    updateBGMUI();
-    updateThemeUI();
-    initVisualizer();
-    updateMusicTitle();
-    updatePlayButton();
-    
-    if (savedPlaying === 'true') {
+
+    function startSavedPlayback() {
+        if (savedPlaying !== 'true') return;
         const playPromise = bgMusic.play();
-        
+
         if (playPromise !== undefined) {
             playPromise.then(() => {
                 isPlaying = true;
@@ -93,7 +96,25 @@ function initMusic() {
                 updatePlayButton();
             });
         }
+    }
+
+    updateBGMUI();
+    updateThemeUI();
+    initVisualizer();
+    updateMusicTitle();
+    updatePlayButton();
+
+    if (bgMusic.readyState >= 1) {
+        seekToSavedTime();
+        startSavedPlayback();
     } else {
+        bgMusic.addEventListener('loadedmetadata', function () {
+            seekToSavedTime();
+            startSavedPlayback();
+        }, { once: true });
+    }
+
+    if (savedPlaying !== 'true') {
         isPlaying = false;
         updateSettingsMusicBtn();
     }
@@ -156,12 +177,14 @@ function toggleMusic() {
         bgMusic.pause();
         isPlaying = false;
         localStorage.setItem('isPlaying', 'false');
+        localStorage.setItem('musicUserPaused', 'true');
         stopVisualizer();
         updateSettingsMusicBtn();
         updatePlayButton();
     } else {
         isPlaying = true;
         localStorage.setItem('isPlaying', 'true');
+        localStorage.setItem('musicUserPaused', 'false');
         bgMusic.play().catch(() => {
             isPlaying = false;
             localStorage.setItem('isPlaying', 'false');
@@ -453,6 +476,7 @@ function playMusicOnClick(e) {
     // 点中控制按钮时跳过，避免与 toggleMusic 冲突
     const t = e && e.target;
     if (t && t.closest && t.closest('.control-btn')) return;
+    if (localStorage.getItem('musicUserPaused') === 'true') return;
     if (!isPlaying && bgMusic) {
         bgMusic.play().then(() => {
             isPlaying = true;
@@ -468,6 +492,16 @@ document.addEventListener('DOMContentLoaded', function() {
     initMusic();
     
     document.addEventListener('click', playMusicOnClick, { once: false });
+
+    function persistMusicState() {
+        if (!bgMusic) return;
+        localStorage.setItem('musicTime', bgMusic.currentTime);
+        localStorage.setItem('isPlaying', isPlaying ? 'true' : 'false');
+    }
+    window.addEventListener('pagehide', persistMusicState);
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') persistMusicState();
+    });
     
     const hamburger = document.querySelector('.hamburger');
     const navMenu = document.querySelector('.nav-menu');
@@ -480,7 +514,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     const container = document.querySelector('.container');
-    if (container) {
+    // 角色档案页容器很高且带弹窗，倾斜动画会让弹窗错位，这里禁用
+    const noTilt = document.body.getAttribute('data-page') === 'characters';
+    if (container && !noTilt) {
         document.addEventListener('mousemove', function(e) {
             const rect = container.getBoundingClientRect();
             const x = (e.clientX - rect.left) / rect.width - 0.5;
@@ -527,52 +563,86 @@ document.addEventListener('DOMContentLoaded', function() {
 function initDraggable() {
     const player = document.getElementById('musicPlayer');
     if (!player) return;
-    
+
+    // 用 Pointer Events 统一鼠标/触摸，拖动期间只改 transform，避免手机端掉帧
     let isDragging = false;
-    let startX, startY;
-    let initialLeft, initialTop;
-    
-    player.addEventListener('mousedown', (e) => {
+    let activePointerId = null;
+    let startX = 0, startY = 0;
+    let initialLeft = 0, initialTop = 0;
+    let finalLeft = 0, finalTop = 0;
+
+    const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+
+    player.addEventListener('pointerdown', (e) => {
         if (e.target.closest('.control-btn')) return;
-        
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+
         isDragging = true;
-        player.classList.add('dragging');
-        
+        activePointerId = e.pointerId;
         const rect = player.getBoundingClientRect();
         startX = e.clientX;
         startY = e.clientY;
         initialLeft = rect.left;
         initialTop = rect.top;
-        
-        document.addEventListener('mousemove', onMouseMove);
-        document.addEventListener('mouseup', onMouseUp);
+        finalLeft = initialLeft;
+        finalTop = initialTop;
+
+        // 先把当前位置固定成 left/top，后续位移全部交给 GPU 合成
+        player.style.left = initialLeft + 'px';
+        player.style.top = initialTop + 'px';
+        player.style.bottom = 'auto';
+        player.style.transform = 'translate3d(0, 0, 0)';
+        player.classList.add('dragging');
+
+        try { player.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
     });
-    
-    const onMouseMove = (e) => {
-        if (!isDragging) return;
-        
+
+    const onPointerMove = (e) => {
+        if (!isDragging || e.pointerId !== activePointerId) return;
+
         const deltaX = e.clientX - startX;
         const deltaY = e.clientY - startY;
-        
-        let newLeft = initialLeft + deltaX;
-        let newTop = initialTop + deltaY;
-        
         const maxLeft = window.innerWidth - player.offsetWidth;
         const maxTop = window.innerHeight - player.offsetHeight;
-        
-        newLeft = Math.max(0, Math.min(newLeft, maxLeft));
-        newTop = Math.max(0, Math.min(newTop, maxTop));
-        
-        player.style.left = newLeft + 'px';
-        player.style.top = newTop + 'px';
-        player.style.bottom = 'auto';
-        player.style.transform = 'none';
+
+        finalLeft = clamp(initialLeft + deltaX, 0, Math.max(0, maxLeft));
+        finalTop = clamp(initialTop + deltaY, 0, Math.max(0, maxTop));
+
+        player.style.transform = `translate3d(${finalLeft - initialLeft}px, ${finalTop - initialTop}px, 0)`;
     };
-    
-    const onMouseUp = () => {
+
+    const endDrag = (e) => {
+        if (!isDragging) return;
+        if (e && e.pointerId !== activePointerId) return;
         isDragging = false;
+
+        // 松手后把位移落到 left/top，恢复常规定位
+        player.style.left = finalLeft + 'px';
+        player.style.top = finalTop + 'px';
+        player.style.transform = 'none';
         player.classList.remove('dragging');
-        document.removeEventListener('mousemove', onMouseMove);
-        document.removeEventListener('mouseup', onMouseUp);
+        try { player.releasePointerCapture(activePointerId); } catch (err) {}
+        activePointerId = null;
     };
+
+    player.addEventListener('pointermove', onPointerMove);
+    player.addEventListener('pointerup', endDrag);
+    player.addEventListener('pointercancel', endDrag);
+    player.addEventListener('lostpointercapture', endDrag);
 }
+
+// ===== 全站公告弹窗：后台发布后，任何页面实时弹窗同步 =====
+(function loadAnnounce() {
+    if (window.__LXH_ANNOUNCE_LOADED__) return;
+    const self = document.currentScript;
+    let base = '/xiaoheiwo/';
+    if (self && self.src) {
+        const m = self.src.match(/^(.*\/)script\.js(\?.*)?$/);
+        if (m) base = m[1];
+    }
+    const s = document.createElement('script');
+    s.src = base + 'announce.js?v=20261212a';
+    s.async = true;
+    (document.head || document.documentElement).appendChild(s);
+})();

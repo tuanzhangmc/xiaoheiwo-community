@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>作品广场 · Gitmkc 创作平台</title>
+    <link rel="icon" href="/gitmkc/img/logo.png" type="image/png">
+    <link rel="stylesheet" href="/gitmkc/css/gitmkc-ui.css?v=24">
+</head>
+<body>
+    <nav class="g-nav" id="g-nav"></nav>
+
+    <div class="g-container">
+        <div class="g-ban" id="ban" style="display:none;"></div>
+
+        <div class="g-page-head">
+            <h1 class="g-page-title">发现</h1>
+            <p class="g-page-sub">精选优先 · 越赞越推</p>
+        </div>
+
+        <div class="g-toolbar">
+            <div class="g-tabs" id="cat-tabs">
+                <button class="g-tab active" data-cat="全部">全部</button>
+            </div>
+            <div class="g-toolbar-right">
+                <div class="g-sort">
+                    <span class="g-sort-label">排序</span>
+                    <div class="g-seg">
+                        <button class="g-seg-btn" data-sort="new">最新</button>
+                        <button class="g-seg-btn active" data-sort="hot">热门</button>
+                        <button class="g-seg-btn" data-sort="like">点赞</button>
+                    </div>
+                </div>
+                <div class="g-search">
+                    <input type="text" id="q" placeholder="搜作品、作者…" maxlength="30">
+                    <button id="search-btn">搜索</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="grid" class="g-grid"></div>
+        <div id="load-more-wrap" style="text-align:center;margin-top:26px;display:none;">
+            <button class="g-btn" id="load-more">加载更多</button>
+        </div>
+        <div id="empty" class="g-empty" style="display:none;">
+            <div class="g-empty-icon">◌</div>
+            <p>还没有作品，快来发布第一个吧</p>
+        </div>
+    </div>
+
+    <footer class="g-footer">©2026 墨盒立方工作室 · <a href="/gitmkc/terms.html">用户协议</a> · <a href="/gitmkc/privacy.html">隐私政策</a></footer>
+
+    <script src="/gitmkc/js/common.js?v=20260912sso"></script>
+    <script>
+    (function () {
+        let page = 1;
+        let loading = false;
+        let total = 0;
+        const state = { cat: '全部', sort: 'hot', q: '' };
+        const seen = {}; // 去重：精选头与作品流可能重复
+
+        const grid = document.getElementById('grid');
+        const emptyEl = document.getElementById('empty');
+        const loadMoreWrap = document.getElementById('load-more-wrap');
+        const categories = ['全部'];
+
+        function buildTabs() {
+            const catBox = document.getElementById('cat-tabs');
+            catBox.innerHTML = '';
+            categories.forEach(c => {
+                const b = document.createElement('button');
+                b.className = 'g-tab' + (c === state.cat ? ' active' : '');
+                b.dataset.cat = c;
+                b.textContent = c;
+                b.onclick = () => {
+                    catBox.querySelectorAll('.g-tab').forEach(x => x.classList.remove('active'));
+                    b.classList.add('active');
+                    state.cat = c;
+                    reload();
+                };
+                catBox.appendChild(b);
+            });
+        }
+
+        async function load(reset) {
+            if (loading) return;
+            loading = true;
+            if (reset) { page = 1; grid.innerHTML = ''; Object.keys(seen).forEach(k => delete seen[k]); }
+            try {
+                // 推荐流头部：站长精选（作品/仓库）优先，无需搜索时混入内容流
+                if (page === 1 && !state.q && state.cat === '全部') {
+                    try {
+                        const jx = await GMK.api('/jx');
+                        ((jx && jx.list) || []).forEach(it => {
+                            const k = it.kind === 'r' ? 'r/' + it.owner + '/' + it.repo : 'w/' + it.id;
+                            if (seen[k]) return;
+                            seen[k] = 1;
+                            grid.appendChild(it.kind === 'r' ? jxRepoCard(it) : GMK.buildCard(it));
+                        });
+                    } catch (e) {}
+                }
+                const params = new URLSearchParams({ cat: state.cat, sort: state.sort, q: state.q, page: page });
+                const d = await GMK.api('/works?' + params.toString());
+                total = d.total;
+                d.works.forEach(w => {
+                    const k = 'w/' + w.id;
+                    if (seen[k]) return;
+                    seen[k] = 1;
+                    grid.appendChild(GMK.buildCard(w));
+                });
+                const hasMore = page * d.pageSize < total;
+                loadMoreWrap.style.display = hasMore ? '' : 'none';
+                const empty = grid.childElementCount === 0;
+                emptyEl.style.display = empty ? '' : 'none';
+                if (empty) {
+                    if (state.q) {
+                        emptyEl.innerHTML = '<div class="g-empty-icon">◌</div><p>没有找到与「' + GMK.esc(state.q) + '」相关的作品</p>';
+                    } else if (state.cat !== '全部') {
+                        emptyEl.innerHTML = '<div class="g-empty-icon">◌</div><p>还没有「' + GMK.esc(state.cat) + '」分类的作品，快来发布第一个吧</p>';
+                    } else {
+                        emptyEl.innerHTML = '<div class="g-empty-icon">◌</div><p>还没有作品，快来发布第一个吧</p>';
+                    }
+                }
+            } catch (e) {
+                GMK.toast(e.message, 'error');
+            } finally {
+                loading = false;
+            }
+        }
+
+        function reload() { load(true); }
+
+        document.querySelectorAll('[data-sort]').forEach(b => {
+            b.onclick = () => {
+                document.querySelectorAll('[data-sort]').forEach(x => x.classList.remove('active'));
+                b.classList.add('active');
+                state.sort = b.dataset.sort;
+                reload();
+            };
+        });
+
+        document.getElementById('search-btn').onclick = () => {
+            state.q = document.getElementById('q').value.trim();
+            reload();
+        };
+        document.getElementById('q').addEventListener('keydown', e => {
+            if (e.key === 'Enter') document.getElementById('search-btn').click();
+        });
+
+        document.getElementById('load-more').onclick = () => { page++; load(false); };
+
+        function renderBanners() {
+            GMK.api('/banners').then(d => {
+                const raw = (d.items || []).filter(x => x.img);
+                const box = document.getElementById('ban');
+                const items = raw.length ? raw : [
+                    { img: '/gitmkc/img/fb/0imge.png', title: '', link: '' },
+                    { img: '/gitmkc/img/fb/1imge.png', title: '', link: '' }
+                ];
+                box.style.display = '';
+                let idx = 0, t = null;
+                const slides = items.map((it, i) => {
+                    const s = document.createElement(it.link ? 'a' : 'div');
+                    s.className = 'g-ban-slide';
+                    if (it.link) {
+                        s.href = it.link;
+                        if (/^https?:\/\//i.test(it.link)) { s.target = '_blank'; s.rel = 'noopener'; }
+                        else s.target = '_self';
+                    }
+                    s.style.backgroundImage = "url('" + it.img + "')";
+                    const cap = document.createElement('span');
+                    cap.className = 'g-ban-cap';
+                    cap.textContent = it.title || '';
+                    s.appendChild(cap);
+                    if (i !== 0) s.style.display = 'none';
+                    box.appendChild(s);
+                    return s;
+                });
+                const dots = [];
+                const dotBox = document.createElement('div');
+                dotBox.className = 'g-ban-dots';
+                items.forEach((it, i) => {
+                    const p = document.createElement('i');
+                    p.onclick = () => go(i);
+                    dotBox.appendChild(p);
+                    dots.push(p);
+                });
+                box.appendChild(dotBox);
+                const mkBtn = (cls, txt, n) => {
+                    const b = document.createElement('button');
+                    b.className = 'g-ban-nav ' + cls;
+                    b.setAttribute('aria-label', txt);
+                    b.innerHTML = '&#8249;';
+                    if (cls.indexOf('next') >= 0) b.innerHTML = '&#8250;';
+                    b.onclick = () => go(idx + (n > 0 ? 1 : -1));
+                    box.appendChild(b);
+                    return b;
+                };
+                mkBtn('g-ban-prev', '上一张', -1);
+                mkBtn('g-ban-next', '下一张', 1);
+                function go(n) {
+                    slides[idx].style.display = 'none';
+                    dots[idx].classList.remove('on');
+                    idx = (n + slides.length) % slides.length;
+                    slides[idx].style.display = '';
+                    dots[idx].classList.add('on');
+                    clearInterval(t);
+                    t = setInterval(() => go(idx + 1), 5000);
+                }
+                dots[0].classList.add('on');
+                t = setInterval(() => go(idx + 1), 5000);
+            }).catch(() => {});
+        }
+
+        function jxRepoCard(r) {
+            const c = document.createElement('div');
+            c.className = 'g-card';
+            c.onclick = () => { window.location.href = '/gitmkc/git/' + encodeURIComponent(r.owner) + '/' + encodeURIComponent(r.repo) + '/'; };
+            c.innerHTML =
+                '<div class="g-card-cover-wrap g-repo-cover"><span class="g-card-type">仓库</span><div class="g-repo-glyph">⑂</div></div>' +
+                '<div class="g-card-body">' +
+                '<div class="g-card-title">' + GMK.esc(r.owner + '/' + r.repo) + '</div>' +
+                '<div class="g-card-desc">' + GMK.esc(r.desc || '暂无简介') + '</div>' +
+                '<div class="g-card-meta"><div class="g-card-stats">' +
+                '<span class="g-stat">★ ' + GMK.fmtNum(r.stars) + '</span>' +
+                '<span class="g-stat">⑂ ' + GMK.fmtNum(r.forks) + '</span>' +
+                '</div></div></div>';
+            return c;
+        }
+
+        (async function init() {
+            GMK.renderNav('home');
+            renderBanners();
+            try {
+                const d = await GMK.api('/categories');
+                categories.push(...d.categories);
+            } catch (e) {}
+            buildTabs();
+            load(true);
+        })();
+    })();
+    </script>
+</body>
+</html>

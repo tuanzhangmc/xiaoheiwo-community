@@ -71,15 +71,6 @@
     "downloads": 0,
     "originalName": "mc-world.mlpack"
   },
-  "bilibili-client.mlpack": {
-    "category": "media",
-    "author": "墨核立方",
-    "note": "B站客户端：在聊天室内观看 B 站视频",
-    "uploadTime": 1785916142300,
-    "size": 101121,
-    "downloads": 1,
-    "originalName": "bilibili-client.mlpack"
-  },
   "cyberpunk-neon.ctpark": {
     "type": "plugin",
     "category": "theme",

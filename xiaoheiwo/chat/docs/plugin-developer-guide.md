@@ -1,7 +1,7 @@
 # 小黑窝聊天室 · 插件开发者手册
 
-> 版本：v1.4 ｜ 适用加载器版本：v=20260913+
-> 最后更新：2026-07-27
+> 版本：v1.8 ｜ 适用加载器版本：v=20261116c+
+> 最后更新：2026-11-16
 
 本手册面向第三方插件开发者，详细介绍 `.ctpark` 插件文件格式、UI 入口配置、声明式权限系统、`ctx` 运行时 API、动态入口、悬浮按钮拖拽、插件生命周期，以及完整示例与最佳实践。
 
@@ -18,17 +18,19 @@
 7. [插件协议系统（双向验证）](#6-插件协议系统双向验证)
 8. [主题插件](#65-主题插件)
 9. [小程序模式](#7-小程序模式)
-10. [ctx API 参考 — 基础能力](#8-ctx-api-参考--基础能力)
-11. [ctx API 参考 — 受控能力（按权限）](#9-ctx-api-参考--受控能力按权限)
-12. [动态入口 API](#10-动态入口-api)
-13. [悬浮按钮拖拽与位置控制](#11-悬浮按钮拖拽与位置控制)
-14. [插件生命周期](#12-插件生命周期)
-15. [完整示例](#13-完整示例)
-16. [最佳实践](#14-最佳实践)
-17. [移动端触控适配](#15-移动端触控适配)
-18. [调试技巧](#16-调试技巧)
-19. [API 速查表](#17-api-速查表)
-20. [HTML 转 CTPARK 工具](#18-html-转-ctpark-工具)
+10. [伴侣服务插件（Companion Service）](#75-伴侣服务插件companion-service)
+11. [ctx API 参考 — 基础能力](#8-ctx-api-参考--基础能力)
+12. [ctx API 参考 — 受控能力（按权限）](#9-ctx-api-参考--受控能力按权限)
+13. [AI / Agent 能力（ctx.ai）](#710-ai-ai--agent-能力)
+14. [动态入口 API](#10-动态入口-api)
+15. [悬浮按钮拖拽与位置控制](#11-悬浮按钮拖拽与位置控制)
+16. [插件生命周期](#12-插件生命周期)
+17. [完整示例](#13-完整示例)
+18. [最佳实践](#14-最佳实践)
+19. [移动端触控适配](#15-移动端触控适配)
+20. [调试技巧](#16-调试技巧)
+21. [API 速查表](#17-api-速查表)
+22. [HTML 转 CTPARK 工具](#18-html-转-ctpark-工具)
 
 ---
 
@@ -157,9 +159,15 @@ my-plugin.mlpack (ZIP 压缩包)
 ├── manifest.json    # 插件清单（必需）
 ├── main.js          # 插件主脚本（必需）
 ├── style.css        # 插件样式（可选）
-└── assets/          # 资源目录（可选）
-    └── icon.png     # 插件图标
+├── assets/          # 资源目录（可选）
+│   └── icon.png     # 插件图标
+└── companion/       # 伴侣服务文件（可选，仅 .mlpack 支持）
+    ├── server.js    # 服务入口（由 companion.main 指定）
+    ├── package.json # 可选
+    └── public/      # 服务自带的静态页面 / 资源
 ```
+
+> **伴侣服务插件只能用 `.mlpack`**：`.ctpark` 是单 JSON，无法携带服务端文件。把伴侣服务的全部文件放进 `companion/` 目录，安装时加载器会把它们抽出来、发给聊天室后端落盘到 `plugins/companions/<插件id>/`（不自动启动进程，仍需按 `startHint` 手动运行）。详见 [7.5 伴侣服务插件](#75-伴侣服务插件companion-service)。
 
 ### manifest.json 字段
 
@@ -173,6 +181,19 @@ my-plugin.mlpack (ZIP 压缩包)
 | `permissions` | string[] | 否 | 声明的权限列表 |
 | `ui` | object | 否 | UI 入口配置（同 .ctpark） |
 | `entry` | string | 否 | 入口函数名，如 `"myPluginInit"` |
+| `companion` | object | 否 | 伴侣服务声明（仅 .mlpack）。见下方字段表；声明后必须把服务文件放进 `companion/` 目录 |
+
+### companion 字段（伴侣服务）
+
+| 字段 | 类型 | 必需 | 说明 |
+|---|---|---|---|
+| `main` | string | 是 | 服务入口脚本相对 `companion/` 的路径，如 `"server.js"` |
+| `basePath` | string | 是 | 同源代理挂载路径，如 `"/apps/my-plugin/"`（需管理员配 ProxyPass） |
+| `entry` | string | 否 | 伴侣视图默认页面，如 `"index.html"` |
+| `health` | string | 否 | 健康检查路径，默认同 `entry` |
+| `port` | number | 否 | 服务监听端口（供启动脚本 / 代理参考） |
+| `startHint` | string | 否 | 服务未启动时展示给用户的提示，如 `"在 plugins/companions/my-plugin 下运行 node server.js"` |
+| `description` | string | 否 | 服务说明，供管理员审核参考 |
 
 ### manifest.json 示例
 
@@ -190,7 +211,14 @@ my-plugin.mlpack (ZIP 压缩包)
     "label": "MLPack",
     "icon": "fas fa-box-open"
   },
-  "entry": "myPluginInit"
+  "entry": "myPluginInit",
+  "companion": {
+    "main": "server.js",
+    "basePath": "/apps/my-plugin/",
+    "entry": "index.html",
+    "port": 8099,
+    "startHint": "在 plugins/companions/my-plugin 下运行 node server.js"
+  }
 }
 ```
 
@@ -237,6 +265,8 @@ zip.file('manifest.json', fs.readFileSync('manifest.json', 'utf-8'));
 zip.file('main.js', fs.readFileSync('main.js', 'utf-8'));
 zip.file('style.css', fs.readFileSync('style.css', 'utf-8'));
 zip.folder('assets').file('icon.png', fs.readFileSync('assets/icon.png'));
+// 伴侣服务插件：把服务文件放进 companion/（仅 .mlpack 支持）
+zip.folder('companion').file('server.js', fs.readFileSync('companion/server.js', 'utf-8'));
 
 zip.generateNodeStream({ type: 'nodebuffer' })
     .pipe(fs.createWriteStream('my-plugin.mlpack'));
@@ -271,6 +301,24 @@ zip.generateNodeStream({ type: 'nodebuffer' })
 | `"input-toolbar"` | 聊天输入工具栏 | 图标按钮 | 与表情/图片/文件按钮并列。适合聊天增强功能。 |
 | `"context-menu"` | 消息右键菜单 | 菜单项 | 右键消息时出现。action 会收到 `messageContext`。 |
 | `"modal"` | 居中模态框 | 无按钮，点击直接弹 modal | 配合 `html` 字段使用。 |
+
+### 论坛页面中的表现（重要）
+
+聊天室与论坛（`forum`）是同一页面里的两层视图：进论坛时聊天层 `#app` 被 `display:none`，论坛层 `#forumApp` 覆盖在上。加载器已做如下处理，插件无需额外适配：
+
+| mount | 论坛里是否可见 | 说明 |
+|---|---|---|
+| `"toolbar"` | ✅ 自动镜像 | 额外在论坛顶栏右侧生成一个同图标按钮（`#forumPluginToolbar`），点击等价于原按钮 |
+| `"sidebar"` | ✅ 自动镜像 | 额外在论坛侧栏生成一个「图标+文字」条目（`#forumPluginSidebar`），插在管理组之前 |
+| `"floating"` | ✅ 直接可见 | 悬浮容器在 `body` 层、层级高于论坛层，位置与拖拽记忆照旧 |
+| `"panel"` | ✅ 直接可见 | 入口在插件中心列表；论坛侧栏的「插件中心」按钮可直接打开 |
+| `"modal"` | ✅ 直接可见 | 点击即弹窗，弹窗在 `body` 层 |
+| `"input-toolbar"` | ❌ 不显示 | 论坛没有聊天输入工具条载体 |
+| `"context-menu"` | ❌ 不显示 | 论坛没有消息右键菜单载体 |
+
+> 镜像只克隆按钮外观与点击行为，**不会**把 `ctx.getMountContainer('toolbar'|'sidebar')` 返回的容器搬过去。如果你是用 `dom` 权限手动往这两个容器里 append 自定义 DOM，那段 DOM 进论坛后不可见；需要论坛可见的交互请改用 `ctx.addEntry` / `ctx.registerFloatingButton` 这类入口机制。
+>
+> 类比：`floating` 类入口在所有视图都可用，是最稳妥的跨视图选择。
 
 ### action 调用约定
 
@@ -347,6 +395,7 @@ window.myPluginOpen = function(ctx) {
 | `"interplugin"` | `ctx.sendToPlugin` 等 | 插件间通信 |
 | `"timers"` | `ctx.setTimeout` 等 | 托管定时器（卸载自动清理） |
 | `"dom"` | `ctx.getMountContainer` | 获取挂载点 DOM 元素 |
+| `"ai"` | `ctx.ai` | AI / Agent 能力：模型调用（插件自备 Key）、联网搜索、读房间、发帖回帖、插件记忆（服务端代理，有调用上限） |
 
 ### 声明方式
 
@@ -509,6 +558,31 @@ node -e "const c=require('crypto');console.log(c.createHmac('sha256','lxh-plugin
   --border: rgba(0, 200, 240, 0.16);
 }
 ```
+
+### 论坛页面同样生效（无需额外适配）
+
+主题插件的 CSS 注入到 `document.head`，是**全局**样式；论坛样式 `css/forum.css` 已做 token 桥接，把论坛自己的 `--forum-*` 变量指向全局变量。因此只要主题覆盖了上面这些全局 token，**聊天室和论坛会一起变色**：
+
+| 论坛变量 | 跟随的全局变量 | 影响范围 |
+|---|---|---|
+| `--forum-accent` / `--forum-accent-rgb` | `--primary` / `--color-primary-rgb` | 主色：logo、激活项、链接 hover、公告图标 |
+| `--forum-accent-dark` / `--forum-accent-light` | `--primary-hover` / `--color-primary-400` | 主色深/浅态、按钮渐变 |
+| `--forum-bg-color` | `--bg-app` | 论坛页面底色 |
+| `--forum-card-bg` / `--forum-panel` / `--forum-popup` | `--bg-popup` | 卡片、侧栏面板、弹窗（含挂在 body 上的论坛弹窗） |
+| `--forum-header-bg` | `--bg-blur` | 顶栏毛玻璃底 |
+| `--forum-hover-bg` | `--bg-hover` | hover 背景 |
+| `--forum-fg` / `--forum-fg-highlighted` | `--text-secondary` / `--text-primary` | 正文 / 标题文字 |
+| `--forum-text-muted` | `--text-tertiary` | 次要说明文字 |
+| `--forum-divider` / `--forum-border-color` / `--forum-border-light` | `--border` / `--border-light` | 分割线、边框 |
+| `--forum-input-border` / `--forum-input-border-hover` | `--border` / `--border-focus` | 输入框边框 |
+| `--forum-link` | `--text-link` | 链接色 |
+| `--forum-success` / `--forum-error` / `--forum-warn` | `--success` / `--error` / `--warning` | 状态色 |
+
+要点：
+
+- 声明 `themeMode: "dark" | "light"` 后，加载器会把 `html[data-theme]` 切过去，论坛的暗色规则（`[data-theme="dark"]`）同样生效，不需要给论坛单独写一套暗色。
+- 论坛仍有少量写死的组件样式（如帖子楼层背景、侧栏面板按钮），常规主题一般不用管；确实需要精修时，直接写论坛类名（`.forum-*`）或覆盖 `--forum-*` 变量即可，与覆盖聊天室组件是同一套做法。
+- 不要假设论坛一定存在某个聊天室类名（`.navbar`、`.sidebar` 等）：论坛用自己的 `.forum-navbar` / `.forum-sidebar` 命名。
 
 ### 压过设置面板的内联主题色
 
@@ -785,6 +859,139 @@ window.myPluginInit = function(ctx) {
 
 ---
 
+## 7.5 伴侣服务插件（Companion Service）
+
+### 什么是伴侣服务插件
+
+有些插件本身只是「壳」，真正的界面与数据由一个在本地常驻运行的配套服务（如 Node 服务器）提供，例如「哔哩终端」：插件负责入口与卡片窗，B 站接口代理由 `node server.js`（端口 8090）完成。这类插件称为**伴侣服务插件**。
+
+### 问题：直接跨端口加载会被拦截
+
+如果 iframe 直接指向 `http://主机:端口/`，会遇到三重拦截：
+
+1. **CSP `frame-src`**：聊天室页面声明了 `frame-src 'self' …`，跨端口地址不在白名单即被浏览器拒绝；
+2. **混合内容（Mixed Content）**：聊天室一旦走 HTTPS，`http://` 的子框架直接被封；
+3. **局域网访问**：手机通过局域网 IP 访问聊天室时，`localhost:端口` 指向手机自己，必然失败。
+
+### 解决方案：同源反向代理
+
+在 Web 服务器（Apache）上把伴侣服务挂载到聊天室同域路径下，iframe 使用**同源路径**加载，上述问题全部消失：
+
+```apache
+# httpd.conf —— 以哔哩终端为例（mod_proxy / mod_proxy_http 需启用）
+ProxyPass /apps/biliterminal/ http://127.0.0.1:8090/apps/biliterminal/
+ProxyPassReverse /apps/biliterminal/ http://127.0.0.1:8090/apps/biliterminal/
+# 服务内部使用的绝对路径 API 前缀也要一并代理
+ProxyPass /bili/ http://127.0.0.1:8090/bili/
+ProxyPassReverse /bili/ http://127.0.0.1:8090/bili/
+```
+
+> 注意：如果伴侣服务页面里使用的是**绝对路径**（如 `/bili/api/...`、`/apps/xxx/icon.png`），这些前缀都要分别配置 ProxyPass；相对路径资源会自然落在 `basePath` 下，无需额外配置。配置后执行 `httpd -t` 校验并重启 Apache。
+
+### 服务文件必须打进 .mlpack
+
+伴侣服务插件**只支持 `.mlpack`**（ZIP 包），服务端文件必须放在包内 `companion/` 目录：
+
+```
+my-plugin.mlpack
+├── manifest.json
+├── main.js
+├── style.css
+└── companion/
+    ├── server.js
+    ├── package.json
+    └── public/
+        └── index.html
+```
+
+安装 / 启用时，加载器会读取 `companion/` 下的全部文件（base64）并发送到聊天室后端 `POST /api/plugins/companion`（携带登录会话令牌），后端校验身份、路径与大小后落盘：
+
+```
+plugins/companions/<插件id>/
+├── server.js
+├── .htaccess              # Require all denied，阻止源码被 HTTP 直接访问
+├── ...
+└── companion-meta.json    # 部署登记：版本、文件列表、端口、ownerId、部署人、时间
+```
+
+- **必须登录**：未登录调用返回 401，加载器提示「请先登录后再安装带伴侣服务的插件」。
+- **归属隔离**：同一个 `pluginId` 只有首次部署者（`ownerId`）能覆盖更新，其他用户会被 403 拒绝；管理员可覆盖任意插件，但覆盖**只更新内容**，`ownerId` 仍保留给原部署者（`deployedBy` 记录最后部署人）。
+- **卸载自动清理**：移除插件时加载器调用 `DELETE /api/plugins/companion?pluginId=...` 删除该目录，仅本人或管理员有效。
+- **禁止 HTTP 直读**：目录内写入 `.htaccess`（`Require all denied`），并在 `plugins/.htaccess` 用 `RewriteRule ^companions` 拦截，`server.js` 等源码无法被浏览器下载。
+- **端口唯一**：同一端口不能被两个伴侣服务声明，冲突时部署返回 409 并指出占用者。
+- 限制：单文件 ≤ 8MB、合计 ≤ 48MB、最多 400 个文件；拒绝 `..`、绝对路径等越界路径。
+- 后端**只落盘与登记，不自动启动进程**；用户仍需按 `startHint` 自行运行（如 `node companion/server.js`）。
+- `.ctpark` 无法携带服务端文件，**不支持**伴侣服务；房间级插件同样不支持，请在插件中心安装。
+
+### manifest 声明
+
+```json
+{
+  "ui": { "entry": "button", "mount": "floating", "label": "哔哩终端",
+          "action": "biliTerminalOpen", "mobileMode": "miniprogram" },
+  "window": { "width": 1080, "height": 700 },
+  "companion": {
+    "main": "server.js",
+    "basePath": "/apps/biliterminal/",
+    "entry": "index.html",
+    "health": "index.html",
+    "port": 8090,
+    "startHint": "cd /d plugins\\companions\\biliterminal && set PORT=8090&& node server.js"
+  }
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `window.width/height` | 桌面端悬浮卡片默认尺寸 |
+| `companion.main` | 服务入口脚本（相对 `companion/`），用于登记与启动提示 |
+| `companion.port` | 服务监听端口，供代理与启动参考 |
+| `companion.basePath` | 同源代理挂载路径，必须以 `/` 结尾 |
+| `companion.entry` | 入口页面（相对 basePath），可为空字符串表示根路径 |
+| `companion.health` | 健康检查路径；缺省用 `entry`。选**本地静态资源**（如入口 HTML），不要用依赖外部网络的接口 |
+| `companion.startHint` | 服务未启动时展示给用户的启动命令 |
+
+`ui.mobileMode: "miniprogram"` 只在**手机端**强制小程序全屏；桌面端会正常执行 `ui.action`（即打开悬浮卡片窗口）。
+
+### 打开视图：ctx.openCompanionView
+
+```javascript
+window.biliTerminalOpen = function(ctx) {
+    ctx.openCompanionView({
+        id: 'biliterminal-card',
+        title: '哔哩终端',
+        query: '?theme=' + (ctx.getTheme() === 'light' ? 'light' : 'dark')
+    });
+};
+```
+
+加载器行为：
+
+1. 立即打开悬浮卡片（桌面端）或全屏小程序页（手机端，同一个调用自动适配）；
+2. 显示「正在连接伴侣服务…」；
+3. 健康检查 `GET basePath + health`（4 秒超时）：
+   - **通过** → 注入 iframe，地址为 `basePath + entry + query`；
+   - **失败** → 渲染错误页：⚠ 图标 +「伴侣服务未启动」+ `startHint` 启动命令 +「重新连接」按钮（点击后重新探测，服务起来即自动加载）。
+
+健康检查走同源 `fetch`，服务未启动时 Apache 返回 502/503，`resp.ok` 为 false，因此无需伴侣服务实现专门的 `/health` 接口——探测入口页面本身即可。
+
+### 完整示例
+
+参考预装插件「哔哩终端」：`plugins/_src/biliterminal/`（源码）→ 打包为 `plugins/miniprograms/biliterminal.mlpack`。
+
+### 上线审核（重要）
+
+伴侣服务插件会在用户本机常驻运行外部程序（并经由同源代理对外暴露接口），风险高于纯前端插件，因此**必须经管理员审核后才能上线**：
+
+1. **提交**：把插件包（`.mlpack` / `.ctpark`）连同伴侣服务说明交给管理员——监听端口、对外接口列表、需要的 ProxyPass 路径、读写哪些用户数据；
+2. **审核**：管理员检查插件与服务代码、代理配置，确认无越权访问、无静默外连、无未声明的数据采集；
+3. **放行**：审核通过后由管理员把插件加入插件市场可安装列表（或在插件策略里标记为受信任），此时才算「上线」；
+4. **未审核**：只能在开发者本地调试使用，不得对外分发或提交到插件市场。
+
+> 纯前端插件（不含伴侣服务）按原有方式上传安装即可；只要带伴侣服务，就必须走上述审核流程。
+
+---
+
 ## 8. ctx API 参考 — 基础能力
 
 以下 API **无需声明权限**，所有插件均可使用。
@@ -839,8 +1046,8 @@ window.myPluginOpen = function(ctx) {
 |---|---|---|---|
 | `id` | string | 自动生成 | 卡片唯一 ID，用于后续关闭/更新 |
 | `title` | string | `'卡片'` | 标题栏文字 |
-| `width` | number | `320` | 宽度（px），范围 160~800 |
-| `height` | number | `220` | 高度（px），范围 80~900 |
+| `width` | number | `320` | 宽度（px），范围 160~1600，且不超过视口宽度 |
+| `height` | number | `220` | 高度（px），范围 80~1200，且不超过视口高度 |
 | `x` | number | 居中 | 初始 left 坐标 |
 | `y` | number | 居中 | 初始 top 坐标 |
 | `content` | string\|Element\|Function | 无 | 卡片内容：HTML 字符串 / DOM 元素 / 渲染函数 `(bodyEl) => {}` |
@@ -898,6 +1105,40 @@ window.openMyPlugin = function(ctx) {
 | 调整大小 | 不可 | 可（`resizable: true`） |
 | 适用场景 | 一次性操作/设置 | 常驻小工具/面板 |
 
+### ctx.openCompanionView(config)
+
+打开一个**伴侣服务视图**：面向配套本地服务（如 Node 后端）的插件，将服务的 Web 界面经 **Web 服务器同源反向代理** 以 iframe 加载进悬浮卡片（手机端小程序模式下自动转为全屏页面）。内置**健康检查**：打开前探测服务是否在线，未启动时渲染友好错误页（含启动提示与「重新连接」按钮）。
+
+> 为什么需要它：直接用 `http://主机:端口` 加载本地服务会被 CSP `frame-src`、HTTPS 混合内容、局域网跨端口等机制拦截。同源代理后 iframe 与聊天室同域，`frame-src 'self'` 即可通过。详见「7.5 伴侣服务插件」。
+
+**参数 `config`**（所有字段均可选，缺省读取 manifest 的 `companion` / `window` 声明）：
+
+| 字段 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `id` | string | `插件id-companion` | 卡片 ID；重复打开时已存在则置前 |
+| `title` | string | 插件名 | 标题栏文字 |
+| `basePath` | string | `companion.basePath` | 同源代理挂载路径（以 `/` 结尾） |
+| `entry` | string | `companion.entry` | 入口页面（相对 basePath） |
+| `health` | string | `companion.health` → `entry` | 健康检查路径（相对 basePath），GET 4 秒超时，`resp.ok` 视为在线 |
+| `query` | string | 无 | 追加在入口 URL 后的查询串，如 `'?theme=dark'` |
+| `width` / `height` | number | `window.width/height` → 960×640 | 卡片尺寸 |
+| `startHint` | string | `companion.startHint` | 错误页展示的服务启动命令提示 |
+| `closable` | boolean | `true` | 是否显示关闭按钮 |
+| `resizable` | boolean | `true` | 是否可调整大小 |
+| `onClose` | Function | 无 | 关闭回调 |
+
+**返回值**：卡片 ID（string）。
+
+```javascript
+window.myAppOpen = function(ctx) {
+    ctx.openCompanionView({
+        id: 'myapp-card',
+        title: '我的应用',
+        query: '?theme=' + (ctx.getTheme ? ctx.getTheme() : 'dark')
+    });
+};
+```
+
 ### ctx.sendMessage(message)
 
 向当前聊天室发送一条消息。
@@ -928,6 +1169,41 @@ ctx.on('user-joined', (data) => {
 // 发出事件
 ctx.emit('my-event', { foo: 'bar' });
 ```
+
+### ctx 论坛相关 API（当前视图感知）
+
+这组方法与事件用于判断用户当前在聊天室还是论坛，并跟随论坛页面切换。
+
+```javascript
+window.myPluginOpen = function(ctx) {
+    if (ctx.isForumMode()) {
+        const state = ctx.getForumState(); // { view, boardId, threadId }
+        ctx.showToast('当前在论坛：' + state.view, 'info');
+    } else {
+        ctx.showToast('当前在聊天室：' + (ctx.getCurrentRoomId() || ''), 'info');
+    }
+};
+
+// 论坛页面/帖子切换时自动触发（插件无需轮询）
+ctx.on('forumPageChange', (data) => {
+    // data: { view, boardId, threadId }  view 如 'home' | 'board' | 'thread'
+});
+ctx.on('forumThreadOpen', (data) => {
+    // data: { threadId, page }  打开某个帖子时触发
+});
+```
+
+| API | 返回值 | 说明 |
+|---|---|---|
+| `ctx.isForumMode()` | `boolean` | 当前是否处于论坛视图 |
+| `ctx.getForumState()` | `{ view, boardId, threadId } \| null` | 论坛当前状态；不在论坛时为 `null` |
+| `ctx.getCurrentRoomType()` | `'chat'` \| `'forum'` | 当前视图类型 |
+| `ctx.getCurrentRoomId()` | `string \| null` | 聊天室返回房间 ID；论坛返回 `'forum'` |
+| `ctx.on('forumPageChange', cb)` | — | 论坛视图/板块切换事件 |
+| `ctx.on('forumThreadOpen', cb)` | — | 打开帖子事件 |
+| `ctx.on('roomChange', cb)` | — | 进出论坛或聊天换房时触发（`{ room, type: 'chat' \| 'forum' }`） |
+
+> 这些事件由论坛层通过 `document` 派发，走的就是 `ctx.on` / `ctx.emit` 同一套事件总线；插件禁用后通过 `ctx.on` 注册的监听需要自行解绑（见[生命周期](#10-插件生命周期)）。
 
 ### ctx.openCommandPalette() / ctx.openPluginCenter()
 
@@ -1219,6 +1495,137 @@ window.myPluginOpen = function(ctx) {
 | `'context-menu'` | `HTMLElement` | 消息右键菜单容器 |
 
 > 手动插入的 DOM 元素不会自动清理，请在插件卸载时通过 hooks 或自行管理。
+
+### 7.10 ai（AI / Agent 能力）
+
+**权限声明**：`"permissions": ["ai"]`
+
+让你的插件拥有「会思考」的 Agent 能力：读聊天上下文、联网查资料、看图、发帖回帖、在房间发言、记住跨设备的状态。
+
+> **模型配置由插件自己提供**：`ctx.ai` 不在服务端保存任何第三方 API Key。插件把 `provider: { apiKey, baseUrl, model }` 随每次请求传入，服务端只在本次请求中转发使用，**不写盘、不记录**。API Key 请放在插件自己这一侧：
+>
+> - 插件本地存储（`ctx.storage`，浏览器 localStorage，需 `storage` 权限）——适合轻量插件；
+> - 插件伴侣服务（由伴侣服务自行保管，插件调自己的接口）——适合需要多端共享、或希望 Key 完全不进浏览器的场景。
+>
+> 服务端只负责「能力代理」：房间 / 论坛 / 用户数据的读写、能力白名单与每日调用上限（防滥用）。聊天室自身的罗小黑 AI 配置与插件互不影响。
+
+```javascript
+window.smartAssistant = async function(ctx) {
+    if (!ctx.ai || !ctx.storage) {
+        ctx.showToast('请在 manifest 中声明 ai 与 storage 权限', 'info');
+        return;
+    }
+
+    // 0) 模型配置存在插件自己的命名空间里（首次使用让用户填写并保存）
+    const provider = ctx.storage.get('provider');
+    if (!provider || !provider.apiKey || !provider.baseUrl) {
+        ctx.showToast('请先在插件设置里填写模型的 API Key 与接口地址', 'info');
+        return;
+    }
+
+    // 1) 读上下文 → 2) 让模型总结 → 3) 以 Agent 身份发言
+    const { messages } = await ctx.ai.room.history({ limit: 30 });
+    const text = messages.map(m => `${m.nickname}: ${m.content}`).join('\n');
+
+    const rst = await ctx.ai.chat({
+        provider,                                  // { apiKey, baseUrl, model }
+        system: '你是聊天室的贴心助手，回答简洁、口语化。',
+        prompt: `请用三句话总结刚才的讨论：\n${text}`
+    });
+    await ctx.ai.room.send(rst.text);
+};
+```
+
+#### 基础调用
+
+| 方法 | 参数 | 返回 |
+|---|---|---|
+| `chat(options)` | `{ provider, system, prompt, messages, images, temperature, maxTokens }` | `{ text, quota }` |
+| `chatJson(options)` | 同上 | `{ text, json, quota }`（`json` 已解析，失败为 `null`） |
+| `stream(options)` | 同上 + `onChunk(delta)` | `{ text }`，边生成边回调 |
+| `image(options)` | `{ provider, prompt, images: [url或dataURL] }` | `{ text }` |
+| `search(query)` | `string` 或 `{ query }` | `{ query, text }` |
+| `quota()` | — | `{ day, used, limit, remaining }` |
+| `capabilities()` | — | `{ actions, quota, model, providerRequired, searchEnabled }` |
+| `call(action, payload)` | 底层通用入口 | 原始结果 `{ ok, data \| error }` |
+
+`options.prompt` 与 `options.messages`（OpenAI 格式 `[{role, content}]`）二选一；`images` 最多 4 张。
+
+**`provider` 必填**（`chat` / `chatJson` / `stream` / `image`）：`{ apiKey, baseUrl, model }`，其中 `apiKey`、`baseUrl` 必填，`baseUrl` 需为 `http(s)://` 开头的 OpenAI 兼容地址（可带 `/chat/completions`）。只对本次请求生效，服务端不保存。
+`search` 不需要 `provider`：联网搜索由服务端统一提供（管理员可关闭），返回摘要文本。
+
+#### 房间
+
+| 方法 | 说明 |
+|---|---|
+| `room.list()` | `{ rooms: [{ id, name, type, humanCount }] }`（仅有人房间） |
+| `room.info(roomId?)` | `{ room: { id, name, description, userCount } }` |
+| `room.history({ roomId?, limit })` | `{ messages: [{ nickname, content, type, isAI, timestamp }] }`，limit ≤ 50 |
+| `room.online(roomId?)` | `{ users: [{ id, nickname, avatar }] }` |
+| `room.send(text, { roomId? })` | 以「插件名 · Agent」身份在当前房间发言 |
+
+> `room.send` 的身份固定为插件 Agent（不会冒充真人），消息照常广播并写入历史。`roomId` 省略时使用当前所在房间。
+
+#### 论坛
+
+| 方法 | 说明 |
+|---|---|
+| `forum.boards()` | `{ boards: [{ id, name, description }] }` |
+| `forum.threads({ boardId?, keyword?, page?, pageSize? })` | `{ total, page, pageSize, threads }` |
+| `forum.thread(threadId)` | `{ thread }`（含全部楼层） |
+| `forum.search(keyword)` | `{ results }` |
+| `forum.createThread({ boardId, title, content, tags? })` | `{ thread, threadId }`，标题 1-100 字、正文 1-20000 字 |
+| `forum.createPost({ threadId, content })` | `{ postId, floor }` |
+
+> 公告板块（`announce`）禁止插件发帖；帖子以插件 Agent 身份署名。
+
+#### 记忆（跨设备持久）
+
+| 方法 | 说明 |
+|---|---|
+| `memory.set(key, value)` | 单键 ≤ 8KB，整插件 ≤ 64KB |
+| `memory.get(key)` | `{ value }`；key 省略时返回全部 `{ entries }` |
+| `memory.remove(key)` | 删除单个键 |
+| `memory.keys()` | `{ keys }` |
+
+适合保存 Agent 的长期状态（上次发帖时间、今日话题、去重用的消息 id 等），换设备也还在。
+
+#### 用户
+
+| 方法 | 说明 |
+|---|---|
+| `user.me()` | `{ user: { id, nickname, username, avatar, title } }` |
+
+#### 错误处理
+
+所有方法都返回 Promise：成功 `resolve` 数据，失败 `reject` 一个带 `code` 的 `Error`：
+
+| code | 含义 |
+|---|---|
+| `no_provider` | 未提供 `provider`（模型的 apiKey / baseUrl） |
+| `bad_request` | 参数不合法（如 `provider.baseUrl` 不是 http(s) 地址） |
+| `disabled` | 管理员关闭了插件 Agent 能力 |
+| `plugin_disabled` | 管理员关闭了本插件的 Agent 能力 |
+| `forbidden` | 插件未被授权该能力（管理员按插件配置的能力组） |
+| `quota_exceeded` | 今日调用次数用完（限速，仅 `chat` / `stream` / `image` / `search` 计数） |
+| `busy` | 同一插件并发过高（默认 2） |
+| `untrusted` | 管理员禁止未登记插件调用 |
+| `upstream` / `empty` | 模型服务报错或返回空内容 |
+| `timeout` / `no_socket` | 请求超时或未连接 |
+
+```javascript
+const provider = ctx.storage.get('provider');   // { apiKey, baseUrl, model }
+try {
+    const r = await ctx.ai.chat({ provider, prompt: '你好' });
+    ctx.showToast(r.text, 'success');
+} catch (e) {
+    if (e.code === 'no_provider') ctx.showToast('请先配置模型 Key', 'info');
+    else if (e.code === 'quota_exceeded') ctx.showToast('今天的调用额度用完啦', 'info');
+    else console.warn('[ai]', e.code, e.message);
+}
+```
+
+> 建议：把模型调用放在用户明确触发的动作里（点按钮、定时器间隔 ≥ 30s），不要在 `requestAnimationFrame` 或消息回调里高频调用。API Key 只存在插件自己的存储或伴侣服务里，不要写进插件代码、也不要发给第三方。
 
 ---
 
@@ -1826,12 +2233,17 @@ btn.dispatchEvent(touchEnd);
 | `ctx.openPluginCenter` | `() => void` | 打开插件中心 |
 | `ctx.openFloatingCard` | `(config) => string` | 打开悬浮可拖动卡片窗，返回卡片 ID |
 | `ctx.closeFloatingCard` | `(cardId) => boolean` | 关闭指定悬浮卡片 |
+| `ctx.openCompanionView` | `(config) => string` | 打开伴侣服务视图（同源代理 iframe + 健康检查 + 错误页），返回卡片 ID |
 | `ctx.setFloatingPosition` | `(id, x, y) => boolean` | 设置悬浮按钮位置 |
 | `ctx.getFloatingPosition` | `(id) => object\|null` | 读取悬浮按钮位置 |
 | `ctx.resetFloatingPosition` | `(id) => void` | 重置悬浮按钮位置 |
 | `ctx.isMobile` | `boolean` | 是否为移动设备 |
 | `ctx.ensureTouchSupport` | `(element) => void` | 为元素添加触摸支持（仅移动设备生效） |
 | `ctx.attachTouchClick` | `(element, handler, options) => function` | 绑定触摸点击事件，返回解绑函数 |
+| `ctx.isForumMode` | `() => boolean` | 当前是否处于论坛视图 |
+| `ctx.getForumState` | `() => object\|null` | 论坛当前状态 `{ view, boardId, threadId }`；不在论坛时为 `null` |
+| `ctx.getCurrentRoomType` | `() => 'chat'\|'forum'` | 当前视图类型 |
+| `ctx.getCurrentRoomId` | `() => string\|null` | 聊天室返回房间 ID；论坛返回 `'forum'` |
 
 ### 受控能力（需声明权限）
 
@@ -1846,6 +2258,8 @@ btn.dispatchEvent(touchEnd);
 | `interplugin` | `ctx.sendToPlugin` / `ctx.onPluginMessage` / `ctx.getPlugin` / `ctx.listPlugins` | 插件间通信 |
 | `timers` | `ctx.setTimeout` / `ctx.setInterval` / `ctx.clearTimer` | 托管定时器 |
 | `dom` | `ctx.getMountContainer(mount)` | DOM 挂载点 |
+| `ai` | `ctx.ai.chat / chatJson / stream / image / search` | AI 模型调用（`provider` 随请求传入，插件自备 Key）、联网搜索（服务端提供） |
+| `ai` | `ctx.ai.room / forum / memory / user` | 读房间上下文与在线、发帖回帖、插件持久记忆、当前用户 |
 
 ---
 
@@ -1994,6 +2408,50 @@ dotnet publish tools/html2ctpark-net8.csproj -c Release -o tools
 3. 安装后查看插件中心列表，点击启用
 4. 测试按钮点击、功能是否正常
 5. 按 F12 打开控制台，检查是否有报错
+
+---
+
+## 16. 在插件中内嵌聊天室（Embed Entry）
+
+聊天室主站默认通过 Apache `X-Frame-Options: SAMEORIGIN` 禁止被第三方页面 iframe 嵌入，防止点击劫持。插件站点如需内嵌聊天室，**必须使用专用嵌入入口**，不要直接内嵌首页。
+
+### 16.1 专用入口
+
+```
+https://<host>/xiaoheiwo/chat/embed/
+```
+
+- 仅 `/xiaoheiwo/chat/embed/` 这一路径解除了 `X-Frame-Options`，并声明 `Content-Security-Policy: frame-ancestors *`；其余路径（含 `/xiaoheiwo/chat/`）继续禁止嵌入。
+- 嵌入页复用聊天室完整 SPA（功能与首页一致），资源路径通过 `<base href="/xiaoheiwo/chat/">` 解析回主站。
+- 插件站点内嵌示例：
+
+```html
+<iframe src="https://<host>/xiaoheiwo/chat/embed/"
+        allow="clipboard-write; autoplay; fullscreen"
+        style="width:100%;height:600px;border:0"></iframe>
+```
+
+### 16.2 配置查询接口（公开只读）
+
+```
+GET /api/client/embed/config
+```
+
+返回 `{ success, embedUrl, frameAncestors, usage, notes }`，用于运行时获取入口地址，无需登录令牌，不含任何用户数据或令牌。示例：
+
+```javascript
+const cfg = await fetch('/api/client/embed/config').then(r => r.json());
+const iframe = document.createElement('iframe');
+iframe.src = new URL(cfg.embedUrl, location.origin).href;
+```
+
+### 16.3 安全边界与注意事项
+
+1. **只开放专用路径**：主站其他页面仍受 `SAMEORIGIN` 保护，禁止把首页或后台地址直接放进 iframe。
+2. **不返回敏感数据**：配置接口仅返回地址与说明，任何鉴权、用户数据仍走原有登录/API 流程。
+3. **登录态**：内嵌页依赖浏览器 Cookie；若浏览器禁用第三方 Cookie，用户需在内嵌页内单独登录（SSO 自动登录仍可用）。
+4. **不要绕过入口**：不要尝试用 URL 参数在首页上模拟嵌入，也不会对其他路径解除防护。
+5. **域名由插件方自管**：平台不维护嵌入方域名白名单，`frame-ancestors *` 表示任意站点可嵌入该专用路径；请勿在该路径承载敏感操作以外的关键信息。
 
 ---
 

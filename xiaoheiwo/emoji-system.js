@@ -1,8 +1,4 @@
-/**
- * 妖灵社区 · 表情包系统
- * 支持在聊天室、论坛、同人创作中使用 [N] / [名称] 语法发送图片表情
- * 加载方式：<script src="/xiaoheiwo/emoji-system.js"></script>
- */
+/* 妖灵社区 · 表情包系统 */
 window.EmojiSystem = (function() {
     'use strict';
 

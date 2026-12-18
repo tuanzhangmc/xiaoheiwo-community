@@ -1,0 +1,5 @@
+# 背景音乐被 Toy（bilibili 域）跨域引用，需要放行 CORS
+<IfModule mod_headers.c>
+    Header set Access-Control-Allow-Origin "*"
+    Header set Cross-Origin-Resource-Policy "cross-origin"
+</IfModule>

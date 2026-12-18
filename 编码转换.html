@@ -54,9 +54,40 @@
         }
         
         @media (max-width: 768px) {
-            .main-content {
-                grid-template-columns: 1fr;
+            body {
+                padding: 12px;
+                padding-top: calc(12px + env(safe-area-inset-top, 0px));
+                padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
             }
+            .container { width: 100%; }
+            header { margin-bottom: 16px; padding: 8px 4px; }
+            h1 { font-size: 1.5rem; }
+            .tagline { font-size: 0.9rem; margin-bottom: 8px; }
+            .main-content { grid-template-columns: 1fr; gap: 16px; }
+            .input-section, .output-section { padding: 16px; border-radius: 10px; }
+            .section-title { font-size: 1.15rem; margin-bottom: 14px; }
+            textarea { min-height: 120px; padding: 12px; font-size: 15px; }
+            .encoding-types { gap: 8px; margin-bottom: 14px; }
+            .encoding-btn { flex: 1 1 calc(33.333% - 8px); min-width: 90px; padding: 10px 6px; font-size: 13px; }
+            .actions { gap: 8px; flex-wrap: wrap; }
+            .btn { padding: 12px 10px; font-size: 14px; flex: 1 1 auto; min-width: 90px; }
+            .copy-btn { padding: 6px 10px; font-size: 12px; }
+            .instructions { padding: 14px; margin-top: 20px; font-size: 0.9rem; }
+            .instructions ul { padding-left: 16px; }
+            footer { margin-top: 20px; }
+        }
+        @media (max-width: 480px) {
+            body { padding: 8px; }
+            h1 { font-size: 1.3rem; }
+            .encoding-btn { flex: 1 1 calc(50% - 8px); }
+            .input-section, .output-section { padding: 12px; }
+        }
+        /* 横屏矮屏：压缩纵向留白 */
+        @media (max-height: 500px) and (orientation: landscape) {
+            header { margin-bottom: 10px; padding: 4px; }
+            h1 { font-size: 1.4rem; }
+            textarea { min-height: 80px; }
+            .instructions { margin-top: 12px; }
         }
         
         .input-section, .output-section {

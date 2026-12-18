@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>小黑窝 - 关于我们</title>
-    <link rel="stylesheet" href="../styles.css?v=20260730b">
+    <link rel="stylesheet" href="../styles.css?v=20261212f">
     <link rel="icon" href="../../favicon.ico" type="image/x-icon">
     <link rel="shortcut icon" href="../../favicon.ico" type="image/x-icon">
     <style>
@@ -813,7 +813,7 @@
         }
     </style>
 </head>
-<body>
+<body data-page="about">
     <audio id="bgMusic" loop preload="auto">
         <source src="../music/bgm1.mp3" type="audio/mpeg">
     </audio>
@@ -957,6 +957,14 @@
                         </svg>
                         音乐 9
                     </div>
+                    <div class="bgm-item" data-bgm="10" onclick="switchBGM(10)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                        音乐 10
+                    </div>
                 </div>
                 <div class="custom-music">
                     <input type="file" id="customMusicInput" accept="audio/*" style="display: none;" onchange="handleCustomMusic(this)">
@@ -976,15 +984,19 @@
     
     <nav class="navbar">
         <div class="nav-container">
-            <a href="../index.html" class="logo">小黑窝</a>
+            <a href="/" class="logo">小黑窝</a>
             <ul class="nav-menu">
-                <li><a href="../index.html">首页</a></li>
+                <li><a href="/">首页</a></li>
                 <li><a href="xiaoheiwo.html">小黑窝</a></li>
-                <li><a href="characters.html">角色介绍</a></li>
-                <li><a href="story.html">剧情介绍</a></li>
+                <li><a href="characters.html">角色档案</a></li>
+                <li><a href="story.html">海报与立绘</a></li>
                 <li><a href="series.html">作品系列</a></li>
+                <li><a href="../account.html">通行证</a></li>
                 <li><a href="about.html" class="active">关于我们</a></li>
             </ul>
+            <div class="user-area" id="userArea">
+                <a class="pa-login-btn" href="../account.html#pass">通行证登录</a>
+            </div>
             <div class="hamburger">
                 <span></span>
                 <span></span>
@@ -998,7 +1010,7 @@
             <h2>关于本网站</h2>
             <p>欢迎来到小黑窝！这是一个致力于分享《罗小黑战记》相关内容的粉丝网站。在这里，你可以了解到罗小黑战记的角色介绍、剧情发展、精彩图片以及作品系列等信息。</p>
             <p>网站采用现代化的网页设计技术，提供了流畅的用户体验和美观的界面。我们希望为所有喜欢罗小黑战记的朋友们提供一个温馨的交流平台。</p>
-            <p>网站包含多个功能模块：角色介绍、剧情介绍、同人创作、作品系列，以及小黑窝专属的互动功能。你可以与小黑进行有趣的互动，也可以在小黑影城中观看相关视频。</p>
+            <p>网站包含多个功能模块：角色介绍、剧情介绍、社区创作、作品系列，以及小黑窝专属的互动功能。你可以与小黑进行有趣的互动，也可以在小黑影城中观看相关视频。创作内容已统一并入小黑窝聊天室的创作板块。</p>
         </div>
         
         <div class="about-section">
@@ -1074,6 +1086,14 @@
                 </svg>
                 赞赏作者
             </button>
+        </div>
+
+        <div class="about-section">
+            <h2>站点管理</h2>
+            <p class="description">管理员可进入主站管理后台，管理账号、合作站点与各页面内容（首页、关于我们、角色、剧情、作品系列）。</p>
+            <p style="margin-top:16px;">
+                <a href="../admin.html?v=20261207d" style="display:inline-flex;align-items:center;justify-content:center;padding:9px 24px;border:1.5px solid var(--primary-color);border-radius:999px;background:#fff;color:var(--primary-dark);font-weight:600;text-decoration:none;transition:background .2s,border-color .2s;">进入管理后台</a>
+            </p>
         </div>
     </div>
     
@@ -1401,7 +1421,9 @@
         </div>
     </footer>
     
-    <script src="../script.js?v=20260805"></script>
+    <script src="../script.js?v=20261212a"></script>
+<script src="../pass-auth.js?v=20261212d"></script>
+<script src="../site-content.js?v=20261212a"></script>
     <script>
         function showSponsor() {
             document.getElementById('sponsorModal').classList.add('show');

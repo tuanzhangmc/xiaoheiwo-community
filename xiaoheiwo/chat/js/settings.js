@@ -1,24 +1,27 @@
 const SettingsManager = {
     
     defaultSettings: {
-        theme: 'light',
+        theme: 'auto',
         notificationSound: true,
         desktopNotification: true,
         messagePreview: true,
         saveHistory: true,
         showTimestamps: true,
         autoScroll: true,
+        developerMode: false,
         language: 'zh-CN',
         customColorLight: 'green',
         customColorDark: 'green',
         customColorLightHex: '',
         customColorDarkHex: '',
-        bgImage: ''
+        bgImage: '',
+        // 手机端是否显示悬浮播放器（默认隐藏，电脑端始终显示）
+        showMusicPlayer: false
     },
 
     colorSchemes: {
         light: {
-            green: { primary: '#4CAF50', primaryDark: '#388E3C', primaryLight: '#81C784', rgb: '76, 175, 80' },
+            green: { primary: '#45C08F', primaryDark: '#35A97B', primaryLight: '#8FE3C5', rgb: '69, 192, 143' },
             blue: { primary: '#2196F3', primaryDark: '#1976D2', primaryLight: '#64B5F6', rgb: '33, 150, 243' },
             purple: { primary: '#9C27B0', primaryDark: '#7B1FA2', primaryLight: '#BA68C8', rgb: '156, 39, 176' },
             orange: { primary: '#FF9800', primaryDark: '#F57C00', primaryLight: '#FFB74D', rgb: '255, 152, 0' },
@@ -28,7 +31,7 @@ const SettingsManager = {
             teal: { primary: '#009688', primaryDark: '#00796B', primaryLight: '#4DB6AC', rgb: '0, 150, 136' }
         },
         dark: {
-            green: { primary: '#4CAF50', primaryDark: '#388E3C', primaryLight: '#81C784', rgb: '76, 175, 80' },
+            green: { primary: '#63D3AB', primaryDark: '#45C08F', primaryLight: '#B9EEDB', rgb: '99, 211, 171' },
             blue: { primary: '#42A5F5', primaryDark: '#1E88E5', primaryLight: '#90CAF9', rgb: '66, 165, 245' },
             purple: { primary: '#9C27B0', primaryDark: '#7B1FA2', primaryLight: '#BA68C8', rgb: '156, 39, 176' },
             orange: { primary: '#FFA726', primaryDark: '#FB8C00', primaryLight: '#FFCC80', rgb: '255, 167, 38' },
@@ -51,15 +54,17 @@ const SettingsManager = {
     visualizerCtx: null,
     animationId: null,
     bgmList: [
-        '/xiaoheiwo/music/bgm1.mp3',
-        '/xiaoheiwo/music/bgm2.mp3',
-        '/xiaoheiwo/music/bgm3.mp3',
-        '/xiaoheiwo/music/bgm4.mp3',
-        '/xiaoheiwo/music/bgm5.mp3',
-        '/xiaoheiwo/music/bgm6.mp3',
-        '/xiaoheiwo/music/bgm7.mp3',
-        '/xiaoheiwo/music/bgm8.mp3',
-        '/xiaoheiwo/music/bgm9.mp3'
+        // 音乐走外链：Toy 包内没有 music 目录，相对路径会 404
+        'https://xiaoheiwo.cn/xiaoheiwo/music/bgm1.mp3',
+        'https://xiaoheiwo.cn/xiaoheiwo/music/bgm2.mp3',
+        'https://xiaoheiwo.cn/xiaoheiwo/music/bgm3.mp3',
+        'https://xiaoheiwo.cn/xiaoheiwo/music/bgm4.mp3',
+        'https://xiaoheiwo.cn/xiaoheiwo/music/bgm5.mp3',
+        'https://xiaoheiwo.cn/xiaoheiwo/music/bgm6.mp3',
+        'https://xiaoheiwo.cn/xiaoheiwo/music/bgm7.mp3',
+        'https://xiaoheiwo.cn/xiaoheiwo/music/bgm8.mp3',
+        'https://xiaoheiwo.cn/xiaoheiwo/music/bgm9.mp3',
+        'https://xiaoheiwo.cn/xiaoheiwo/music/bgm10.mp3'
     ],
 
     init() {
@@ -78,7 +83,30 @@ const SettingsManager = {
         
         this.initDraggable();
         
+        this.initMobilePlayerToggle();
+        
         this.initPlugins();
+    },
+
+    initMobilePlayerToggle() {
+        const checkbox = document.getElementById('showMusicPlayerToggle');
+        if (checkbox) {
+            checkbox.addEventListener('change', () => {
+                this.setSetting('showMusicPlayer', checkbox.checked);
+                this.applyMusicPlayerVisibility();
+            });
+        }
+        this.applyMusicPlayerVisibility();
+    },
+
+    // 手机端：按设置显示悬浮播放器（电脑端不受影响）
+    applyMusicPlayerVisibility() {
+        const player = document.getElementById('musicPlayer');
+        if (!player) return;
+        const enabled = this.currentSettings.showMusicPlayer === true;
+        player.classList.toggle('mobile-visible', enabled);
+        const checkbox = document.getElementById('showMusicPlayerToggle');
+        if (checkbox) checkbox.checked = enabled;
     },
 
     initCustomColors() {
@@ -214,6 +242,11 @@ const SettingsManager = {
     initMusic() {
         this.bgMusic = document.getElementById('bgMusic');
         if (!this.bgMusic) return;
+
+        // 同源时开启 CORS 取样做频谱；Toy 内音乐是跨域外链（CDN 不带 ACAO），保持普通播放避免加载失败
+        if (!window.__CHAT_API_BASE) {
+            try { this.bgMusic.crossOrigin = 'anonymous'; } catch (e) {}
+        }
         
         const savedBGM = localStorage.getItem('currentBGM');
         const savedPlaying = localStorage.getItem('isPlaying');
@@ -529,8 +562,8 @@ const SettingsManager = {
                 gradient.addColorStop(0, 'rgba(122, 184, 122, 0.3)');
                 gradient.addColorStop(1, 'rgba(122, 184, 122, 0.9)');
             } else {
-                gradient.addColorStop(0, 'rgba(76, 175, 80, 0.3)');
-                gradient.addColorStop(1, 'rgba(76, 175, 80, 0.9)');
+                gradient.addColorStop(0, 'rgba(34, 197, 94, 0.3)');
+                gradient.addColorStop(1, 'rgba(34, 197, 94, 0.9)');
             }
             
             this.visualizerCtx.strokeStyle = gradient;
@@ -545,7 +578,7 @@ const SettingsManager = {
         this.visualizerCtx.beginPath();
         this.visualizerCtx.arc(centerX, centerY, baseRadius - 2, 0, Math.PI * 2);
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        this.visualizerCtx.fillStyle = isDark ? 'rgba(122, 184, 122, 0.6)' : 'rgba(76, 175, 80, 0.6)';
+        this.visualizerCtx.fillStyle = isDark ? 'rgba(74, 222, 128, 0.6)' : 'rgba(34, 197, 94, 0.6)';
         this.visualizerCtx.fill();
         
         this.animationId = requestAnimationFrame(() => this.drawVisualizer());
@@ -783,6 +816,7 @@ const SettingsManager = {
         let isDragging = false;
         let startX, startY;
         let initialLeft, initialTop;
+        let finalLeft = 0, finalTop = 0;
         let lastTapTime = 0;
         let lastTapX = 0, lastTapY = 0;
 
@@ -803,6 +837,18 @@ const SettingsManager = {
             const dx = e.clientX - lastTapX;
             const dy = e.clientY - lastTapY;
             if (now - lastTapTime < 350 && Math.abs(dx) < 25 && Math.abs(dy) < 25) {
+                // 收回到侧边：先结束拖动状态并落位，再切 class，否则拖动残留的
+                // .dragging（transition:none）会让收回瞬间跳变、没有动画
+                isDragging = false;
+                player.classList.remove('dragging');
+                player.style.left = finalLeft + 'px';
+                player.style.top = finalTop + 'px';
+                player.style.bottom = 'auto';
+                player.style.transform = 'none';
+                document.removeEventListener('pointermove', onPointerMove);
+                document.removeEventListener('pointerup', onPointerUp);
+                document.removeEventListener('pointercancel', onPointerUp);
+                void player.offsetWidth;
                 player.classList.add('side-hidden');
                 localStorage.setItem('musicPlayerHidden', '1');
                 lastTapTime = 0;
@@ -822,6 +868,15 @@ const SettingsManager = {
             startY = e.clientY;
             initialLeft = rect.left;
             initialTop = rect.top;
+            finalLeft = initialLeft;
+            finalTop = initialTop;
+
+            // 固定当前位置，拖动过程只改 transform，交给 GPU 合成
+            player.style.left = initialLeft + 'px';
+            player.style.top = initialTop + 'px';
+            player.style.bottom = 'auto';
+            player.style.transform = 'translate3d(0, 0, 0)';
+            try { player.setPointerCapture(e.pointerId); } catch (err) {}
             
             document.addEventListener('pointermove', onPointerMove, { passive: false });
             document.addEventListener('pointerup', onPointerUp);
@@ -843,13 +898,10 @@ const SettingsManager = {
             const maxLeft = window.innerWidth - player.offsetWidth;
             const maxTop = window.innerHeight - player.offsetHeight;
             
-            newLeft = Math.max(0, Math.min(newLeft, maxLeft));
-            newTop = Math.max(0, Math.min(newTop, maxTop));
+            finalLeft = Math.max(0, Math.min(newLeft, Math.max(0, maxLeft)));
+            finalTop = Math.max(0, Math.min(newTop, Math.max(0, maxTop)));
             
-            player.style.left = newLeft + 'px';
-            player.style.top = newTop + 'px';
-            player.style.bottom = 'auto';
-            player.style.transform = 'none';
+            player.style.transform = `translate3d(${finalLeft - initialLeft}px, ${finalTop - initialTop}px, 0)`;
             
             e.preventDefault();
             e.stopPropagation();
@@ -859,6 +911,10 @@ const SettingsManager = {
             if (!isDragging) return;
             
             isDragging = false;
+            // 松手后把位移落到 left/top，恢复常规定位
+            player.style.left = finalLeft + 'px';
+            player.style.top = finalTop + 'px';
+            player.style.transform = 'none';
             player.classList.remove('dragging');
             document.removeEventListener('pointermove', onPointerMove);
             document.removeEventListener('pointerup', onPointerUp);

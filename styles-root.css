@@ -1,0 +1,226 @@
+/* 根首页专属样式：仅 /index.html 引用，类名统一 rh- 前缀，避免影响 /xiaoheiwo/ 其他页面 */
+
+.rh-title {
+    font-family: 'XiaoheiCute', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+}
+
+.rh-hero {
+    margin-bottom: 28px;
+}
+
+.rh-paper {
+    position: relative;
+    background-color: #fdfaf1;
+    background-image:
+        radial-gradient(rgba(120, 108, 84, 0.07) 0.8px, transparent 0.8px),
+        linear-gradient(160deg, #fefdf8 0%, #f8f3e6 100%);
+    background-size: 6px 6px, 100% 100%;
+    border: 1px solid rgba(90, 143, 90, 0.18);
+    border-radius: 6px;
+    box-shadow: 0 10px 24px rgba(73, 66, 48, 0.1), inset 0 0 0 4px rgba(255, 255, 255, 0.5);
+    backdrop-filter: none;
+}
+
+.rh-paper::after {
+    content: "";
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    width: 92px;
+    height: 24px;
+    transform: translateX(-50%) rotate(-1.5deg);
+    background: linear-gradient(105deg, rgba(228, 224, 190, 0.85), rgba(240, 237, 210, 0.7));
+    border-left: 1px dashed rgba(255, 255, 255, 0.55);
+    border-right: 1px dashed rgba(255, 255, 255, 0.55);
+    box-shadow: 0 2px 6px rgba(120, 110, 80, 0.12);
+    opacity: 0.9;
+    pointer-events: none;
+}
+
+.content.rh-paper {
+    background-color: #fdfaf1;
+    background-image:
+        radial-gradient(rgba(120, 108, 84, 0.07) 0.8px, transparent 0.8px),
+        linear-gradient(160deg, #fefdf8 0%, #f8f3e6 100%);
+    background-size: 6px 6px, 100% 100%;
+}
+
+.content.rh-paper::before {
+    display: none;
+}
+
+.content.rh-paper:hover {
+    transform: translateY(-2px) rotate(-0.25deg);
+    background-color: #fdfaf1;
+}
+
+.rh-section {
+    margin: 54px 0 0;
+}
+
+.rh-section-head {
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.rh-section-title {
+    display: inline-block;
+    position: relative;
+    font-size: 1.7rem;
+    color: var(--text-dark);
+    letter-spacing: 0.12em;
+    padding-bottom: 10px;
+}
+
+.rh-section-title::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 46px;
+    height: 3px;
+    transform: translateX(-50%);
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--primary-light), var(--primary-color));
+    opacity: 0.55;
+}
+
+.rh-section-sub {
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--text-light);
+    letter-spacing: 0.06em;
+    margin-top: 10px;
+}
+
+.rh-bubbles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 26px;
+    margin-top: 34px;
+    align-items: start;
+}
+
+.rh-bubble {
+    position: relative;
+    padding: 20px 20px;
+    background: #fff;
+    border: 1.5px solid #3a3a3a;
+    border-radius: 12px;
+    box-shadow: 3px 3px 0 rgba(58, 58, 58, 0.12);
+    font-size: 0.92rem;
+    line-height: 1.8;
+    color: var(--text-dark);
+}
+
+.rh-bubble:nth-child(2) {
+    margin-top: 22px;
+}
+
+.rh-bubble::before {
+    content: "";
+    position: absolute;
+    bottom: -12px;
+    left: 28px;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border-right: 1.5px solid #3a3a3a;
+    border-bottom: 1.5px solid #3a3a3a;
+    transform: skewX(-18deg) rotate(45deg);
+}
+
+.rh-bubble:nth-child(even)::before {
+    left: auto;
+    right: 28px;
+    border-right: none;
+    border-bottom: none;
+    border-left: 1.5px solid #3a3a3a;
+    border-top: 1.5px solid #3a3a3a;
+    transform: skewX(18deg) rotate(45deg);
+}
+
+.rh-bubble-mark {
+    display: block;
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+    color: var(--primary-color);
+    margin-bottom: 8px;
+}
+
+.rh-reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.rh-reveal.is-in {
+    opacity: 1;
+    transform: none;
+}
+
+@media (max-width: 900px) {
+    .rh-bubbles {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .rh-bubble:nth-child(2) {
+        margin-top: 0;
+    }
+}
+
+@media (max-width: 700px) {
+    .rh-section {
+        margin-top: 44px;
+    }
+
+    .rh-section-title {
+        font-size: 1.45rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .rh-title {
+        font-size: 1.65rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rh-reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+}
+
+/* 深色模式：对话气泡 */
+body.dark-theme .rh-bubble {
+    background: #262e26;
+    border-color: rgba(122, 184, 122, 0.35);
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+    color: #dfe8db;
+}
+
+body.dark-theme .rh-bubble::before {
+    background: #262e26;
+    border-color: rgba(122, 184, 122, 0.35);
+}
+
+body.dark-theme .rh-bubble-mark { color: #8fc98b; }
+
+/* 触摸设备：取消纸片卡的悬停位移与倾斜 */
+@media (hover: none), (any-pointer: coarse) {
+    .content.rh-paper:hover {
+        transform: none;
+    }
+}
+
+/* 窄屏：去掉纸胶带的倾斜装饰，卡片保持水平 */
+@media (max-width: 640px) {
+    .content.rh-paper::after {
+        display: none;
+    }
+}

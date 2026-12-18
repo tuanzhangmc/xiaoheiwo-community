@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const dns = require('dns');
 const nodemailer = require('nodemailer');
 
 const db = require('./db.js');
@@ -13,12 +15,41 @@ const SITE_ROOT = path.resolve(__dirname, '..', '..');
 const PASS_DATA_DIR = path.join(SITE_ROOT, 'yaoling-data');
 if (!fs.existsSync(PASS_DATA_DIR)) fs.mkdirSync(PASS_DATA_DIR, { recursive: true });
 
+// 主站可编辑内容与上传图片
+const SITE_CONTENT_FILE = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/data/site-content.json');
+const SITE_UPLOAD_DIR = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/uploads/site');
+
+// 主站公告：后台发布，全站弹窗实时同步
+const ANNOUNCE_FILE = path.join(PASS_DATA_DIR, 'announcements.json');
+const ANNOUNCE_UPLOAD_DIR = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/uploads/announcements');
+const ANNOUNCE_WAITERS = new Set();
+const ANNOUNCE_POLL_TIMEOUT = 25000;
+
+// QQ 群名片：后台登记群号/群名/头像，聊天室与论坛正文里的群号自动变成可点击卡片
+const QQ_GROUPS_FILE = path.join(PASS_DATA_DIR, 'qq-groups.json');
+
+// 音乐播放器：歌单（Apache 直接给前端读取）、上传音频/封面/歌词、访问统计
+const MUSIC_DIR = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/music-player');
+const MUSIC_PLAYLIST_FILE = path.join(MUSIC_DIR, 'playlist.json');
+const MUSIC_UPLOAD_DIR = path.join(MUSIC_DIR, 'music/uploads');
+const MUSIC_COVER_DIR = path.join(MUSIC_UPLOAD_DIR, 'covers');
+const MUSIC_STATS_FILE = path.join(PASS_DATA_DIR, 'music-stats.json');
+
 // 通行证用户
 const AVATAR_DIR = path.join(PASS_DATA_DIR, 'avatars');
 if (!fs.existsSync(AVATAR_DIR)) fs.mkdirSync(AVATAR_DIR, { recursive: true });
 
+// 聊天室头像目录：统一用户库的头像存放在这里，聊天室与通行证共用
+const CHAT_AVATAR_DIR = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/chat/uploads/avatars');
+if (!fs.existsSync(CHAT_AVATAR_DIR)) fs.mkdirSync(CHAT_AVATAR_DIR, { recursive: true });
+
 // 入驻站点数据
 const SITES_FILE = path.join(PASS_DATA_DIR, 'yaoling-sites.json');
+
+// Minecraft 账号 ↔ 通行证绑定（服务端间调用，共享密钥鉴权）
+const MC_BINDINGS_FILE = path.join(PASS_DATA_DIR, 'yaoling-mc-bindings.json');
+const MC_AUDIT_FILE = path.join(PASS_DATA_DIR, 'mc-bind-audit.log');
+const MC_SERVER_KEY = process.env.MC_SERVER_KEY || 'xiaoheiwo_mc_bridge_2026';
 
 const USERS_FILE = path.join(PASS_DATA_DIR, 'yaoling-users.json');
 const TOKENS_FILE = path.join(PASS_DATA_DIR, 'yaoling-tokens.json');
@@ -62,7 +93,9 @@ const OAUTH2_CLIENTS = {
         name: 'Gitmkc 代码托管',
         redirectUris: [
             'http://localhost:3000/user/oauth2/yaoling-sso/callback',
-            'https://xiaoheiwo.cn/gitmkc/user/oauth2/yaoling-sso/callback'
+            'https://xiaoheiwo.cn/gitmkc/user/oauth2/yaoling-sso/callback',
+            'http://127.0.0.1:8090/api/auth/callback',
+            'https://xiaoheiwo.cn/gitmkc/api/auth/callback'
         ]
     }
 };
@@ -117,8 +150,69 @@ function writeJSON(file, data) {
   catch (e) { console.error('[Pass] writeJSON error:', e.message); return false; }
 }
 
-function getUsers() { return readJSON(USERS_FILE, {}); }
-function saveUsers(u) { return writeJSON(USERS_FILE, u); }
+// 统一用户库
+const UNIFIED_USERS_FILE = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/chat/data/users.json');
+const CHAT_PASSWORD_SALT = 'luoxiaohei_chat_salt_2026';
+const CHAT_HASH_PREFIX = 'sha256:';
+
+function chatPasswordHash(password) {
+  return crypto.createHash('sha256').update(CHAT_PASSWORD_SALT + String(password)).digest('hex');
+}
+
+// 直接读磁盘，避免通行证进程与聊天室进程之间的内存缓存不一致
+function readUnifiedUsers() {
+  try {
+    if (fs.existsSync(UNIFIED_USERS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(UNIFIED_USERS_FILE, 'utf-8'));
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && typeof parsed === 'object') return Object.values(parsed);
+    }
+  } catch (e) {
+    console.error('[Pass] 读取统一用户库失败:', e.message);
+  }
+  return [];
+}
+
+function getUsers() {
+  const map = {};
+  for (const u of readUnifiedUsers()) {
+    if (u && u.username) map[u.username] = u;
+  }
+  return map;
+}
+
+function saveUsers(map) {
+  const list = Object.values(map).filter(u => u && u.username);
+  db.write(UNIFIED_USERS_FILE, list);
+  try {
+    fs.writeFileSync(UNIFIED_USERS_FILE, JSON.stringify(list, null, 2), 'utf-8');
+    return true;
+  } catch (e) {
+    console.error('[Pass] 写入统一用户库失败:', e.message);
+    return false;
+  }
+}
+
+// 兼容三种密码格式：通行证哈希（旧库迁移）、聊天室哈希（统一库）、聊天室早期明文
+function verifyUserPassword(user, password) {
+  if (!user || !password) return false;
+  if (user.passwordHash && user.passwordHash === hashPassword(password)) return true;
+  const stored = String(user.password || '');
+  if (!stored) return false;
+  if (stored.startsWith(CHAT_HASH_PREFIX) || user.passwordHashed === true) {
+    const hashValue = stored.startsWith(CHAT_HASH_PREFIX) ? stored.slice(CHAT_HASH_PREFIX.length) : stored;
+    return hashValue === chatPasswordHash(password);
+  }
+  // 早期账号未哈希，直接比对
+  return stored === String(password);
+}
+
+// 设置密码：同时写两种哈希，保证通行证与聊天室两个入口都能登录
+function setUserPassword(user, password) {
+  user.password = CHAT_HASH_PREFIX + chatPasswordHash(password);
+  user.passwordHashed = true;
+  user.passwordHash = hashPassword(password);
+}
 function getTokens() { return readJSON(TOKENS_FILE, {}); }
 function saveTokens(t) { return writeJSON(TOKENS_FILE, t); }
 
@@ -130,13 +224,14 @@ function sendJSON(res, status, data, extraHeaders) {
   res.end(body);
 }
 
-function readBody(req) {
+function readBody(req, maxSize) {
+  const limit = maxSize || 10 * 1024 * 1024;
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
     req.on('data', chunk => {
       size += chunk.length;
-      if (size > 10 * 1024 * 1024) {
+      if (size > limit) {
         // 超限立即终止,不再累积
         req.destroy();
         reject(new Error('too large'));
@@ -210,6 +305,16 @@ function generateToken() {
   return crypto.randomBytes(32).toString('hex');
 }
 
+// 新用户ID：取现有 YaoLing-xxxxx 最大序号 +1，避免删号后ID冲突
+function nextUserId(users) {
+  let maxIdNum = 0;
+  for (const u of Object.values(users)) {
+    const m = /^YaoLing-(\d+)$/.exec(u.id || '');
+    if (m) maxIdNum = Math.max(maxIdNum, parseInt(m[1], 10));
+  }
+  return 'YaoLing-' + String(maxIdNum + 1).padStart(5, '0');
+}
+
 function generateSiteToken(userId, site) {
   const raw = userId + ':' + site + ':' + Date.now() + ':' + crypto.randomBytes(8).toString('hex');
   return crypto.createHash('sha256').update(raw).digest('hex');
@@ -217,10 +322,11 @@ function generateSiteToken(userId, site) {
 
 // 用户头像URL
 function getAvatarUrl(user) {
-  if (user.avatar) {
-    return '/api/yaoLing/avatar/' + user.id;
-  }
-  return null;
+  if (!user || !user.avatar) return null;
+  const avatar = String(user.avatar);
+  // B 站等外链头像直接返回原地址；本地文件名走统一头像接口
+  if (/^https?:\/\//i.test(avatar)) return avatar;
+  return '/api/yaoLing/avatar/' + user.id;
 }
 
 // 入驻站点列表
@@ -274,46 +380,755 @@ const MIME_TYPES = {
   '.map': 'application/json'
 };
 
-function serveStatic(req, res, urlPath) {
-  let decodedPath;
+// ===== B站音乐代理（搜索 / 扫码登录 / 字幕歌词 / 解析音频 / 流式转发） =====
+const { qrSvg } = require('./bili-qr');
+const BILI_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+const BILI_BASE_HEADERS = {
+  'User-Agent': BILI_UA,
+  'Referer': 'https://www.bilibili.com/',
+  'Origin': 'https://www.bilibili.com',
+  'Accept': 'application/json, text/plain, */*',
+  'Accept-Language': 'zh-CN,zh;q=0.9'
+};
+const BILI_STREAM_SECRET = 'xhw-bili-stream-2026';
+const BILI_STREAM_HOSTS = ['bilivideo.com', 'bilivideo.cn', 'hdslb.com', 'bilibili.com', 'akamaized.net'];
+let biliCookieCache = { value: '', at: 0 };
+let biliWbiCache = { imgKey: '', subKey: '', at: 0 };
+const biliSearchCache = new Map();
+const biliLoginSessions = new Map(); // token -> { cookies, at, qrcodeKey, loggedIn, uname, mid, checkedAt }
+
+const BILI_LOGIN_FILE = path.join(PASS_DATA_DIR, 'bili-login-sessions.json');
+
+// === 通行证用户 B 站绑定 ===
+// username -> { cookies: [[k, v]], uname, mid, face, updatedAt, checkedAt, invalid, invalidAt }
+const BILI_BINDINGS_FILE = path.join(PASS_DATA_DIR, 'bili-bindings.json');
+// 与聊天室共用的插件票据密钥，用于服务间调用（哔哩终端复用通行证 B 站身份）
+const PLUGIN_SECRET_FILE = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/chat/data/plugin-secret.key');
+
+function readPluginSecret() {
+  try { return fs.readFileSync(PLUGIN_SECRET_FILE, 'utf8').trim(); } catch (e) { return ''; }
+}
+
+let biliBindings = {};
+const biliBindSessions = new Map(); // 绑定用扫码会话 token -> { username, cookies, qrcodeKey, at }
+
+function biliLoadBindings() {
   try {
-    decodedPath = decodeURIComponent(urlPath);
+    if (!fs.existsSync(BILI_BINDINGS_FILE)) return;
+    const raw = JSON.parse(fs.readFileSync(BILI_BINDINGS_FILE, 'utf8'));
+    if (raw && typeof raw === 'object') biliBindings = raw;
   } catch (e) {
-    res.writeHead(400); res.end('Bad Request'); return;
+    console.error('[Bili] 读取绑定信息失败:', e.message);
   }
-  let filePath = path.join(SITE_ROOT, decodedPath);
-  const normalized = path.normalize(filePath);
-  // 越界防护:使用 relative 判断,避免 startsWith 前缀绕过
-  const rel = path.relative(SITE_ROOT, normalized);
-  if (rel.startsWith('..') || path.isAbsolute(rel)) {
-    res.writeHead(403); res.end('Forbidden'); return;
+}
+
+function biliSaveBindings() {
+  try {
+    fs.writeFileSync(BILI_BINDINGS_FILE, JSON.stringify(biliBindings, null, 2), { mode: 0o600 });
+  } catch (e) {
+    console.error('[Bili] 保存绑定信息失败:', e.message);
   }
-  fs.stat(filePath, (err, stat) => {
-    if (err || !stat.isFile()) {
-      if (stat && stat.isDirectory()) {
-        const idx = path.join(filePath, 'index.html');
-        fs.stat(idx, (err2, stat2) => {
-          if (err2 || !stat2.isFile()) { res.writeHead(404); res.end('Not Found'); return; }
-          serveFile(res, idx);
-        });
-      } else {
-        res.writeHead(404); res.end('Not Found');
-      }
+}
+
+function biliBindingCookie(binding) {
+  if (!binding || !Array.isArray(binding.cookies)) return '';
+  return binding.cookies.filter(p => p && p[0] && p[1]).map(([k, v]) => k + '=' + v).join('; ');
+}
+
+async function biliFetchNav(cookie) {
+  const r = await biliFetchAs(cookie, 'https://api.bilibili.com/x/web-interface/nav');
+  const d = await r.json();
+  const data = (d && d.data) || {};
+  return { isLogin: !!data.isLogin, uname: data.uname || '', mid: data.mid || 0, face: data.face || '' };
+}
+
+// 取用户绑定；登录态超过 10 分钟未校验时向 B 站确认一次，失效则打上 invalid 标记
+async function biliEnsureBinding(username) {
+  const binding = biliBindings[username];
+  if (!binding || !Array.isArray(binding.cookies) || !binding.cookies.length) return null;
+  const stale = !binding.checkedAt || Date.now() - binding.checkedAt > 10 * 60 * 1000;
+  if (!stale) return binding;
+  try {
+    const nav = await biliFetchNav(biliBindingCookie(binding));
+    binding.checkedAt = Date.now();
+    if (nav.isLogin) {
+      binding.invalid = false;
+      binding.invalidAt = 0;
+      if (nav.uname) binding.uname = nav.uname;
+      if (nav.mid) binding.mid = nav.mid;
+      if (nav.face) binding.face = nav.face;
     } else {
-      serveFile(res, filePath);
+      binding.invalid = true;
+      binding.invalidAt = Date.now();
     }
+    biliSaveBindings();
+  } catch (e) {
+    // 网络异常时保持原状态，下次再校验
+  }
+  return binding;
+}
+
+function biliSaveLoginSessions() {
+  try {
+    const out = {};
+    for (const [token, session] of biliLoginSessions) {
+      if (!session.loggedIn || !session.cookies.get('SESSDATA')) continue;
+      out[token] = {
+        cookies: Array.from(session.cookies.entries()),
+        at: session.at,
+        uname: session.uname,
+        mid: session.mid
+      };
+    }
+    fs.writeFileSync(BILI_LOGIN_FILE, JSON.stringify(out), { mode: 0o600 });
+  } catch (e) {
+    console.error('[Bili] 保存登录会话失败:', e.message);
+  }
+}
+
+function biliLoadLoginSessions() {
+  try {
+    if (!fs.existsSync(BILI_LOGIN_FILE)) return;
+    const raw = JSON.parse(fs.readFileSync(BILI_LOGIN_FILE, 'utf8'));
+    Object.keys(raw).forEach(token => {
+      const saved = raw[token];
+      if (!saved || !Array.isArray(saved.cookies)) return;
+      biliLoginSessions.set(token, {
+        cookies: new Map(saved.cookies),
+        at: saved.at || Date.now(),
+        qrcodeKey: '',
+        loggedIn: true,
+        uname: saved.uname || '',
+        mid: saved.mid || 0,
+        checkedAt: 0
+      });
+    });
+  } catch (e) {
+    console.error('[Bili] 读取登录会话失败:', e.message);
+  }
+}
+
+function biliPruneLoginSessions() {
+  const now = Date.now();
+  for (const [token, session] of biliLoginSessions) {
+    const ttl = session.loggedIn ? 30 * 24 * 3600 * 1000 : 30 * 60 * 1000;
+    if (now - session.at > ttl) biliLoginSessions.delete(token);
+  }
+  while (biliLoginSessions.size > 200) {
+    biliLoginSessions.delete(biliLoginSessions.keys().next().value);
+  }
+}
+
+function biliMergeSetCookie(session, headers) {
+  let list = [];
+  try {
+    if (headers && typeof headers.getSetCookie === 'function') list = headers.getSetCookie();
+  } catch (e) { list = []; }
+  list.forEach(line => {
+    const first = String(line).split(';')[0];
+    const i = first.indexOf('=');
+    if (i <= 0) return;
+    const k = first.slice(0, i).trim();
+    const v = first.slice(i + 1).trim();
+    if (v) session.cookies.set(k, v);
+    else session.cookies.delete(k);
   });
 }
 
-function serveFile(res, filePath) {
-  const ext = path.extname(filePath).toLowerCase();
-  const ct = MIME_TYPES[ext] || 'application/octet-stream';
-  fs.readFile(filePath, (err, data) => {
-    if (err) { res.writeHead(500); res.end('Server Error'); return; }
-    res.writeHead(200, { 'Content-Type': ct });
-    res.end(data);
+function biliSessionCookie(session) {
+  return Array.from(session.cookies.entries()).map(([k, v]) => k + '=' + v).join('; ');
+}
+
+async function biliFetchAs(cookie, target) {
+  const headers = Object.assign({}, BILI_BASE_HEADERS);
+  if (cookie) headers.Cookie = cookie;
+  return fetch(target, { headers });
+}
+
+async function biliCookie() {
+  if (biliCookieCache.value && Date.now() - biliCookieCache.at < 6 * 3600 * 1000) {
+    return biliCookieCache.value;
+  }
+  try {
+    const r = await fetch('https://api.bilibili.com/x/frontend/finger/spi', { headers: BILI_BASE_HEADERS });
+    const d = await r.json();
+    const b3 = d && d.data && d.data.b_3;
+    const b4 = d && d.data && d.data.b_4;
+    if (b3) {
+      biliCookieCache = { value: 'buvid3=' + b3 + (b4 ? '; buvid4=' + b4 : ''), at: Date.now() };
+    }
+  } catch (e) { console.error('[Bili] 获取 Cookie 失败:', e.message); }
+  return biliCookieCache.value;
+}
+
+async function biliRequest(target) {
+  const headers = Object.assign({}, BILI_BASE_HEADERS);
+  const cookie = await biliCookie();
+  if (cookie) headers.Cookie = cookie;
+  return fetch(target, { headers });
+}
+
+// WBI 签名使用的重排表
+const WBI_MIXIN_TAB = [46, 47, 18, 2, 53, 8, 23, 32, 15, 50, 10, 31, 58, 3, 45, 35, 27, 43, 5, 49, 33, 9, 42, 19, 29, 28, 14, 39, 12, 38, 41, 13, 37, 48, 7, 16, 24, 55, 40, 61, 26, 17, 0, 1, 60, 51, 30, 4, 22, 25, 54, 21, 56, 59, 6, 63, 57, 62, 11, 36, 20, 34, 44, 52];
+
+function biliMixinKey(orig) {
+  return WBI_MIXIN_TAB.map(n => orig[n]).join('').slice(0, 32);
+}
+
+async function biliWbiKeys() {
+  if (biliWbiCache.imgKey && Date.now() - biliWbiCache.at < 10 * 60 * 1000) return biliWbiCache;
+  const r = await biliRequest('https://api.bilibili.com/x/web-interface/nav');
+  const d = await r.json();
+  const imgUrl = (d && d.data && d.data.wbi_img && d.data.wbi_img.img_url) || '';
+  const subUrl = (d && d.data && d.data.wbi_img && d.data.wbi_img.sub_url) || '';
+  const imgKey = imgUrl.slice(imgUrl.lastIndexOf('/') + 1).split('.')[0];
+  const subKey = subUrl.slice(subUrl.lastIndexOf('/') + 1).split('.')[0];
+  if (imgKey && subKey) {
+    biliWbiCache = { imgKey, subKey, at: Date.now() };
+  }
+  return biliWbiCache;
+}
+
+async function biliSign(params) {
+  const keys = await biliWbiKeys();
+  const mixin = biliMixinKey(keys.imgKey + keys.subKey);
+  const withTs = Object.assign({}, params, { wts: Math.floor(Date.now() / 1000) });
+  const query = Object.keys(withTs).sort().map(k => {
+    const v = String(withTs[k]).replace(/[!'()*]/g, '');
+    return encodeURIComponent(k) + '=' + encodeURIComponent(v);
+  }).join('&');
+  const w_rid = crypto.createHash('md5').update(query + mixin).digest('hex');
+  return query + '&w_rid=' + w_rid;
+}
+
+function biliPlainText(html) {
+  return String(html || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+}
+
+function biliPicUrl(pic) {
+  const p = String(pic || '');
+  if (!p) return '';
+  return p.startsWith('//') ? 'https:' + p : p;
+}
+
+async function handleBiliSearch(req, res, url) {
+  const keyword = String(url.searchParams.get('keyword') || '').trim();
+  const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1);
+  if (!keyword) return sendJSON(res, 400, { success: false, error: '请输入搜索关键词' });
+
+  const cacheKey = keyword + '#' + page;
+  const cached = biliSearchCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < 5 * 60 * 1000) {
+    return sendJSON(res, 200, cached.data);
+  }
+
+  try {
+    const query = await biliSign({ search_type: 'video', keyword, page, page_size: 20 });
+    const r = await biliRequest('https://api.bilibili.com/x/web-interface/wbi/search/type?' + query);
+    const d = await r.json();
+    if (!d || d.code !== 0) {
+      return sendJSON(res, 200, { success: false, error: (d && d.message) || 'B站搜索失败，请稍后再试' });
+    }
+    const result = (d.data && d.data.result) || [];
+    const items = result.filter(it => it && it.type === 'video' && it.bvid).map(it => ({
+      bvid: it.bvid,
+      title: biliPlainText(it.title),
+      author: it.author || '',
+      pic: biliPicUrl(it.pic),
+      duration: it.duration || '',
+      play: it.play || 0
+    }));
+    const total = (d.data && d.data.numResults) || 0;
+    const payload = {
+      success: true,
+      page,
+      hasMore: items.length >= 20 && page * 20 < total,
+      items
+    };
+    biliSearchCache.set(cacheKey, { at: Date.now(), data: payload });
+    if (biliSearchCache.size > 200) {
+      const oldest = biliSearchCache.keys().next().value;
+      biliSearchCache.delete(oldest);
+    }
+    sendJSON(res, 200, payload);
+  } catch (e) {
+    console.error('[Bili] 搜索失败:', e.message);
+    sendJSON(res, 200, { success: false, error: 'B站搜索请求失败' });
+  }
+}
+
+async function handleBiliAudio(req, res, url) {
+  const bvid = String(url.searchParams.get('bvid') || '').trim();
+  if (!/^BV[0-9A-Za-z]{8,}$/.test(bvid)) {
+    return sendJSON(res, 400, { success: false, error: '无效的视频编号' });
+  }
+  // 已登录通行证且绑定过 B 站时，优先复用该身份（含字幕权限）
+  const auth = verifyAuth(req);
+  let bindCookie = '';
+  let bindUser = '';
+  let needBind = false;
+  if (auth) {
+    const binding = await biliEnsureBinding(auth.user.username);
+    if (binding && binding.invalid) {
+      needBind = true;
+    } else if (binding) {
+      bindCookie = biliBindingCookie(binding);
+      bindUser = binding.uname || '';
+    }
+  }
+  const requestAs = target => (bindCookie ? biliFetchAs(bindCookie, target) : biliRequest(target));
+  try {
+    const vr = await requestAs('https://api.bilibili.com/x/web-interface/view?bvid=' + bvid);
+    const vd = await vr.json();
+    if (!vd || vd.code !== 0 || !vd.data) {
+      return sendJSON(res, 200, { success: false, error: (vd && vd.message) || '获取视频信息失败' });
+    }
+    const info = vd.data;
+    const firstPage = (info.pages && info.pages[0]) || {};
+    const cid = firstPage.cid || info.cid;
+    if (!cid) return sendJSON(res, 200, { success: false, error: '未找到可播放的音轨' });
+
+    const query = await biliSign({ bvid, cid, fnval: 16, fnver: 0, fourk: 1 });
+    const pr = await requestAs('https://api.bilibili.com/x/player/wbi/playurl?' + query);
+    const pd = await pr.json();
+    if (!pd || pd.code !== 0) {
+      return sendJSON(res, 200, { success: false, error: (pd && pd.message) || '获取音频地址失败' });
+    }
+    const dash = pd.data && pd.data.dash;
+    const audioList = (dash && dash.audio) || [];
+    if (!audioList.length) {
+      return sendJSON(res, 200, { success: false, error: '该视频没有可用的音频流' });
+    }
+    audioList.sort((a, b) => (b.bandwidth || 0) - (a.bandwidth || 0));
+    const picked = audioList[0];
+    const src = picked.baseUrl || picked.base_url;
+    if (!src) return sendJSON(res, 200, { success: false, error: '音频地址为空' });
+
+    const sig = crypto.createHmac('sha256', BILI_STREAM_SECRET).update(src).digest('hex').slice(0, 16);
+
+    // 有登录态时，把视频字幕取来当歌词（绑定优先，其次浏览器匿名登录）
+    let lrc = null;
+    try {
+      lrc = await biliFetchSubtitleLrc(bvid, cid, String(url.searchParams.get('token') || ''), bindCookie);
+    } catch (e) {
+      console.error('[Bili] 获取字幕失败:', e.message);
+    }
+
+    sendJSON(res, 200, {
+      success: true,
+      url: '/api/yaoLing/bili/stream?u=' + encodeURIComponent(src) + '&sig=' + sig,
+      title: info.title || '',
+      author: (info.owner && info.owner.name) || '',
+      pic: biliPicUrl(info.pic),
+      duration: info.duration || 0,
+      bvid,
+      lrc: lrc || '',
+      boundUser: bindUser,
+      needBind
+    });
+  } catch (e) {
+    console.error('[Bili] 获取音频失败:', e.message);
+    sendJSON(res, 200, { success: false, error: 'B站音频解析失败' });
+  }
+}
+
+// 取视频字幕并转成 LRC（需要 B 站登录态；cookie 为通行证绑定的身份）
+async function biliFetchSubtitleLrc(bvid, cid, token, cookie) {
+  let useCookie = cookie || '';
+  if (!useCookie) {
+    const session = token ? biliLoginSessions.get(token) : null;
+    if (!session) return null;
+    session.at = Date.now();
+    useCookie = biliSessionCookie(session);
+  }
+  const query = await biliSign({ bvid, cid });
+  const pr = await biliFetchAs(useCookie, 'https://api.bilibili.com/x/player/wbi/v2?' + query);
+  const pd = await pr.json();
+  if (!pd || pd.code !== 0) return null;
+  const subs = (pd.data && pd.data.subtitle && pd.data.subtitle.subtitles) || [];
+  if (!subs.length) return null;
+  const picked = subs.find(s => /^ai-zh/i.test(s.lan || '')) ||
+    subs.find(s => /^zh/i.test(s.lan || '')) ||
+    subs.find(s => /中文/.test(s.lan_doc || '')) || subs[0];
+  let subtitleUrl = String(picked.subtitle_url || '');
+  if (subtitleUrl.startsWith('//')) subtitleUrl = 'https:' + subtitleUrl;
+  if (!/^https:\/\//.test(subtitleUrl)) return null;
+  const sr = await biliFetchAs(useCookie, subtitleUrl);
+  const text = await sr.text();
+  let body;
+  try { body = JSON.parse(text).body || []; } catch (e) { return null; }
+  if (!Array.isArray(body) || !body.length) return null;
+  const lines = body.map(item => {
+    const from = Math.max(0, Number(item.from) || 0);
+    const content = String(item.content || '').replace(/\s+/g, ' ').trim();
+    if (!content) return '';
+    const minutes = Math.floor(from / 60);
+    const seconds = from - minutes * 60;
+    const ts = '[' + String(minutes).padStart(2, '0') + ':' + (seconds < 10 ? '0' : '') + seconds.toFixed(2) + ']';
+    return ts + content;
+  }).filter(Boolean);
+  return lines.length ? lines.join('\n') : null;
+}
+
+async function handleBiliLoginQr(req, res) {
+  biliPruneLoginSessions();
+  try {
+    const baseCookie = await biliCookie();
+    const generateUrl = 'https://passport.bilibili.com/x/passport-login/web/qrcode/generate?source=main-fe-header&go_url=' +
+      encodeURIComponent('https://www.bilibili.com/');
+    const r = await biliFetchAs(baseCookie, generateUrl);
+    const d = await r.json();
+    if (!d || d.code !== 0 || !d.data || !d.data.url) {
+      return sendJSON(res, 200, { success: false, error: (d && d.message) || '生成登录二维码失败' });
+    }
+    const token = crypto.randomBytes(16).toString('hex');
+    const session = {
+      cookies: new Map(),
+      at: Date.now(),
+      qrcodeKey: d.data.qrcode_key,
+      loggedIn: false,
+      uname: '',
+      mid: 0,
+      checkedAt: 0
+    };
+    String(baseCookie || '').split(';').forEach(part => {
+      const i = part.indexOf('=');
+      if (i > 0) session.cookies.set(part.slice(0, i).trim(), part.slice(i + 1).trim());
+    });
+    biliMergeSetCookie(session, r.headers);
+    biliLoginSessions.set(token, session);
+    sendJSON(res, 200, { success: true, token, qr: qrSvg(d.data.url) });
+  } catch (e) {
+    console.error('[Bili] 生成登录二维码失败:', e.message);
+    sendJSON(res, 200, { success: false, error: '生成登录二维码失败' });
+  }
+}
+
+async function handleBiliLoginPoll(req, res, url) {
+  const token = String(url.searchParams.get('token') || '');
+  const session = biliLoginSessions.get(token);
+  if (!session) {
+    return sendJSON(res, 200, { success: false, expired: true, error: '登录会话已过期，请重新获取二维码' });
+  }
+  if (Date.now() - session.at > 30 * 60 * 1000) {
+    biliLoginSessions.delete(token);
+    return sendJSON(res, 200, { success: false, expired: true, error: '登录会话已过期，请重新获取二维码' });
+  }
+  try {
+    const pollUrl = 'https://passport.bilibili.com/x/passport-login/web/qrcode/poll?source=main-fe-header&qrcode_key=' +
+      encodeURIComponent(session.qrcodeKey);
+    const r = await biliFetchAs(biliSessionCookie(session), pollUrl);
+    const d = await r.json();
+    biliMergeSetCookie(session, r.headers);
+    const code = d && d.data && d.data.code;
+    if (code === 0) {
+      try {
+        const redirect = new URL(d.data.url);
+        ['SESSDATA', 'bili_jct', 'DedeUserID', 'DedeUserID__ckMd5', 'sid'].forEach(k => {
+          const v = redirect.searchParams.get(k);
+          if (v) session.cookies.set(k, v);
+        });
+      } catch (e) { /* 忽略解析失败 */ }
+      session.loggedIn = !!session.cookies.get('SESSDATA');
+      session.at = Date.now();
+      if (session.loggedIn) {
+        try {
+          const nr = await biliFetchAs(biliSessionCookie(session), 'https://api.bilibili.com/x/web-interface/nav');
+          const nd = await nr.json();
+          session.uname = (nd.data && nd.data.uname) || 'B站用户';
+          session.mid = (nd.data && nd.data.mid) || 0;
+        } catch (e) {
+          session.uname = 'B站用户';
+        }
+        biliSaveLoginSessions();
+      }
+      return sendJSON(res, 200, {
+        success: true,
+        status: session.loggedIn ? 'success' : 'waiting',
+        loggedIn: session.loggedIn,
+        uname: session.uname
+      });
+    }
+    let status = 'waiting';
+    if (code === 86090) status = 'scanned';
+    else if (code === 86038) status = 'expired';
+    sendJSON(res, 200, {
+      success: true,
+      status,
+      loggedIn: false,
+      message: (d && d.data && d.data.message) || ''
+    });
+  } catch (e) {
+    console.error('[Bili] 轮询登录状态失败:', e.message);
+    sendJSON(res, 200, { success: false, error: '轮询登录状态失败' });
+  }
+}
+
+async function handleBiliLoginStatus(req, res, url) {
+  const token = String(url.searchParams.get('token') || '');
+  const session = biliLoginSessions.get(token);
+  if (!session) {
+    return sendJSON(res, 200, { success: true, loggedIn: false, expired: true });
+  }
+  if (Date.now() - session.checkedAt > 60 * 1000) {
+    session.checkedAt = Date.now();
+    try {
+      const nr = await biliFetchAs(biliSessionCookie(session), 'https://api.bilibili.com/x/web-interface/nav');
+      const nd = await nr.json();
+      const isLogin = !!(nd && nd.data && nd.data.isLogin);
+      session.loggedIn = isLogin;
+      if (isLogin) {
+        session.at = Date.now();
+        session.uname = nd.data.uname || session.uname || 'B站用户';
+        session.mid = nd.data.mid || session.mid || 0;
+      }
+    } catch (e) { /* 保持上次状态 */ }
+  }
+  sendJSON(res, 200, { success: true, loggedIn: !!session.loggedIn, uname: session.uname || '' });
+}
+
+async function handleBiliLoginLogout(req, res, url) {
+  const token = String(url.searchParams.get('token') || '');
+  const session = biliLoginSessions.get(token);
+  if (session) {
+    ['SESSDATA', 'bili_jct', 'DedeUserID', 'DedeUserID__ckMd5', 'sid'].forEach(k => session.cookies.delete(k));
+    session.loggedIn = false;
+    session.uname = '';
+    session.at = Date.now();
+    biliSaveLoginSessions();
+  }
+  sendJSON(res, 200, { success: true });
+}
+
+// === 通行证绑定 B 站：生成绑定二维码（需登录通行证）===
+async function handleBiliBindQr(req, res) {
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录通行证', needLogin: true });
+  const now = Date.now();
+  for (const [token, s] of biliBindSessions) {
+    if (now - s.at > 30 * 60 * 1000) biliBindSessions.delete(token);
+  }
+  try {
+    const baseCookie = await biliCookie();
+    const generateUrl = 'https://passport.bilibili.com/x/passport-login/web/qrcode/generate?source=main-fe-header&go_url=' +
+      encodeURIComponent('https://www.bilibili.com/');
+    const r = await biliFetchAs(baseCookie, generateUrl);
+    const d = await r.json();
+    if (!d || d.code !== 0 || !d.data || !d.data.url) {
+      return sendJSON(res, 200, { success: false, error: (d && d.message) || '生成绑定二维码失败' });
+    }
+    const token = crypto.randomBytes(16).toString('hex');
+    const session = { username: auth.user.username, cookies: new Map(), qrcodeKey: d.data.qrcode_key, at: now };
+    String(baseCookie || '').split(';').forEach(part => {
+      const i = part.indexOf('=');
+      if (i > 0) session.cookies.set(part.slice(0, i).trim(), part.slice(i + 1).trim());
+    });
+    biliMergeSetCookie(session, r.headers);
+    biliBindSessions.set(token, session);
+    sendJSON(res, 200, { success: true, token, qr: qrSvg(d.data.url) });
+  } catch (e) {
+    console.error('[Bili] 生成绑定二维码失败:', e.message);
+    sendJSON(res, 200, { success: false, error: '生成绑定二维码失败' });
+  }
+}
+
+// 轮询绑定二维码，成功后把 B 站登录态存到通行证用户名下
+async function handleBiliBindPoll(req, res, url) {
+  const token = String(url.searchParams.get('token') || '');
+  const session = biliBindSessions.get(token);
+  if (!session) {
+    return sendJSON(res, 200, { success: false, expired: true, error: '二维码已过期，请重新获取' });
+  }
+  if (Date.now() - session.at > 30 * 60 * 1000) {
+    biliBindSessions.delete(token);
+    return sendJSON(res, 200, { success: false, expired: true, error: '二维码已过期，请重新获取' });
+  }
+  try {
+    const pollUrl = 'https://passport.bilibili.com/x/passport-login/web/qrcode/poll?source=main-fe-header&qrcode_key=' +
+      encodeURIComponent(session.qrcodeKey);
+    const r = await biliFetchAs(biliSessionCookie(session), pollUrl);
+    const d = await r.json();
+    biliMergeSetCookie(session, r.headers);
+    const code = d && d.data && d.data.code;
+    if (code === 0) {
+      try {
+        const redirect = new URL(d.data.url);
+        ['SESSDATA', 'bili_jct', 'DedeUserID', 'DedeUserID__ckMd5', 'sid'].forEach(k => {
+          const v = redirect.searchParams.get(k);
+          if (v) session.cookies.set(k, v);
+        });
+      } catch (e) { /* 忽略解析失败 */ }
+      if (!session.cookies.get('SESSDATA')) {
+        return sendJSON(res, 200, { success: false, error: '未获取到 B 站登录凭证，请重试' });
+      }
+      const binding = {
+        cookies: Array.from(session.cookies.entries()),
+        uname: 'B站用户',
+        mid: 0,
+        face: '',
+        updatedAt: Date.now(),
+        checkedAt: Date.now(),
+        invalid: false,
+        invalidAt: 0
+      };
+      try {
+        const nav = await biliFetchNav(biliBindingCookie(binding));
+        if (nav.uname) binding.uname = nav.uname;
+        if (nav.mid) binding.mid = nav.mid;
+        if (nav.face) binding.face = nav.face;
+      } catch (e) { /* 用默认值 */ }
+      biliBindings[session.username] = binding;
+      biliSaveBindings();
+      biliBindSessions.delete(token);
+      console.log('[Bili] 绑定成功:', session.username, binding.uname);
+      return sendJSON(res, 200, { success: true, status: 'success', uname: binding.uname, mid: binding.mid });
+    }
+    let status = 'waiting';
+    if (code === 86090) status = 'scanned';
+    else if (code === 86038) status = 'expired';
+    sendJSON(res, 200, {
+      success: true,
+      status,
+      message: (d && d.data && d.data.message) || ''
+    });
+  } catch (e) {
+    console.error('[Bili] 轮询绑定状态失败:', e.message);
+    sendJSON(res, 200, { success: false, error: '轮询绑定状态失败' });
+  }
+}
+
+// 查询当前通行证的 B 站绑定状态
+async function handleBiliBindStatus(req, res) {
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录通行证', needLogin: true });
+  const binding = biliBindings[auth.user.username];
+  if (!binding) return sendJSON(res, 200, { success: true, bound: false });
+  await biliEnsureBinding(auth.user.username);
+  sendJSON(res, 200, {
+    success: true,
+    bound: true,
+    invalid: !!binding.invalid,
+    uname: binding.uname || '',
+    mid: binding.mid || 0,
+    face: binding.face || '',
+    updatedAt: binding.updatedAt || 0
   });
 }
+
+async function handleBiliBindUnbind(req, res) {
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录通行证', needLogin: true });
+  if (biliBindings[auth.user.username]) {
+    delete biliBindings[auth.user.username];
+    biliSaveBindings();
+    console.log('[Bili] 解除绑定:', auth.user.username);
+  }
+  sendJSON(res, 200, { success: true });
+}
+
+// 站内分站复用：以当前通行证绑定的 B 站身份请求 api.bilibili.com（不向浏览器暴露 Cookie）
+async function handleBiliProxy(req, res, url) {
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录通行证', needLogin: true });
+  const apiPath = String(url.searchParams.get('path') || '');
+  if (!apiPath.startsWith('/')) {
+    return sendJSON(res, 400, { success: false, error: '无效的接口路径' });
+  }
+  const binding = await biliEnsureBinding(auth.user.username);
+  if (!binding) {
+    return sendJSON(res, 200, { success: false, bound: false, error: '当前通行证未绑定 B 站' });
+  }
+  if (binding.invalid) {
+    return sendJSON(res, 200, { success: false, bound: true, needBind: true, error: 'B 站登录已过期，请重新扫码绑定' });
+  }
+  try {
+    const cookie = biliBindingCookie(binding);
+    const r = await biliFetchAs(cookie, 'https://api.bilibili.com' + apiPath);
+    const text = await r.text();
+    let data;
+    try { data = JSON.parse(text); } catch (e) { return sendJSON(res, 502, { success: false, error: 'B 站返回了无法解析的数据' }); }
+    sendJSON(res, 200, { success: !!(data && data.code === 0), bound: true, uname: binding.uname || '', data });
+  } catch (e) {
+    console.error('[Bili] 代理请求失败:', e.message);
+    sendJSON(res, 200, { success: false, error: 'B 站代理请求失败' });
+  }
+}
+
+// 服务间接口：供哔哩终端伴侣服务查询某个通行证账号的 B 站绑定（仅本机 + 共享密钥）
+async function handleBiliInternalBinding(req, res, url) {
+  const remote = String(req.socket.remoteAddress || '');
+  const loopback = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+  if (!loopback) return sendJSON(res, 403, { success: false, error: '仅允许本机访问' });
+  const secret = readPluginSecret();
+  const given = String(req.headers['x-bt-secret'] || '');
+  if (!secret || given.length !== secret.length ||
+    !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(secret))) {
+    return sendJSON(res, 403, { success: false, error: '密钥校验失败' });
+  }
+  const username = String(url.searchParams.get('username') || '').trim();
+  const binding = username ? biliBindings[username] : null;
+  if (!binding) return sendJSON(res, 200, { success: true, bound: false });
+  await biliEnsureBinding(username);
+  const pick = {};
+  (binding.cookies || []).forEach(pair => {
+    if (pair && pair[0] && pair[1] && ['SESSDATA', 'bili_jct', 'DedeUserID', 'DedeUserID__ckMd5', 'sid'].includes(pair[0])) {
+      pick[pair[0]] = pair[1];
+    }
+  });
+  sendJSON(res, 200, {
+    success: true,
+    bound: true,
+    invalid: !!binding.invalid,
+    uname: binding.uname || '',
+    mid: binding.mid || 0,
+    updatedAt: binding.updatedAt || 0,
+    cookies: Object.entries(pick)
+  });
+}
+
+async function handleBiliStream(req, res, url) {
+  const target = url.searchParams.get('u') || '';
+  const sig = url.searchParams.get('sig') || '';
+  const expect = crypto.createHmac('sha256', BILI_STREAM_SECRET).update(target).digest('hex').slice(0, 16);
+  if (!target || sig !== expect) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Forbidden');
+  }
+  let parsed;
+  try { parsed = new URL(target); } catch (e) { parsed = null; }
+  const hostOk = parsed && parsed.protocol === 'https:' &&
+    BILI_STREAM_HOSTS.some(h => parsed.hostname === h || parsed.hostname.endsWith('.' + h));
+  if (!hostOk) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Forbidden');
+  }
+  try {
+    const headers = Object.assign({}, BILI_BASE_HEADERS);
+    headers.Referer = 'https://www.bilibili.com/';
+    if (req.headers.range) headers.Range = req.headers.range;
+    const upstream = await fetch(target, { headers });
+    const out = {
+      'Content-Type': upstream.headers.get('content-type') || 'audio/mp4',
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'public, max-age=3600'
+    };
+    const len = upstream.headers.get('content-length');
+    const range = upstream.headers.get('content-range');
+    if (len) out['Content-Length'] = len;
+    if (range) out['Content-Range'] = range;
+    res.writeHead(upstream.status, out);
+    if (!upstream.body) return res.end();
+    const { Readable } = require('stream');
+    Readable.fromWeb(upstream.body).pipe(res);
+  } catch (e) {
+    console.error('[Bili] 音频转发失败:', e.message);
+    if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Bad Gateway');
+  }
+}
+
+biliLoadLoginSessions();
+biliLoadBindings();
 
 const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -360,6 +1175,70 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/api/yaoLing/avatar/upload' && req.method === 'POST') {
       return handleUploadAvatar(req, res);
+    }
+
+    // === B站音乐代理（音乐播放器） ===
+    if (pathname === '/api/yaoLing/bili/search' && req.method === 'GET') {
+      return handleBiliSearch(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/bili/audio' && req.method === 'GET') {
+      return handleBiliAudio(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/bili/stream' && req.method === 'GET') {
+      return handleBiliStream(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/bili/login/qr' && req.method === 'GET') {
+      return handleBiliLoginQr(req, res);
+    }
+    if (pathname === '/api/yaoLing/bili/login/poll' && req.method === 'GET') {
+      return handleBiliLoginPoll(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/bili/login/status' && req.method === 'GET') {
+      return handleBiliLoginStatus(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/bili/login/logout' && req.method === 'GET') {
+      return handleBiliLoginLogout(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/bili/bind/qr' && req.method === 'GET') {
+      return handleBiliBindQr(req, res);
+    }
+    if (pathname === '/api/yaoLing/bili/bind/poll' && req.method === 'GET') {
+      return handleBiliBindPoll(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/bili/bind/status' && req.method === 'GET') {
+      return handleBiliBindStatus(req, res);
+    }
+    if (pathname === '/api/yaoLing/bili/bind/unbind' && req.method === 'POST') {
+      return handleBiliBindUnbind(req, res);
+    }
+    if (pathname === '/api/yaoLing/bili/api' && req.method === 'GET') {
+      return handleBiliProxy(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/bili/internal/binding' && req.method === 'GET') {
+      return handleBiliInternalBinding(req, res, url);
+    }
+
+    // === Minecraft 账号绑定 ===
+    if (pathname === '/api/yaoLing/mc/status' && req.method === 'POST') {
+      return handleMcStatus(req, res);
+    }
+    if (pathname === '/api/yaoLing/mc/bind' && req.method === 'POST') {
+      return handleMcBind(req, res);
+    }
+    if (pathname === '/api/yaoLing/mc/login' && req.method === 'POST') {
+      return handleMcLogin(req, res);
+    }
+    if (pathname === '/api/yaoLing/mc/mine' && req.method === 'GET') {
+      return handleMcMine(req, res);
+    }
+    if (pathname === '/api/yaoLing/mc/unbind' && req.method === 'POST') {
+      return handleMcUnbindSelf(req, res);
+    }
+    if (pathname === '/api/yaoLing/mc/admin/unbind' && req.method === 'POST') {
+      return handleMcAdminUnbind(req, res);
+    }
+    if (pathname === '/api/yaoLing/mc/skin' && req.method === 'GET') {
+      return handleMcSkin(req, res);
     }
 
     // === 入驻站点 API ===
@@ -447,13 +1326,73 @@ const server = http.createServer(async (req, res) => {
       return handleOAuth2Userinfo(req, res);
     }
 
+    // === 主站可编辑内容 ===
+    if (pathname === '/api/yaoLing/site/content' && req.method === 'GET') {
+      return handleSiteContentGet(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/site/content' && req.method === 'PUT') {
+      return handleSiteContentSave(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/site/upload' && req.method === 'POST') {
+      return handleSiteUpload(req, res);
+    }
+
+    // === 主站公告 ===
+    if (pathname === '/api/yaoLing/announcements' && req.method === 'GET') {
+      return handleAnnouncementList(req, res);
+    }
+    if (pathname === '/api/yaoLing/announcements/poll' && req.method === 'GET') {
+      return handleAnnouncementPoll(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/admin/announcements' && req.method === 'POST') {
+      return handleAdminAnnouncementCreate(req, res);
+    }
+    if (pathname.startsWith('/api/yaoLing/admin/announcements/') && req.method === 'DELETE') {
+      return handleAdminAnnouncementDelete(req, res, decodeURIComponent(pathname.split('/').pop()));
+    }
+    if (pathname === '/api/yaoLing/admin/announcement/upload' && req.method === 'POST') {
+      return handleAdminAnnouncementUpload(req, res);
+    }
+
+    // === QQ 群名片 ===
+    if (pathname === '/api/yaoLing/qq-groups' && req.method === 'GET') {
+      return handleQQGroupsGet(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/qq-groups' && req.method === 'PUT') {
+      return handleAdminQQGroupsSave(req, res);
+    }
+    if (pathname === '/api/yaoLing/qq-group-info' && req.method === 'GET') {
+      return handleQQGroupInfo(req, res, url);
+    }
+
+    // === 聊天室链接小卡片 ===
+    if (pathname === '/api/yaoLing/link-preview' && req.method === 'GET') {
+      return handleLinkPreview(req, res, url);
+    }
+
+    // === 音乐播放器 ===
+    if (pathname === '/api/yaoLing/music/visit' && req.method === 'POST') {
+      return handleMusicVisit(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/music/stats' && req.method === 'GET') {
+      return handleMusicStatsGet(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/music/playlist' && req.method === 'PUT') {
+      return handleMusicPlaylistSave(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/music/upload' && req.method === 'POST') {
+      return handleMusicUpload(req, res);
+    }
+
     // === SSO 使用说明 ===
     if (pathname === '/api/yaoLing/docs' && req.method === 'GET') {
       return handleDocs(req, res);
     }
 
-    // === 静态文件服务 ===
-    serveStatic(req, res, pathname === '/' ? '/index.html' : pathname);
+    // 本服务只提供 /api/yaoLing/ 接口，静态资源一律交给 Apache，
+    // 避免把 yaoling-data、源码等敏感文件暴露出去
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
 
   } catch (e) {
     console.error('[Pass] Error:', e.message);
@@ -461,8 +1400,319 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// ===== Minecraft 账号绑定 =====
+// 绑定关系：一个 MC 账号 ↔ 一个通行证，一对一。MC 服务端通过共享密钥调用。
+function getMcBindings() {
+  const data = readJSON(MC_BINDINGS_FILE, {});
+  return (data && typeof data === 'object') ? data : {};
+}
+function saveMcBindings(data) { return writeJSON(MC_BINDINGS_FILE, data); }
+function mcClientIp(req) {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return fwd || (req.socket && req.socket.remoteAddress) || '';
+}
+function mcAudit(action, fields) {
+  const line = JSON.stringify(Object.assign({ time: new Date().toISOString(), action }, fields || {})) + '\n';
+  try { fs.appendFileSync(MC_AUDIT_FILE, line, 'utf-8'); }
+  catch (e) { console.error('[MC] 审计日志写入失败:', e.message); }
+}
+function normalizeMcUuid(v) { return String(v || '').trim().toLowerCase(); }
+
+// 正版/离线模式切换后 UUID 会变化：按 MC 名回退查找，并把绑定迁移到新 UUID
+function findMcBindingKey(bindings, mcUuid, mcName) {
+  if (bindings[mcUuid]) return mcUuid;
+  if (!mcName) return null;
+  const lower = mcName.toLowerCase();
+  return Object.keys(bindings).find(k => bindings[k] && String(bindings[k].mcName || '').toLowerCase() === lower) || null;
+}
+function migrateMcBinding(bindings, oldKey, newUuid) {
+  if (!oldKey || oldKey === newUuid) return;
+  const entry = bindings[oldKey];
+  if (!entry) return;
+  delete bindings[oldKey];
+  entry.mcUuid = newUuid;
+  bindings[newUuid] = entry;
+  saveMcBindings(bindings);
+  mcAudit('bind_uuid_migrate', { from: oldKey, to: newUuid, mcName: entry.mcName, username: entry.username });
+}
+function requireMcKey(req, res) {
+  if (String(req.headers['x-mc-key'] || '') !== MC_SERVER_KEY) {
+    sendJSON(res, 403, { success: false, error: '服务端鉴权失败' });
+    return false;
+  }
+  return true;
+}
+
+// 查绑定状态：MC 服务端玩家进服时调用
+async function handleMcStatus(req, res) {
+  if (!requireMcKey(req, res)) return;
+  try {
+    const body = await readBody(req);
+    const mcUuid = normalizeMcUuid(body.mcUuid);
+    if (!mcUuid) return sendJSON(res, 400, { success: false, error: '缺少 mcUuid' });
+    const bindings = getMcBindings();
+    const mcName = String(body.mcName || '').trim();
+    const key = findMcBindingKey(bindings, mcUuid, mcName);
+    if (key && key !== mcUuid) migrateMcBinding(bindings, key, mcUuid);
+    const entry = bindings[mcUuid];
+    if (!entry) return sendJSON(res, 200, { success: true, bound: false, mcUuid });
+    const users = getUsers();
+    const user = users[entry.username];
+    if (!user) {
+      // 通行证已注销：清掉悬空绑定
+      delete bindings[mcUuid];
+      saveMcBindings(bindings);
+      mcAudit('bind_orphan_clean', { mcUuid, mcName: entry.mcName, username: entry.username });
+      return sendJSON(res, 200, { success: true, bound: false, mcUuid });
+    }
+    sendJSON(res, 200, {
+      success: true, bound: true, mcUuid,
+      username: entry.username,
+      nickname: user.nickname || entry.username,
+      mcName: entry.mcName,
+      boundAt: entry.boundAt || 0
+    });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
+// 绑定：MC 内 /bd <用户名> <密码>
+async function handleMcBind(req, res) {
+  if (!requireMcKey(req, res)) return;
+  try {
+    const body = await readBody(req);
+    const mcUuid = normalizeMcUuid(body.mcUuid);
+    const mcName = String(body.mcName || '').trim();
+    const username = String(body.username || '').trim();
+    const password = String(body.password || '');
+    if (!mcUuid || !mcName) return sendJSON(res, 400, { success: false, error: '缺少 Minecraft 账号信息' });
+    if (!username || !password) return sendJSON(res, 400, { success: false, error: '请输入通行证用户名和密码' });
+
+    const users = getUsers();
+    const user = users[username];
+    if (!user) {
+      mcAudit('bind_failed', { mcUuid, mcName, username, ip: mcClientIp(req), reason: 'no_user' });
+      return sendJSON(res, 401, { success: false, error: '通行证账号不存在，请先到小黑窝注册' });
+    }
+    if (!verifyUserPassword(user, password)) {
+      mcAudit('bind_failed', { mcUuid, mcName, username, ip: mcClientIp(req), reason: 'bad_password' });
+      return sendJSON(res, 401, { success: false, error: '通行证密码错误' });
+    }
+    if (isBanned(user)) {
+      mcAudit('bind_failed', { mcUuid, mcName, username, ip: mcClientIp(req), reason: 'banned' });
+      return sendJSON(res, 403, { success: false, error: '该通行证已被封禁，无法绑定' });
+    }
+
+    const bindings = getMcBindings();
+    const byMc = bindings[mcUuid];
+    if (byMc && byMc.username !== username) {
+      return sendJSON(res, 409, { success: false, error: '该 Minecraft 账号已绑定通行证：' + byMc.username + '，请先在网站解绑' });
+    }
+    const byUser = Object.values(bindings).find(b => b && b.username === username && b.mcUuid !== mcUuid);
+    if (byUser) {
+      return sendJSON(res, 409, { success: false, error: '该通行证已绑定 Minecraft 账号：' + (byUser.mcName || byUser.mcUuid) + '，一个通行证只能绑定一个 MC 账号' });
+    }
+
+    const now = Date.now();
+    bindings[mcUuid] = {
+      mcUuid, mcName, username,
+      boundAt: (byMc && byMc.boundAt) || now,
+      updatedAt: now,
+      lastLoginAt: (byMc && byMc.lastLoginAt) || 0,
+      lastLoginIp: (byMc && byMc.lastLoginIp) || ''
+    };
+    saveMcBindings(bindings);
+    mcAudit('bind_success', { mcUuid, mcName, username, ip: mcClientIp(req) });
+    console.log('[MC] 绑定成功:', mcName, '→', username);
+    sendJSON(res, 200, { success: true, username, nickname: user.nickname || username, mcName });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
+// 登录：MC 内 /l <通行证密码>
+async function handleMcLogin(req, res) {
+  if (!requireMcKey(req, res)) return;
+  try {
+    const body = await readBody(req);
+    const mcUuid = normalizeMcUuid(body.mcUuid);
+    const mcName = String(body.mcName || '').trim();
+    const password = String(body.password || '');
+    if (!mcUuid) return sendJSON(res, 400, { success: false, error: '缺少 mcUuid' });
+    if (!password) return sendJSON(res, 400, { success: false, error: '请输入通行证密码' });
+
+    const bindings = getMcBindings();
+    const bindKey = findMcBindingKey(bindings, mcUuid, mcName);
+    if (bindKey && bindKey !== mcUuid) migrateMcBinding(bindings, bindKey, mcUuid);
+    const entry = bindings[mcUuid];
+    if (!entry) return sendJSON(res, 200, { success: false, code: 'not_bound', error: '该 Minecraft 账号尚未绑定通行证' });
+    const users = getUsers();
+    const user = users[entry.username];
+    if (!user) {
+      delete bindings[mcUuid];
+      saveMcBindings(bindings);
+      mcAudit('login_orphan_clean', { mcUuid, mcName: mcName || entry.mcName, username: entry.username });
+      return sendJSON(res, 200, { success: false, code: 'not_bound', error: '绑定的通行证已不存在，请重新绑定' });
+    }
+    if (!verifyUserPassword(user, password)) {
+      mcAudit('login_failed', { mcUuid, mcName: mcName || entry.mcName, username: entry.username, ip: mcClientIp(req), reason: 'bad_password' });
+      return sendJSON(res, 401, { success: false, error: '通行证密码错误' });
+    }
+    if (isBanned(user)) {
+      mcAudit('login_failed', { mcUuid, mcName: mcName || entry.mcName, username: entry.username, ip: mcClientIp(req), reason: 'banned' });
+      return sendJSON(res, 403, { success: false, error: '该通行证已被封禁' });
+    }
+    entry.lastLoginAt = Date.now();
+    entry.lastLoginIp = mcClientIp(req);
+    if (mcName) entry.mcName = mcName;
+    bindings[mcUuid] = entry;
+    saveMcBindings(bindings);
+    mcAudit('login_success', { mcUuid, mcName: entry.mcName, username: entry.username, ip: entry.lastLoginIp });
+    sendJSON(res, 200, { success: true, username: entry.username, nickname: user.nickname || entry.username, mcName: entry.mcName });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
+// 网站端：查询当前登录通行证绑定的 MC 账号
+function handleMcMine(req, res) {
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录通行证' });
+  const bindings = getMcBindings();
+  const entry = Object.values(bindings).find(b => b && b.username === auth.user.username);
+  if (!entry) return sendJSON(res, 200, { success: true, bound: false });
+  sendJSON(res, 200, {
+    success: true, bound: true,
+    mcUuid: entry.mcUuid,
+    mcName: entry.mcName,
+    boundAt: entry.boundAt || 0,
+    lastLoginAt: entry.lastLoginAt || 0
+  });
+}
+
+// 网站端：皮肤头像。优先 Mojang，查不到再依次查皮肤站（LittleSkin / 红石皮肤站），缓存后返回 PNG
+const MC_SKIN_CACHE = new Map();
+const MC_SKIN_SITES = [
+  { base: 'https://littleskin.cn/api/yggdrasil' },
+  { base: 'https://mcskin.com.cn/api/yggdrasil' }
+];
+
+function texturesSkinUrl(profile) {
+  const prop = (profile && profile.properties ? profile.properties : []).find(p => p && p.name === 'textures');
+  if (!prop || !prop.value) return null;
+  try {
+    const t = JSON.parse(Buffer.from(prop.value, 'base64').toString('utf-8'));
+    return (t && t.textures && t.textures.SKIN && t.textures.SKIN.url) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function mojangSkinUrl(uuid) {
+  try {
+    const r = await fetch('https://sessionserver.mojang.com/session/minecraft/profile/' + uuid, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    return texturesSkinUrl(await r.json());
+  } catch (e) {
+    return null;
+  }
+}
+
+async function siteSkinUrl(name) {
+  for (const site of MC_SKIN_SITES) {
+    try {
+      const r = await fetch(site.base + '/api/profiles/minecraft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify([name]),
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!r.ok) continue;
+      const list = await r.json();
+      if (!Array.isArray(list) || !list.length) continue;
+      const id = list[0] && list[0].id;
+      if (!id) continue;
+      const pr = await fetch(site.base + '/sessionserver/session/minecraft/profile/' + id, { signal: AbortSignal.timeout(8000) });
+      if (!pr.ok) continue;
+      const skin = texturesSkinUrl(await pr.json());
+      if (skin) return skin;
+    } catch (e) {
+      console.error('[MC] 皮肤站查询失败(' + site.base + '):', e.message);
+    }
+  }
+  return null;
+}
+
+async function handleMcSkin(req, res) {
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    const uuid = normalizeMcUuid(url.searchParams.get('uuid') || '').replace(/-/g, '');
+    const name = String(url.searchParams.get('name') || '').trim();
+    if (!/^[0-9a-f]{32}$/.test(uuid) && !name) {
+      return sendJSON(res, 400, { success: false, error: '缺少 uuid 或 name' });
+    }
+
+    const cacheKey = (uuid || '-') + '|' + name.toLowerCase();
+    const cached = MC_SKIN_CACHE.get(cacheKey);
+    if (cached && Date.now() - cached.at < 3600 * 1000) {
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' });
+      return res.end(cached.buf);
+    }
+
+    let skinUrl = null;
+    if (/^[0-9a-f]{32}$/.test(uuid)) skinUrl = await mojangSkinUrl(uuid);
+    if (!skinUrl && name) skinUrl = await siteSkinUrl(name);
+    if (!skinUrl) return sendJSON(res, 404, { success: false, error: '未找到该玩家的皮肤' });
+
+    const skinRes = await fetch(skinUrl, { signal: AbortSignal.timeout(8000) });
+    if (!skinRes.ok) return sendJSON(res, 502, { success: false, error: '皮肤下载失败' });
+    const buf = Buffer.from(await skinRes.arrayBuffer());
+    MC_SKIN_CACHE.set(cacheKey, { buf, at: Date.now() });
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' });
+    res.end(buf);
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
+// 网站端：自助解绑
+function handleMcUnbindSelf(req, res) {
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录通行证' });
+  const bindings = getMcBindings();
+  const hit = Object.keys(bindings).find(k => bindings[k] && bindings[k].username === auth.user.username);
+  if (!hit) return sendJSON(res, 200, { success: true, message: '当前未绑定 MC 账号' });
+  const entry = bindings[hit];
+  delete bindings[hit];
+  saveMcBindings(bindings);
+  mcAudit('unbind_self', { mcUuid: entry.mcUuid, mcName: entry.mcName, username: entry.username, ip: mcClientIp(req) });
+  sendJSON(res, 200, { success: true });
+}
+
+// 游戏内 OP 解绑：/mcbind unbind <玩家名>
+async function handleMcAdminUnbind(req, res) {
+  if (!requireMcKey(req, res)) return;
+  try {
+    const body = await readBody(req);
+    const mcUuid = normalizeMcUuid(body.mcUuid);
+    const mcName = String(body.mcName || '').trim();
+    if (!mcUuid && !mcName) return sendJSON(res, 400, { success: false, error: '缺少 mcUuid 或 mcName' });
+    const bindings = getMcBindings();
+    const hit = Object.keys(bindings).find(k => (mcUuid && k === mcUuid) || (mcName && bindings[k].mcName && bindings[k].mcName.toLowerCase() === mcName.toLowerCase()));
+    if (!hit) return sendJSON(res, 404, { success: false, error: '未找到该 Minecraft 账号的绑定记录' });
+    const entry = bindings[hit];
+    delete bindings[hit];
+    saveMcBindings(bindings);
+    mcAudit('unbind_op', { mcUuid: entry.mcUuid, mcName: entry.mcName, username: entry.username, actor: String(body.actor || ''), ip: mcClientIp(req) });
+    sendJSON(res, 200, { success: true, username: entry.username, mcName: entry.mcName });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
 const PORT = process.env.PASS_PORT || 8082;
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, '127.0.0.1', () => {
   console.log('========================================');
   console.log('  妖灵社区 · 通行证服务已启动');
   console.log('  端口: ' + PORT);
@@ -534,13 +1784,15 @@ async function handleRegister(req, res) {
     if (emailTaken) {
       return sendJSON(res, 409, { success: false, error: '该邮箱已被其他账号使用' });
     }
-    const idNum = Object.keys(users).length + 1;
-    const id = 'YaoLing-' + String(idNum).padStart(5, '0');
+    const id = nextUserId(users);
     users[username] = {
       id, username, nickname,
+      password: CHAT_HASH_PREFIX + chatPasswordHash(password),
+      passwordHashed: true,
       passwordHash: hashPassword(password),
       email,
       createdAt: Date.now(),
+      joinedAt: Date.now(),
       loginCount: 0,
       sites: []
     };
@@ -565,8 +1817,7 @@ async function handleLogin(req, res) {
     if (!user) {
       return sendJSON(res, 401, { success: false, error: '账号不存在' });
     }
-    const inputHash = hashPassword(password);
-    if (inputHash !== user.passwordHash) {
+    if (!verifyUserPassword(user, password)) {
       return sendJSON(res, 401, { success: false, error: '密码错误' });
     }
     // 封禁账号禁止
@@ -677,11 +1928,14 @@ async function handleVerify(req, res) {
       };
       saveTokens(siteTokens);
       // 用户授权站点
-      if (site && !user.sites.includes(site)) {
-        user.sites.push(site);
-        const users2 = getUsers();
-        users2[user.username] = user;
-        saveUsers(users2);
+      if (site) {
+        user.sites = Array.isArray(user.sites) ? user.sites : [];
+        if (!user.sites.includes(site)) {
+          user.sites.push(site);
+          const users2 = getUsers();
+          users2[user.username] = user;
+          saveUsers(users2);
+        }
       }
       console.log('[SSO] 验证通过: 用户', user.username, '→ 站点:', site);
       return sendJSON(res, 200, {
@@ -711,11 +1965,14 @@ async function handleVerify(req, res) {
         expiresAt: Date.now() + SITE_TOKEN_TTL
       };
       saveTokens(siteTokens);
-      if (site && !user.sites.includes(site)) {
-        user.sites.push(site);
-        const users2 = getUsers();
-        users2[user.username] = user;
-        saveUsers(users2);
+      if (site) {
+        user.sites = Array.isArray(user.sites) ? user.sites : [];
+        if (!user.sites.includes(site)) {
+          user.sites.push(site);
+          const users2 = getUsers();
+          users2[user.username] = user;
+          saveUsers(users2);
+        }
       }
       return sendJSON(res, 200, {
         success: true,
@@ -801,6 +2058,8 @@ function handleServeAvatar(req, res, pathname) {
   tryChatAvatar(userId, user ? user.username : null, res, () => {
     // 聊天室无头像
     if (!user || !user.avatar) { serveDefaultAvatar(res); return; }
+    // 统一库头像为 /uploads/... 路径时由 tryChatAvatar 处理，这里只处理旧版裸文件名
+    if (String(user.avatar).startsWith('/')) { serveDefaultAvatar(res); return; }
     const avatarPath = path.join(AVATAR_DIR, user.avatar);
     fs.readFile(avatarPath, (err, data) => {
       if (err) { serveDefaultAvatar(res); return; }
@@ -831,7 +2090,7 @@ function tryChatAvatar(userId, ssoUsername, res, onMiss) {
     let cu = null;
     if (Array.isArray(chatUsers)) {
       for (const u of chatUsers) {
-        if (u.id === userId || (ssoUsername && u.username === 'yl_' + ssoUsername)) { cu = u; break; }
+        if (u.id === userId || (ssoUsername && (u.username === ssoUsername || u.username === 'yl_' + ssoUsername))) { cu = u; break; }
       }
     }
     if (cu && cu.avatar) {
@@ -883,11 +2142,12 @@ async function handleUploadAvatar(req, res) {
     }
     const buffer = Buffer.from(matches[2], 'base64');
     const filename = auth.user.id + '_' + Date.now() + '.' + ext;
-    const filePath = path.join(AVATAR_DIR, filename);
+    // 统一用户库：头像写入聊天室头像目录，聊天室与通行证共用同一张头像
+    const filePath = path.join(CHAT_AVATAR_DIR, filename);
     fs.writeFileSync(filePath, buffer);
     // 更新用户头像
     const users = getUsers();
-    users[auth.user.username].avatar = filename;
+    users[auth.user.username].avatar = '/uploads/avatars/' + filename;
     saveUsers(users);
     console.log('[Pass] 头像上传:', auth.user.username, filename);
     sendJSON(res, 200, { success: true, avatar: getAvatarUrl(users[auth.user.username]) });
@@ -1005,12 +2265,12 @@ async function handleUpdatePassword(req, res) {
     if (!user) {
       return sendJSON(res, 404, { success: false, error: '用户不存在' });
     }
-    // 校验当前密码
-    if (hashPassword(oldPassword) !== user.passwordHash) {
+    // 校验当前密码（兼容通行证与聊天室两种哈希）
+    if (!verifyUserPassword(user, oldPassword)) {
       return sendJSON(res, 401, { success: false, error: '当前密码不正确' });
     }
-    // 更新密码哈希
-    user.passwordHash = hashPassword(newPassword);
+    // 更新密码哈希（同时写通行证与聊天室两种格式）
+    setUserPassword(user, newPassword);
     users[auth.user.username] = user;
     saveUsers(users);
     // 安全：使该用户的所有通行证/站点令牌失效（重新登录）
@@ -1094,7 +2354,7 @@ async function handleResetPassword(req, res) {
     if (!user) {
       return sendJSON(res, 404, { success: false, error: '账号不存在' });
     }
-    user.passwordHash = hashPassword(newPassword);
+    setUserPassword(user, newPassword);
     saveUsers(users);
     // 安全：使该用户所有令牌失效
     const tokens = getTokens();
@@ -1145,7 +2405,7 @@ async function handleUpdateEmail(req, res) {
     if (!user) {
       return sendJSON(res, 404, { success: false, error: '用户不存在' });
     }
-    if (hashPassword(password) !== user.passwordHash) {
+    if (!verifyUserPassword(user, password)) {
       return sendJSON(res, 401, { success: false, error: '当前密码不正确' });
     }
     // 邮箱不能其他
@@ -1171,6 +2431,783 @@ function handleAdminCheck(req, res) {
     return sendJSON(res, 403, { success: false, isAdmin: false, error: '无管理员权限' });
   }
   sendJSON(res, 200, { success: true, isAdmin: true, user: { username: admin.user.username, nickname: admin.user.nickname } });
+}
+
+// === API: 读取主站可编辑内容 ===
+function handleSiteContentGet(req, res) {
+  try {
+    if (!fs.existsSync(SITE_CONTENT_FILE)) {
+      return sendJSON(res, 200, { success: true, content: {} });
+    }
+    const raw = fs.readFileSync(SITE_CONTENT_FILE, 'utf-8');
+    sendJSON(res, 200, { success: true, content: JSON.parse(raw) });
+  } catch (e) {
+    console.error('[Site] 读取内容失败:', e.message);
+    sendJSON(res, 500, { success: false, error: '读取内容失败' });
+  }
+}
+
+// === API: 保存主站可编辑内容 ===
+async function handleSiteContentSave(req, res) {
+  const admin = verifyAdmin(req);
+  if (!admin) {
+    return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  }
+  try {
+    const body = await readBody(req);
+    const content = body && body.content;
+    if (!content || typeof content !== 'object') {
+      return sendJSON(res, 400, { success: false, error: '内容格式无效' });
+    }
+    const raw = JSON.stringify(content, null, 2);
+    if (raw.length > 4 * 1024 * 1024) {
+      return sendJSON(res, 400, { success: false, error: '内容过大' });
+    }
+    fs.mkdirSync(path.dirname(SITE_CONTENT_FILE), { recursive: true });
+    fs.writeFileSync(SITE_CONTENT_FILE, raw, 'utf-8');
+    console.log('[Site] 内容已更新 by', admin.user.username);
+    sendJSON(res, 200, { success: true, message: '内容已保存' });
+  } catch (e) {
+    console.error('[Site] 保存内容失败:', e.message);
+    sendJSON(res, 500, { success: false, error: '保存失败: ' + e.message });
+  }
+}
+
+// === API: 后台图片上传（内容编辑用）===
+async function handleSiteUpload(req, res) {
+  const admin = verifyAdmin(req);
+  if (!admin) {
+    return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  }
+  try {
+    const body = await readBody(req);
+    const image = body && body.image;
+    if (!image || !/^data:image\//.test(image)) {
+      return sendJSON(res, 400, { success: false, error: '请提供有效的图片数据' });
+    }
+    const m = image.match(/^data:image\/(\w+);base64,(.+)$/);
+    if (!m) {
+      return sendJSON(res, 400, { success: false, error: '图片格式无效' });
+    }
+    const ext = m[1] === 'jpeg' ? 'jpg' : m[1].toLowerCase();
+    const allowed = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
+    if (!allowed.includes(ext)) {
+      return sendJSON(res, 400, { success: false, error: '仅支持 PNG/JPG/GIF/WebP 图片' });
+    }
+    const buffer = Buffer.from(m[2], 'base64');
+    if (buffer.length > 5 * 1024 * 1024) {
+      return sendJSON(res, 400, { success: false, error: '图片不能超过 5MB' });
+    }
+    fs.mkdirSync(SITE_UPLOAD_DIR, { recursive: true });
+    const filename = 'site_' + Date.now() + '_' + crypto.randomBytes(4).toString('hex') + '.' + ext;
+    fs.writeFileSync(path.join(SITE_UPLOAD_DIR, filename), buffer);
+    sendJSON(res, 200, { success: true, url: '/xiaoheiwo/uploads/site/' + filename });
+  } catch (e) {
+    console.error('[Site] 图片上传失败:', e.message);
+    sendJSON(res, 500, { success: false, error: '上传失败: ' + e.message });
+  }
+}
+
+// === API: 主站公告（列表 / 长轮询 / 发布 / 删除 / 图片上传）===
+function readAnnounceData() {
+  const data = readJSON(ANNOUNCE_FILE, { items: [], version: 0 });
+  if (!data || !Array.isArray(data.items)) return { items: [], version: 0 };
+  if (!data.version) data.version = 0;
+  return data;
+}
+
+function saveAnnounceData(data) {
+  data.version = Date.now();
+  writeJSON(ANNOUNCE_FILE, data);
+  return data;
+}
+
+function announceSnapshot() {
+  const data = readAnnounceData();
+  const items = data.items.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 50);
+  return { announcements: items, version: data.version };
+}
+
+// 有新公告时立刻唤醒所有挂起的长轮询连接
+function flushAnnounceWaiters() {
+  const snap = announceSnapshot();
+  for (const w of Array.from(ANNOUNCE_WAITERS)) {
+    ANNOUNCE_WAITERS.delete(w);
+    clearTimeout(w.timer);
+    try { sendJSON(w.res, 200, { success: true, announcements: snap.announcements, version: snap.version }); } catch (e) {}
+  }
+}
+
+function handleAnnouncementList(req, res) {
+  const snap = announceSnapshot();
+  sendJSON(res, 200, { success: true, announcements: snap.announcements, version: snap.version });
+}
+
+// 长轮询：版本号没变就挂起最多 25 秒，有更新立即返回
+function handleAnnouncementPoll(req, res, url) {
+  const since = Number(url.searchParams.get('version') || 0);
+  const snap = announceSnapshot();
+  if (snap.version !== since) {
+    return sendJSON(res, 200, { success: true, announcements: snap.announcements, version: snap.version });
+  }
+  const waiter = { res: res, timer: null };
+  waiter.timer = setTimeout(() => {
+    ANNOUNCE_WAITERS.delete(waiter);
+    const cur = announceSnapshot();
+    try { sendJSON(res, 200, { success: true, announcements: cur.announcements, version: cur.version }); } catch (e) {}
+  }, ANNOUNCE_POLL_TIMEOUT);
+  ANNOUNCE_WAITERS.add(waiter);
+  req.on('close', () => {
+    clearTimeout(waiter.timer);
+    ANNOUNCE_WAITERS.delete(waiter);
+  });
+}
+
+async function handleAdminAnnouncementCreate(req, res) {
+  const admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  try {
+    const body = await readBody(req, 30 * 1024 * 1024);
+    const title = String((body && body.title) || '').trim().slice(0, 80);
+    const content = String((body && body.content) || '').trim().slice(0, 4000);
+    let images = Array.isArray(body && body.images) ? body.images : [];
+    images = images
+      .filter(u => typeof u === 'string' && /^\/xiaoheiwo\/uploads\/announcements\/[\w.\-]+$/.test(u))
+      .slice(0, 9);
+    if (!title && !content && !images.length) {
+      return sendJSON(res, 400, { success: false, error: '公告内容不能为空' });
+    }
+    const data = readAnnounceData();
+    const item = {
+      id: 'a' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'),
+      title: title,
+      content: content,
+      images: images,
+      createdAt: Date.now(),
+      author: admin.user.nickname || admin.user.username || ''
+    };
+    data.items.push(item);
+    if (data.items.length > 200) data.items = data.items.slice(-200);
+    saveAnnounceData(data);
+    flushAnnounceWaiters();
+    console.log('[Announce] 已发布公告 by', admin.user.username, 'id=' + item.id);
+    sendJSON(res, 200, { success: true, announcement: item });
+  } catch (e) {
+    console.error('[Announce] 发布失败:', e.message);
+    sendJSON(res, 500, { success: false, error: '发布失败: ' + e.message });
+  }
+}
+
+async function handleAdminAnnouncementDelete(req, res, id) {
+  const admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  const data = readAnnounceData();
+  const idx = data.items.findIndex(x => x.id === id);
+  if (idx < 0) return sendJSON(res, 404, { success: false, error: '公告不存在' });
+  const removed = data.items.splice(idx, 1)[0];
+  // 同时删除该公告独占的图片文件
+  for (const url of (removed.images || [])) {
+    const used = data.items.some(it => (it.images || []).includes(url));
+    if (used) continue;
+    const file = path.join(ANNOUNCE_UPLOAD_DIR, path.basename(url));
+    try { if (fs.existsSync(file)) fs.unlinkSync(file); } catch (e) {}
+  }
+  saveAnnounceData(data);
+  flushAnnounceWaiters();
+  console.log('[Announce] 已删除公告', id, 'by', admin.user.username);
+  sendJSON(res, 200, { success: true });
+}
+
+async function handleAdminAnnouncementUpload(req, res) {
+  const admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  try {
+    const body = await readBody(req, 30 * 1024 * 1024);
+    const image = body && body.image;
+    if (!image || !/^data:image\//.test(image)) {
+      return sendJSON(res, 400, { success: false, error: '请提供有效的图片数据' });
+    }
+    const m = image.match(/^data:image\/(\w+);base64,(.+)$/);
+    if (!m) return sendJSON(res, 400, { success: false, error: '图片格式无效' });
+    const ext = m[1] === 'jpeg' ? 'jpg' : m[1].toLowerCase();
+    if (!['png', 'jpg', 'gif', 'webp'].includes(ext)) {
+      return sendJSON(res, 400, { success: false, error: '仅支持 PNG/JPG/GIF/WebP 图片' });
+    }
+    const buffer = Buffer.from(m[2], 'base64');
+    if (buffer.length > 5 * 1024 * 1024) {
+      return sendJSON(res, 400, { success: false, error: '单张图片不能超过 5MB' });
+    }
+    fs.mkdirSync(ANNOUNCE_UPLOAD_DIR, { recursive: true });
+    const filename = 'ann_' + Date.now() + '_' + crypto.randomBytes(4).toString('hex') + '.' + ext;
+    fs.writeFileSync(path.join(ANNOUNCE_UPLOAD_DIR, filename), buffer);
+    sendJSON(res, 200, { success: true, url: '/xiaoheiwo/uploads/announcements/' + filename });
+  } catch (e) {
+    console.error('[Announce] 图片上传失败:', e.message);
+    sendJSON(res, 500, { success: false, error: '上传失败: ' + e.message });
+  }
+}
+
+// === API: QQ 群名片（公开读取 / 管理员保存）===
+function normalizeQQGroupList(list) {
+  const out = [];
+  const seen = new Set();
+  for (const raw of (Array.isArray(list) ? list.slice(0, 50) : [])) {
+    if (!raw || typeof raw !== 'object') continue;
+    const number = String(raw.number || '').replace(/\D/g, '').slice(0, 12);
+    if (!/^\d{5,12}$/.test(number) || seen.has(number)) continue;
+    const rawTags = Array.isArray(raw.tags) ? raw.tags : String(raw.tags || '').split(/[,，\s]+/);
+    const shareUrl = String(raw.shareUrl || '').trim().slice(0, 300);
+    out.push({
+      number: number,
+      name: (String(raw.name || '').trim().slice(0, 40) || ('QQ群 ' + number)),
+      avatar: /^\/xiaoheiwo\/uploads\/[\w\/.\-]+\.(png|jpg|jpeg|gif|webp)$/i.test(String(raw.avatar || '')) ? String(raw.avatar) : '',
+      tags: rawTags.map(t => String(t || '').trim()).filter(Boolean).map(t => t.slice(0, 8)).slice(0, 4),
+      desc: String(raw.desc || '').trim().slice(0, 80),
+      shareUrl: /^https?:\/\/[^\s]+$/i.test(shareUrl) ? shareUrl : '',
+      verified: raw.verified !== false,
+      enabled: raw.enabled !== false,
+      createdAt: Number(raw.createdAt) || Date.now()
+    });
+    seen.add(number);
+  }
+  return out;
+}
+
+function readQQGroups() {
+  const data = readJSON(QQ_GROUPS_FILE, { groups: [] });
+  return { groups: normalizeQQGroupList((data && data.groups) || []) };
+}
+
+function handleQQGroupsGet(req, res) {
+  const data = readQQGroups();
+  // 管理员拿全量（含已停用），前台只下发生效中的
+  const isAdmin = !!verifyAdmin(req);
+  sendJSON(res, 200, {
+    success: true,
+    groups: isAdmin ? data.groups : data.groups.filter(g => g.enabled !== false)
+  }, { 'Cache-Control': 'no-store' });
+}
+
+async function handleAdminQQGroupsSave(req, res) {
+  const admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  try {
+    const body = await readBody(req, 1024 * 1024);
+    const groups = normalizeQQGroupList(body && body.groups);
+    writeJSON(QQ_GROUPS_FILE, { groups: groups });
+    console.log('[QQGroup] 已保存', groups.length, '个群名片 by', admin.user.username);
+    sendJSON(res, 200, { success: true, groups: groups });
+  } catch (e) {
+    console.error('[QQGroup] 保存失败:', e.message);
+    sendJSON(res, 500, { success: false, error: '保存失败: ' + e.message });
+  }
+}
+
+// 未登记群的简易卡片资料：QQ 默认群头像 + 分享页里的群名/简介
+const QQ_INFO_CACHE = new Map();
+const QQ_INFO_TTL = 12 * 60 * 60 * 1000;
+
+function qqGroupAvatar(number) {
+  return 'https://p.qlogo.cn/gh/' + number + '/' + number + '/100';
+}
+
+// 抓 qm.qq.com 群分享页（只允许这个域名，避免被当成任意 URL 代理）
+function fetchPageText(targetUrl, timeout) {
+  return new Promise((resolve, reject) => {
+    const mod = targetUrl.startsWith('https:') ? https : http;
+    const req = mod.get(targetUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
+        'Accept-Language': 'zh-CN,zh;q=0.9'
+      }
+    }, r => {
+      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
+        r.resume();
+        const next = new URL(r.headers.location, targetUrl).toString();
+        if (!/^https?:\/\/qm\.qq\.com\//i.test(next)) return resolve('');
+        return resolve(fetchPageText(next, timeout).catch(() => ''));
+      }
+      let data = '';
+      r.setEncoding('utf8');
+      r.on('data', chunk => {
+        data += chunk;
+        if (data.length > 300000) { req.destroy(); resolve(data); }
+      });
+      r.on('end', () => resolve(data));
+    });
+    req.setTimeout(timeout, () => { req.destroy(); reject(new Error('timeout')); });
+    req.on('error', reject);
+  });
+}
+
+function metaContent(html, prop) {
+  const a = new RegExp('<meta[^>]+(?:property|name)=["\']' + prop + '["\'][^>]*content=["\']([^"\']*)', 'i');
+  const b = new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name)=["\']' + prop + '["\']', 'i');
+  const m = html.match(a) || html.match(b);
+  return m ? m[1].trim() : '';
+}
+
+async function handleQQGroupInfo(req, res, url) {
+  let number = String(url.searchParams.get('number') || '').replace(/\D/g, '').slice(0, 12);
+  const shareUrl = String(url.searchParams.get('url') || '').trim().slice(0, 300);
+  const safeShare = /^https?:\/\/qm\.qq\.com\//i.test(shareUrl) ? shareUrl : '';
+  if (!/^\d{5,12}$/.test(number) && !safeShare) {
+    return sendJSON(res, 400, { success: false, error: '缺少有效的群号或群链接' });
+  }
+  const cacheKey = number ? ('n:' + number) : ('u:' + safeShare);
+  const cached = QQ_INFO_CACHE.get(cacheKey);
+  if (cached && Date.now() - cached.t < QQ_INFO_TTL) {
+    return sendJSON(res, 200, { success: true, info: cached.info }, { 'Cache-Control': 'no-store' });
+  }
+
+  const info = { number: number, name: '', desc: '', avatar: number ? qqGroupAvatar(number) : '' };
+  if (safeShare) {
+    try {
+      const html = await fetchPageText(safeShare, 6000);
+      if (html) {
+        if (!info.number) {
+          const uin = html.match(/rawuin\s*=\s*["']?(\d{5,12})/i) || html.match(/[?&]uin=(\d{5,12})/i);
+          if (uin) info.number = uin[1];
+        }
+        const nameVar = html.match(/(?:group_?name|gc_?name|groupName)\s*[:=]\s*["']([^"']{1,40})["']/i);
+        const name = nameVar ? nameVar[1] : metaContent(html, 'og:title');
+        const desc = metaContent(html, 'og:description') || metaContent(html, 'description');
+        const img = metaContent(html, 'og:image');
+        if (name) info.name = name;
+        if (desc) info.desc = desc;
+        if (img && /^https?:\/\//i.test(img)) info.avatar = img;
+      }
+    } catch (e) {
+      console.warn('[QQGroup] 群资料抓取失败:', e.message);
+    }
+  }
+  if (!info.name && info.number) info.name = 'QQ群 ' + info.number;
+  if (!info.desc) info.desc = '点击加入该 QQ 群';
+  if (!info.avatar && info.number) info.avatar = qqGroupAvatar(info.number);
+
+  QQ_INFO_CACHE.set(cacheKey, { t: Date.now(), info: info });
+  sendJSON(res, 200, { success: true, info: info }, { 'Cache-Control': 'no-store' });
+}
+
+// === API: 聊天室链接小卡片（抓网页标题 / 简介 / 图标）===
+const LINK_PREVIEW_CACHE = new Map();
+const LINK_PREVIEW_TTL = 6 * 60 * 60 * 1000;
+const LINK_PREVIEW_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
+
+// 内网地址一律拒绝，避免接口被拿来探测服务器内网
+function isPrivateAddress(ip) {
+  if (!ip) return true;
+  if (/^(0|10|127)\./.test(ip)) return true;
+  if (/^169\.254\./.test(ip)) return true;
+  if (/^192\.168\./.test(ip)) return true;
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(ip)) return true;
+  if (ip === '::1' || /^(fc|fd|fe80)/i.test(ip)) return true;
+  if (/^::ffff:(0|10|127|192\.168|169\.254)\./i.test(ip)) return true;
+  return false;
+}
+
+function checkPublicHost(hostname) {
+  return new Promise((resolve, reject) => {
+    const host = String(hostname || '').toLowerCase();
+    if (!host || host === 'localhost' || /\.local$/.test(host) || /\.internal$/.test(host)) {
+      return reject(new Error('主机不允许访问'));
+    }
+    dns.lookup(host, { all: true }, (err, addrs) => {
+      if (err || !addrs || !addrs.length) return reject(new Error('域名解析失败'));
+      if (addrs.some(a => isPrivateAddress(a.address))) return reject(new Error('主机不允许访问'));
+      resolve();
+    });
+  });
+}
+
+function decodeHtmlBuffer(buf, contentType) {
+  let charset = (String(contentType || '').match(/charset=([\w-]+)/i) || [])[1];
+  if (!charset) {
+    const head = buf.slice(0, 4096).toString('latin1');
+    const m = head.match(/charset=["']?([\w-]+)/i);
+    if (m) charset = m[1];
+  }
+  charset = String(charset || 'utf-8').toLowerCase();
+  if (/gb2312|gbk|gb18030/.test(charset)) charset = 'gb18030';
+  try {
+    return new TextDecoder(charset).decode(buf);
+  } catch (e) {
+    return buf.toString('utf8');
+  }
+}
+
+function fetchExternalHtml(targetUrl, timeout, depth) {
+  depth = depth || 0;
+  return new Promise((resolve, reject) => {
+    let parsed;
+    try { parsed = new URL(targetUrl); } catch (e) { return reject(new Error('链接格式不正确')); }
+    if (!/^https?:$/.test(parsed.protocol)) return reject(new Error('仅支持 http/https 链接'));
+    checkPublicHost(parsed.hostname).then(() => {
+      const mod = parsed.protocol === 'https:' ? https : http;
+      const req = mod.get(parsed, {
+        headers: { 'User-Agent': LINK_PREVIEW_UA, 'Accept': 'text/html,application/xhtml+xml' }
+      }, r => {
+        if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && depth < 3) {
+          r.resume();
+          const next = new URL(r.headers.location, targetUrl).toString();
+          return resolve(fetchExternalHtml(next, timeout, depth + 1));
+        }
+        if (r.statusCode >= 400) { r.resume(); return resolve({ buf: Buffer.alloc(0), contentType: '' }); }
+        const contentType = String(r.headers['content-type'] || '');
+        if (contentType && !/text\/html|application\/xhtml/i.test(contentType)) {
+          r.resume();
+          return resolve({ buf: Buffer.alloc(0), contentType });
+        }
+        const chunks = [];
+        let size = 0;
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          resolve({ buf: Buffer.concat(chunks), contentType });
+        };
+        r.on('data', chunk => {
+          chunks.push(chunk);
+          size += chunk.length;
+          if (size > 500000) { req.destroy(); finish(); }
+        });
+        r.on('end', finish);
+        r.on('error', () => finish());
+      });
+      req.setTimeout(timeout, () => { req.destroy(); reject(new Error('抓取超时')); });
+      req.on('error', reject);
+    }).catch(reject);
+  });
+}
+
+function cleanText(text) {
+  return String(text || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function absoluteUrl(base, href) {
+  try {
+    const u = new URL(String(href || '').trim(), base);
+    if (!/^https?:$/.test(u.protocol)) return '';
+    return u.toString().slice(0, 500);
+  } catch (e) {
+    return '';
+  }
+}
+
+function extractFavicon(html, baseUrl) {
+  const tags = html.match(/<link\b[^>]*>/gi) || [];
+  let fallback = '';
+  for (const tag of tags) {
+    if (!/rel=["'][^"']*icon/i.test(tag)) continue;
+    const href = (tag.match(/href=["']([^"']+)["']/i) || [])[1];
+    if (!href) continue;
+    const abs = absoluteUrl(baseUrl, href);
+    if (!abs || /^data:/i.test(abs) || /\.svg(\?|#|$)/i.test(abs)) continue;
+    if (/apple-touch-icon/i.test(tag)) {
+      if (!fallback) fallback = abs;
+      continue;
+    }
+    return abs;
+  }
+  return fallback;
+}
+
+async function handleLinkPreview(req, res, url) {
+  const raw = String(url.searchParams.get('url') || '').trim().slice(0, 1000);
+  let target;
+  try {
+    target = new URL(raw);
+  } catch (e) {
+    return sendJSON(res, 400, { success: false, error: '链接格式不正确' });
+  }
+  if (!/^https?:$/.test(target.protocol)) {
+    return sendJSON(res, 400, { success: false, error: '仅支持 http/https 链接' });
+  }
+  target.hash = '';
+  const key = target.toString();
+  const cached = LINK_PREVIEW_CACHE.get(key);
+  if (cached && Date.now() - cached.t < LINK_PREVIEW_TTL) {
+    return sendJSON(res, 200, { success: true, info: cached.info }, { 'Cache-Control': 'no-store' });
+  }
+
+  const domain = target.hostname.replace(/^www\./i, '');
+  const info = {
+    url: key,
+    domain: domain,
+    siteName: domain,
+    title: domain,
+    desc: '',
+    image: '',
+    favicon: target.origin + '/favicon.ico'
+  };
+  try {
+    const { buf, contentType } = await fetchExternalHtml(key, 8000, 0);
+    const html = buf && buf.length ? decodeHtmlBuffer(buf, contentType) : '';
+    if (html) {
+      const title = metaContent(html, 'og:title') || (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
+      const desc = metaContent(html, 'og:description') || metaContent(html, 'description') || metaContent(html, 'twitter:description');
+      const img = metaContent(html, 'og:image') || metaContent(html, 'twitter:image');
+      const site = metaContent(html, 'og:site_name');
+      const icon = extractFavicon(html, key);
+      const cleanTitle = cleanText(title).slice(0, 120);
+      if (cleanTitle) info.title = cleanTitle;
+      info.desc = cleanText(desc).slice(0, 200);
+      const cleanSite = cleanText(site).slice(0, 60);
+      if (cleanSite) info.siteName = cleanSite;
+      if (img) {
+        const absImg = absoluteUrl(key, img);
+        if (absImg) info.image = absImg;
+      }
+      if (icon) info.favicon = icon;
+    }
+  } catch (e) {
+    console.warn('[LinkPreview] 抓取失败', key, e.message);
+  }
+
+  LINK_PREVIEW_CACHE.set(key, { t: Date.now(), info: info });
+  if (LINK_PREVIEW_CACHE.size > 500) {
+    const oldest = LINK_PREVIEW_CACHE.keys().next().value;
+    if (oldest) LINK_PREVIEW_CACHE.delete(oldest);
+  }
+  sendJSON(res, 200, { success: true, info: info }, { 'Cache-Control': 'no-store' });
+}
+
+// === 音乐播放器：工具函数 ===
+function musicToday() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function readMusicPlaylist() {
+  try {
+    if (!fs.existsSync(MUSIC_PLAYLIST_FILE)) return null;
+    return JSON.parse(fs.readFileSync(MUSIC_PLAYLIST_FILE, 'utf-8'));
+  } catch (e) {
+    console.error('[Music] 读取歌单失败:', e.message);
+    return null;
+  }
+}
+
+function readMusicStats() {
+  try {
+    if (!fs.existsSync(MUSIC_STATS_FILE)) return { total: 0, days: {} };
+    const data = JSON.parse(fs.readFileSync(MUSIC_STATS_FILE, 'utf-8'));
+    if (!data || typeof data !== 'object') return { total: 0, days: {} };
+    if (!data.days || typeof data.days !== 'object') data.days = {};
+    if (typeof data.total !== 'number') data.total = 0;
+    return data;
+  } catch (e) {
+    console.error('[Music] 读取统计失败:', e.message);
+    return { total: 0, days: {} };
+  }
+}
+
+function writeMusicStats(stats) {
+  try {
+    fs.mkdirSync(PASS_DATA_DIR, { recursive: true });
+    fs.writeFileSync(MUSIC_STATS_FILE, JSON.stringify(stats, null, 2), 'utf-8');
+    return true;
+  } catch (e) {
+    console.error('[Music] 写入统计失败:', e.message);
+    return false;
+  }
+}
+
+function musicUrlAllowed(v) {
+  return /^(music\/|\/xiaoheiwo\/|https?:\/\/)/.test(String(v || '').trim());
+}
+
+function cleanMusicSong(s) {
+  if (!s || typeof s !== 'object') return null;
+  const title = String(s.title || '').trim().slice(0, 120);
+  const src = String(s.src || '').trim();
+  if (!title || !src || !musicUrlAllowed(src)) return null;
+  const song = { title, artist: String(s.artist || '').trim().slice(0, 120), src };
+  if (s.lrc && musicUrlAllowed(s.lrc)) song.lrc = String(s.lrc).trim();
+  if (s.cover && musicUrlAllowed(s.cover)) song.cover = String(s.cover).trim();
+  return song;
+}
+
+function safeMusicBaseName(name, fallback) {
+  const base = String(name || '')
+    .replace(/^.*[\\/]/, '')
+    .replace(/\.[^.]+$/, '')
+    .replace(/[\\/:*?"<>|\x00-\x1f]/g, '_')
+    .trim()
+    .slice(0, 80);
+  return base || fallback || 'file';
+}
+
+// === API: 音乐播放器访问打点（公开）===
+function handleMusicVisit(req, res) {
+  const stats = readMusicStats();
+  const day = musicToday();
+  stats.total += 1;
+  stats.days[day] = (stats.days[day] || 0) + 1;
+  // 仅保留最近 180 天
+  const keys = Object.keys(stats.days).sort();
+  while (keys.length > 180) delete stats.days[keys.shift()];
+  stats.updatedAt = Date.now();
+  writeMusicStats(stats);
+  sendJSON(res, 200, { success: true });
+}
+
+// === API: 管理员读取访问统计 ===
+function handleMusicStatsGet(req, res) {
+  const admin = verifyAdmin(req);
+  if (!admin) {
+    return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  }
+  const stats = readMusicStats();
+  const today = musicToday();
+  const days = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const p = n => String(n).padStart(2, '0');
+    const key = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    days.push({ date: key, count: stats.days[key] || 0 });
+  }
+  const weekTotal = days.slice(-7).reduce((n, d) => n + d.count, 0);
+  sendJSON(res, 200, {
+    success: true,
+    total: stats.total,
+    today: stats.days[today] || 0,
+    weekTotal,
+    days
+  });
+}
+
+// === API: 管理员保存歌单 ===
+async function handleMusicPlaylistSave(req, res) {
+  const admin = verifyAdmin(req);
+  if (!admin) {
+    return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  }
+  try {
+    const body = await readBody(req);
+    const pl = body && body.playlist;
+    if (!pl || typeof pl !== 'object' || !Array.isArray(pl.songs)) {
+      return sendJSON(res, 400, { success: false, error: '歌单格式无效' });
+    }
+    if (pl.songs.length > 500) {
+      return sendJSON(res, 400, { success: false, error: '歌曲数量过多' });
+    }
+    const songs = pl.songs.map(cleanMusicSong).filter(Boolean);
+    if (!songs.length) {
+      return sendJSON(res, 400, { success: false, error: '歌单至少需要一首有效歌曲' });
+    }
+    const playlist = {
+      name: String(pl.name || '罗小黑音乐').trim().slice(0, 60) || '罗小黑音乐',
+      cover: musicUrlAllowed(pl.cover) ? String(pl.cover).trim() : 'music/bg.jpg',
+      songs,
+      updatedAt: Date.now(),
+      updatedBy: admin.user.username
+    };
+    fs.mkdirSync(MUSIC_DIR, { recursive: true });
+    fs.writeFileSync(MUSIC_PLAYLIST_FILE, JSON.stringify(playlist, null, 2), 'utf-8');
+    console.log('[Music] 歌单已更新 by', admin.user.username, songs.length + ' 首');
+    sendJSON(res, 200, { success: true, playlist });
+  } catch (e) {
+    console.error('[Music] 保存歌单失败:', e.message);
+    sendJSON(res, 500, { success: false, error: '保存失败: ' + e.message });
+  }
+}
+
+// === API: 管理员上传音乐文件（音频/封面/歌词）===
+async function handleMusicUpload(req, res) {
+  const admin = verifyAdmin(req);
+  if (!admin) {
+    return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  }
+  try {
+    const body = await readBody(req, 72 * 1024 * 1024);
+    const kind = body && body.kind;
+    const filename = body && body.filename;
+
+    if (kind === 'lrc') {
+      const text = String((body && body.text) || '');
+      if (!text.trim()) {
+        return sendJSON(res, 400, { success: false, error: '歌词内容为空' });
+      }
+      if (Buffer.byteLength(text, 'utf-8') > 1024 * 1024) {
+        return sendJSON(res, 400, { success: false, error: '歌词文件不能超过 1MB' });
+      }
+      fs.mkdirSync(MUSIC_UPLOAD_DIR, { recursive: true });
+      const base = safeMusicBaseName(filename, 'lyrics');
+      const name = Date.now().toString(36) + '-' + base + '.lrc';
+      fs.writeFileSync(path.join(MUSIC_UPLOAD_DIR, name), text, 'utf-8');
+      return sendJSON(res, 200, {
+        success: true,
+        url: '/xiaoheiwo/music-player/music/uploads/' + encodeURIComponent(name)
+      });
+    }
+
+    const data = body && body.data;
+    if (!data || typeof data !== 'string') {
+      return sendJSON(res, 400, { success: false, error: '请提供文件数据' });
+    }
+    const m = data.match(/^data:([\w.+\/-]+);base64,(.+)$/);
+    if (!m) {
+      return sendJSON(res, 400, { success: false, error: '文件数据格式无效' });
+    }
+    const mime = m[1].toLowerCase();
+    const buffer = Buffer.from(m[2], 'base64');
+    const extFromName = (String(filename || '').match(/\.([a-z0-9]+)$/i) || [])[1];
+    const ext = (extFromName || '').toLowerCase();
+    const mkdirTarget = kind === 'cover' ? MUSIC_COVER_DIR : MUSIC_UPLOAD_DIR;
+
+    if (kind === 'cover') {
+      const allowed = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
+      if (!mime.startsWith('image/') || !allowed.includes(ext)) {
+        return sendJSON(res, 400, { success: false, error: '仅支持 PNG/JPG/GIF/WebP 封面' });
+      }
+      if (buffer.length > 5 * 1024 * 1024) {
+        return sendJSON(res, 400, { success: false, error: '封面不能超过 5MB' });
+      }
+      fs.mkdirSync(mkdirTarget, { recursive: true });
+      const base = safeMusicBaseName(filename, 'cover');
+      const name = Date.now().toString(36) + '-' + base + '.' + ext;
+      fs.writeFileSync(path.join(mkdirTarget, name), buffer);
+      return sendJSON(res, 200, {
+        success: true,
+        url: '/xiaoheiwo/music-player/music/uploads/covers/' + encodeURIComponent(name)
+      });
+    }
+
+    // 默认按音频处理
+    const allowedAudio = ['mp3', 'm4a', 'wav', 'ogg', 'flac', 'aac'];
+    if (!allowedAudio.includes(ext) || !(mime.startsWith('audio/') || mime === 'application/octet-stream')) {
+      return sendJSON(res, 400, { success: false, error: '仅支持 MP3/M4A/WAV/OGG/FLAC/AAC 音频' });
+    }
+    if (buffer.length > 50 * 1024 * 1024) {
+      return sendJSON(res, 400, { success: false, error: '音频不能超过 50MB' });
+    }
+    fs.mkdirSync(mkdirTarget, { recursive: true });
+    const base = safeMusicBaseName(filename, 'audio');
+    const name = Date.now().toString(36) + '-' + base + '.' + ext;
+    const filePath = path.join(mkdirTarget, name);
+    fs.writeFileSync(filePath, buffer);
+    try { fs.chmodSync(filePath, 0o644); } catch (e) { /* 忽略 */ }
+    console.log('[Music] 上传音频:', name, (buffer.length / 1024 / 1024).toFixed(1) + 'MB', 'by', admin.user.username);
+    sendJSON(res, 200, {
+      success: true,
+      url: '/xiaoheiwo/music-player/music/uploads/' + encodeURIComponent(name)
+    });
+  } catch (e) {
+    console.error('[Music] 上传失败:', e.message);
+    sendJSON(res, 500, { success: false, error: '上传失败: ' + e.message });
+  }
 }
 
 // === API: 管理员获取全部站点（含未审核）===
@@ -1262,6 +3299,7 @@ function handleAdminUserList(req, res) {
       username: u.username,
       nickname: u.nickname,
       email: u.email || '',
+      avatar: getAvatarUrl(u) || '',
       createdAt: u.createdAt,
       loginCount: u.loginCount || 0,
       lastLoginAt: u.lastLoginAt || 0,
@@ -1297,13 +3335,15 @@ async function handleAdminUserAdd(req, res) {
     if (users[username]) {
       return sendJSON(res, 409, { success: false, error: '该账号已存在' });
     }
-    const idNum = Object.keys(users).length + 1;
-    const id = 'YaoLing-' + String(idNum).padStart(5, '0');
+    const id = nextUserId(users);
     users[username] = {
       id, username, nickname,
+      password: CHAT_HASH_PREFIX + chatPasswordHash(password),
+      passwordHashed: true,
       passwordHash: hashPassword(password),
       email: '',
       createdAt: Date.now(),
+      joinedAt: Date.now(),
       loginCount: 0,
       sites: []
     };
@@ -1362,7 +3402,7 @@ async function handleAdminUserUpdate(req, res, pathname) {
         if (!newPassword || newPassword.length < 6) {
           return sendJSON(res, 400, { success: false, error: '密码至少6位' });
         }
-        user.passwordHash = hashPassword(newPassword);
+        setUserPassword(user, newPassword);
         saveUsers(users);
         const removed = clearUserTokens(username);
         console.log('[Pass] 管理员重置密码:', username, '失效令牌数:', removed);
@@ -1554,7 +3594,7 @@ async function handleOAuth2LoginSubmit(req, res) {
     const users = getUsers();
     const user = users[username];
     if (!user) return sendJSON(res, 400, { success: false, error: '账号不存在' });
-    if (hashPassword(password) !== user.passwordHash) return sendJSON(res, 400, { success: false, error: '密码错误' });
+    if (!verifyUserPassword(user, password)) return sendJSON(res, 400, { success: false, error: '密码错误' });
     if (isBanned(user)) return sendJSON(res, 403, { success: false, error: '该账号已被封禁，请联系管理员' });
     const token = generateToken();
     const tokens = getTokens();

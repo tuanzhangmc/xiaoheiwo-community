@@ -1,2 +1,8 @@
 Options +Indexes
 IndexIgnore *.htaccess *.md
+
+# 伴侣服务源码只允许后端 Node 读取，禁止通过 HTTP 直接访问
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^companions(/|$) - [F,L]
+</IfModule>

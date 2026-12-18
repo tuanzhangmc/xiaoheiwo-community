@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>小黑窝 - 小黑窝</title>
-    <link rel="stylesheet" href="../styles.css?v=20260819">
+    <link rel="stylesheet" href="../styles.css?v=20261212f">
     <link rel="icon" href="../../favicon.ico" type="image/x-icon">
     <link rel="shortcut icon" href="../../favicon.ico" type="image/x-icon">
     <style>
@@ -105,25 +105,85 @@
             font-size: 1.1rem;
         }
 
-        @media (max-width: 480px) {
+        /* 手机端一排两个 */
+        @media (max-width: 640px) {
             .game-grid {
-                grid-template-columns: 1fr;
-                gap: 20px;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
                 padding: 20px 10px;
             }
 
-            .game-card-content {
-                padding: 18px;
+            .game-card {
+                border-radius: 14px;
             }
 
             .game-card-image {
-                height: 160px;
+                height: 100px;
+            }
+
+            .game-card-image svg {
+                width: 46px;
+                height: 46px;
+            }
+
+            .game-card-content {
+                padding: 12px;
+            }
+
+            .game-card-title {
+                font-size: 1rem;
+                margin-bottom: 6px;
+            }
+
+            .game-card-desc {
+                font-size: 0.78rem;
+                line-height: 1.55;
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }
+
+            .game-card-link {
+                margin-top: 8px;
+                font-size: 0.78rem;
+            }
+
+            .game-card-link svg {
+                width: 13px;
+                height: 13px;
+                margin-left: 5px;
+            }
+
+            .page-header {
+                padding: 40px 16px 6px;
+            }
+
+            .page-header h1 {
+                font-size: 1.9rem;
+            }
+
+            .page-header p {
+                font-size: 0.92rem;
             }
         }
 
         @media (max-width: 360px) {
             .game-grid {
+                gap: 10px;
                 padding: 15px 8px;
+            }
+
+            .game-card-content {
+                padding: 10px;
+            }
+
+            .game-card-title {
+                font-size: 0.92rem;
+            }
+
+            .game-card-desc {
+                font-size: 0.74rem;
             }
         }
     </style>
@@ -272,6 +332,14 @@
                         </svg>
                         音乐 9
                     </div>
+                    <div class="bgm-item" data-bgm="10" onclick="switchBGM(10)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                        音乐 10
+                    </div>
                 </div>
                 <div class="custom-music">
                     <input type="file" id="customMusicInput" accept="audio/*" style="display: none;" onchange="handleCustomMusic(this)">
@@ -291,15 +359,19 @@
     
     <nav class="navbar">
         <div class="nav-container">
-            <a href="../index.html" class="logo">小黑窝</a>
+            <a href="/" class="logo">小黑窝</a>
             <ul class="nav-menu">
-                <li><a href="../index.html">首页</a></li>
+                <li><a href="/">首页</a></li>
                 <li><a href="xiaoheiwo.html" class="active">小黑窝</a></li>
-                <li><a href="characters.html">角色介绍</a></li>
-                <li><a href="story.html">剧情介绍</a></li>
+                <li><a href="characters.html">角色档案</a></li>
+                <li><a href="story.html">海报与立绘</a></li>
                 <li><a href="series.html">作品系列</a></li>
+                <li><a href="../account.html">通行证</a></li>
                 <li><a href="about.html">关于我们</a></li>
             </ul>
+            <div class="user-area" id="userArea">
+                <a class="pa-login-btn" href="../account.html#pass">通行证登录</a>
+            </div>
             <div class="hamburger">
                 <span></span>
                 <span></span>
@@ -402,28 +474,6 @@
             </div>
         </a>
         
-        <a href="fan.html" class="game-card">
-            <div class="game-card-image">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
-                    <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
-                    <path d="M2 2l7.586 7.586"></path>
-                    <circle cx="11" cy="11" r="2"></circle>
-                </svg>
-            </div>
-            <div class="game-card-content">
-                <h3 class="game-card-title">同人创作</h3>
-                <p class="game-card-desc">创作你的罗小黑同人画作与小说</p>
-                <div class="game-card-link">
-                    <span>开始创作</span>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                        <polyline points="12 5 19 12 12 19"></polyline>
-                    </svg>
-                </div>
-            </div>
-        </a>
-        
         <a href="../luo-lv2d/pages/live2d-new.html" class="game-card">
             <div class="game-card-image">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -475,7 +525,8 @@
         </div>
     </footer>
     
-    <script src="../script.js?v=20260805"></script>
+    <script src="../script.js?v=20261212a"></script>
+<script src="../pass-auth.js?v=20261212d"></script>
 <script>
 (function () {
     var h1 = document.querySelector('.page-header h1');

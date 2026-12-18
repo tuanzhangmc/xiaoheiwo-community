@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的作品 · Gitmkc 创作平台</title>
+    <link rel="icon" href="/gitmkc/img/logo.png" type="image/png">
+    <link rel="stylesheet" href="/gitmkc/css/gitmkc-ui.css?v=24">
+</head>
+<body>
+    <nav class="g-nav" id="g-nav"></nav>
+
+    <div class="g-container">
+        <div class="g-page-head">
+            <h1 class="g-page-title">我的作品</h1>
+            <p class="g-page-sub">管理你发布过的所有作品</p>
+        </div>
+
+        <div id="list"></div>
+        <div id="empty" class="g-empty" style="display:none;">
+            <div class="g-empty-icon">✎</div>
+            <p>你还没有发布过作品</p>
+            <p style="margin-top:14px;"><a class="g-btn g-btn-primary" href="/gitmkc/publish.html">去发布第一个作品</a></p>
+        </div>
+    </div>
+
+    <footer class="g-footer">©2026 墨盒立方工作室 · <a href="/gitmkc/terms.html">用户协议</a> · <a href="/gitmkc/privacy.html">隐私政策</a></footer>
+
+    <script src="/gitmkc/js/common.js?v=20260912sso"></script>
+    <script>
+    (function () {
+        GMK.renderNav('mine');
+
+        const list = document.getElementById('list');
+        const emptyEl = document.getElementById('empty');
+
+        function renderItem(w) {
+            const row = document.createElement('div');
+            row.className = 'g-list-item';
+            const cover = w.hasCover
+                ? '/gitmkc/api/works/cover/' + w.id
+                : '/gitmkc/api/works/cover/default';
+            row.innerHTML =
+                '<img class="g-list-cover' + (w.hasCover ? '' : ' g-cover-default') + '" src="' + cover + '" alt="">' +
+                '<div class="g-list-info">' +
+                '<div class="g-list-title">' + GMK.esc(w.title) + (w.hidden ? ' <span style="color:var(--g-text-faint);">（已隐藏）</span>' : '') + '</div>' +
+                '<div class="g-list-meta">' + GMK.typeName(w.type) + ' · ' + w.category + ' · ' + GMK.fmtTime(w.createdAt) +
+                ' · 浏览 ' + GMK.fmtNum(w.stats.views) + ' · 点赞 ' + GMK.fmtNum(w.stats.likes) + ' · 下载 ' + GMK.fmtNum(w.stats.downloads) + '</div>' +
+                '</div>' +
+                '<div class="g-list-actions">' +
+                '<a class="g-btn g-btn-sm" href="/gitmkc/work.html?id=' + w.id + '">查看</a>' +
+                '<button class="g-btn g-btn-sm" data-act="hide" data-id="' + w.id + '">' + (w.hidden ? '重新上架' : '隐藏') + '</button>' +
+                '<button class="g-btn g-btn-sm" data-act="del" data-id="' + w.id + '" style="color:#ef4444;">删除</button>' +
+                '</div>';
+            row.querySelector('[data-act=hide]').onclick = async e => {
+                try {
+                    await GMK.api('/works/' + w.id + '/hide', { method: 'POST' });
+                    GMK.toast(w.hidden ? '已重新上架' : '已隐藏');
+                    load();
+                } catch (err) { GMK.toast(err.message, 'error'); }
+            };
+            row.querySelector('[data-act=del]').onclick = async e => {
+                if (!confirm('确定删除这个作品吗？删除后不可恢复。')) return;
+                try {
+                    await GMK.api('/works/' + w.id + '/delete', { method: 'POST' });
+                    GMK.toast('已删除');
+                    load();
+                } catch (err) { GMK.toast(err.message, 'error'); }
+            };
+            return row;
+        }
+
+        async function load() {
+            try {
+                const d = await GMK.api('/my/works');
+                list.innerHTML = '';
+                if (!d.works.length) {
+                    emptyEl.style.display = '';
+                    return;
+                }
+                emptyEl.style.display = 'none';
+                d.works.forEach(w => list.appendChild(renderItem(w)));
+            } catch (e) {
+                if (e.status === 401) { GMK.toast('请先登录', 'error'); setTimeout(() => GMK.login(), 800); }
+                else GMK.toast(e.message, 'error');
+            }
+        }
+
+        load();
+    })();
+    </script>
+</body>
+</html>

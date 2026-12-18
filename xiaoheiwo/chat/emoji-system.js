@@ -1,8 +1,4 @@
-/**
- * 妖灵社区 · 表情包系统
- * 支持在聊天室、论坛、同人创作中使用 [N] / [名称] 语法发送图片表情
- * 加载方式：<script src="/xiaoheiwo/emoji-system.js"></script>
- */
+/* 妖灵社区 · 表情包系统 */
 window.EmojiSystem = (function() {
     'use strict';
 
@@ -30,13 +26,6 @@ window.EmojiSystem = (function() {
         if (isToyEnvironment()) {
             return 'https://xiaoheiwo.cn/xiaoheiwo/chat/';
         }
-
-        // Capacitor native 环境：表情图片已随 APK 打包到 assets 目录，走本地相对路径
-        try {
-            if (typeof window.Capacitor !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
-                return 'assets/';
-            }
-        } catch (e) {}
 
         try {
             // 1. 优先通过当前脚本路径推导
@@ -112,7 +101,15 @@ window.EmojiSystem = (function() {
                 82:'jpg',83:'jpg',84:'jpg',85:'jpg',86:'jpg',
                 87:'jpg',88:'jpg',89:'jpg',90:'jpg',91:'jpg',
                 92:'jpg',93:'jpg',94:'jpg',95:'jpg',96:'jpg',
-                97:'jpg',98:'jpg',99:'jpg',100:'jpg'
+                97:'jpg',98:'jpg',99:'jpg',100:'jpg',
+                101:'jpg',102:'jpg',103:'jpg',104:'jpg',105:'jpg',
+                106:'jpg',107:'jpg',108:'jpg',109:'jpg',110:'jpg',
+                111:'jpg',112:'jpg',113:'jpg',114:'jpg',115:'jpg',
+                116:'jpg',117:'jpg',118:'jpg',119:'jpg',120:'jpg',
+                121:'jpg',122:'jpg',123:'jpg',124:'jpg',125:'jpg',
+                126:'png',127:'jpg',128:'jpg',129:'jpg',130:'jpg',
+                131:'jpg',132:'jpg',133:'jpg',134:'jpg',135:'jpg',
+                136:'jpg'
             }
         }
     };

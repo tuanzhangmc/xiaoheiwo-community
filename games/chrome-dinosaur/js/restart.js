@@ -1,6 +1,4 @@
-/**
- * Created by baobaobao on 2016/7/30.
- */
+/* Created by baoba */
 var Restart = {
     top: 0,
     left: 0,
@@ -9,9 +7,6 @@ var Restart = {
     coordinate:{
         left:3,top:3,width:69,height:61,drawWidth:69*0.8,drawHeight:61*0.8
     },
-    /*******************************************************************************
-     *                          Function
-     *******************************************************************************/
     init: function (canvas) {
         this.left = (canvas.width-this.coordinate.drawWidth)/2;
         this.top = (canvas.height-this.coordinate.drawHeight)/2 + 30;

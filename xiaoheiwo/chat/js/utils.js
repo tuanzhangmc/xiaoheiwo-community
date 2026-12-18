@@ -63,10 +63,90 @@ const Utils = {
         return div.innerHTML;
     },
 
-    // 头衔徽章 HTML（类似 QQ 的昵称旁小标签），无头衔时返回空串
-    renderTitleBadge(title) {
+    normalizeTitleColor(color) {
+        if (typeof color !== 'string') return '';
+        const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(color.trim());
+        if (!m) return '';
+        let hex = m[1];
+        if (hex.length === 3) hex = hex.split('').map((c) => c + c).join('');
+        return '#' + hex.toLowerCase();
+    },
+
+    shadeTitleColor(hex, amount) {
+        const n = parseInt(hex.slice(1), 16);
+        return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+            const next = amount >= 0 ? v + (255 - v) * amount : v * (1 + amount);
+            return Math.max(0, Math.min(255, Math.round(next))).toString(16).padStart(2, '0');
+        }).join('');
+    },
+
+    titleBadgeVars(color) {
+        const base = this.normalizeTitleColor(color);
+        if (!base) return null;
+        return {
+            c1: this.shadeTitleColor(base, -0.22),
+            c2: this.shadeTitleColor(base, 0.24),
+            c3: base
+        };
+    },
+
+    applyTitleBadgeColor(el, color) {
+        if (!el) return;
+        const vars = this.titleBadgeVars(color);
+        if (!vars) return;
+        el.style.setProperty('--tb-c1', vars.c1);
+        el.style.setProperty('--tb-c2', vars.c2);
+        el.style.setProperty('--tb-c3', vars.c3);
+    },
+
+    // 头衔徽章 HTML（渐变斜纹小标签，样式同示例；支持自定义颜色），无头衔时返回空串
+    renderTitleBadge(title, color, extraStyle, userId, level) {
         if (!title) return '';
-        return '<span class="user-title-badge">' + this.escapeHtml(String(title)) + '</span>';
+        // 「插件达人」徽章已下线
+        if (String(title) === '插件达人') return '';
+        const vars = this.titleBadgeVars(color);
+        let style = extraStyle ? String(extraStyle) : '';
+        if (vars) {
+            const custom = '--tb-c1:' + vars.c1 + ';--tb-c2:' + vars.c2 + ';--tb-c3:' + vars.c3;
+            style = style ? style + ';' + custom : custom;
+        }
+        const attrs = (userId ? ' data-badge-user-id="' + this.escapeHtml(String(userId)) + '"' : '')
+            + (level ? ' data-level="' + level + '"' : '');
+        return '<span class="user-title-badge"' + attrs + (style ? ' style="' + style + '"' : '') + '>' + this.escapeHtml(String(title)) + '</span>';
+    },
+
+    // 用户标签：有头衔时等级作为标签内容前缀（LV3 头衔），无头衔时单独显示灰色等级小标签
+    renderUserBadges(user, extraStyle) {
+        if (!user || typeof user !== 'object') return '';
+        const n = Number(user.level);
+        const lv = Number.isFinite(n) && n > 0 ? Math.max(1, Math.min(99, Math.floor(n))) : 0;
+        const prefix = lv ? 'LV' + lv : '';
+        const uid = user.id || user.username || '';
+        const title = user.title && String(user.title) !== '插件达人' ? String(user.title) : '';
+        if (title) {
+            const badge = this.renderTitleBadge(prefix ? prefix + ' ' + title : title, user.titleColor, extraStyle, uid, lv);
+            if (badge) return badge;
+        }
+        if (!prefix) return '';
+        const style = extraStyle ? ' style="' + String(extraStyle) + '"' : '';
+        const attrs = (uid ? ' data-badge-user-id="' + this.escapeHtml(String(uid)) + '"' : '')
+            + ' data-level="' + lv + '"';
+        return '<span class="user-level-badge"' + attrs + style + ' title="用户等级 LV' + lv + '">' + prefix + '</span>';
+    },
+
+    // 头衔变更即时替换页面上已渲染的标签（无需刷新）
+    applyUserBadgeUpdate(userId, title, titleColor) {
+        const id = String(userId || '');
+        if (!id) return;
+        document.querySelectorAll('[data-badge-user-id]').forEach((el) => {
+            if (el.id === 'profileTitleBadge' || el.id === 'privateChatTitleBadge') return;
+            if (String(el.dataset.badgeUserId || '') !== id) return;
+            const lv = Number(el.dataset.level) || 0;
+            const extra = el.style.marginLeft === '0px' ? 'margin-left:0' : '';
+            const html = this.renderUserBadges({ id: id, title: title, titleColor: titleColor, level: lv }, extra);
+            if (html) el.outerHTML = html;
+            else el.remove();
+        });
     },
 
     unescapeHtml(html) {
@@ -117,7 +197,7 @@ const Utils = {
         try {
             // 复用单个 Audio 实例，避免每次通知都新建 Audio 元素
             if (!this._notificationAudio) {
-                this._notificationAudio = new Audio('/xiaoheiwo/chat/assets/sounds/notification.mp3');
+                this._notificationAudio = new Audio((window.__CHAT_API_BASE || '') + '/xiaoheiwo/chat/assets/sounds/notification.mp3');
                 this._notificationAudio.volume = 0.5;
             }
             const audio = this._notificationAudio;
