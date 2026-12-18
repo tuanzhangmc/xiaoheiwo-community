@@ -251,6 +251,7 @@
             + '          <button type="submit" class="btn btn-primary">重置密码</button>'
             + '        </div>'
             + '      </form>'
+            + '      <p class="pa-policy-note" style="margin-top:14px;font-size:0.78rem;line-height:1.7;opacity:0.72;text-align:center;">登录或注册即表示你已阅读并同意 <a href="/xiaoheiwo/pages/privacy.html" target="_blank" style="color:inherit;text-decoration:underline;">《隐私政策》</a> 与 <a href="/xiaoheiwo/pages/terms.html" target="_blank" style="color:inherit;text-decoration:underline;">《服务条款》</a></p>'
             + '    </div>'
             + '  </div>'
             + '</div>';
