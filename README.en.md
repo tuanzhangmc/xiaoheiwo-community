@@ -2,7 +2,7 @@
 
 A Luo Xiaohei-themed community website, live at `https://xiaoheiwo.cn`.
 
-"Xiaoheiwo" is one integrated open-source project built around the world of Luo Xiaohei and spirit companions. It brings together a chat room, forum, fan works, Live2D desktop pet, interactive pages, and a music player into a small but complete Luo Xiaohei community. The main code lives in the [xiaoheiwo/](xiaoheiwo/) directory.
+"Xiaoheiwo" is one integrated project built around the world of Luo Xiaohei and spirit companions. It brings together a chat room, forum, fan works, Live2D desktop pet, interactive pages, and a music player into a small but complete Luo Xiaohei community. The main code lives in the [xiaoheiwo/](xiaoheiwo/) directory.
 
 ## Modules
 

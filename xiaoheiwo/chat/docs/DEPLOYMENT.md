@@ -278,8 +278,8 @@ WebSocketManager.init('ws://localhost:8080');
 - 定期更新服务器软件
 - 配置适当的访问控制
 
-## 许可证
-本项目采用 GNU AGPLv3（GNU Affero General Public License v3）开源协议。
+## 版权
+本项目版权归作者所有，未经书面授权，禁止复制、分发、修改后发布或用于商业用途。
 
 ## 联系方式
 如有问题或建议，请联系项目维护者。
