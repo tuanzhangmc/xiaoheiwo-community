@@ -254,6 +254,20 @@
             border-radius: 12px;
             box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
             background: #fff;
+            transform-origin: center center;
+            touch-action: none;
+            cursor: zoom-in;
+            user-select: none;
+            -webkit-user-drag: none;
+            will-change: transform;
+        }
+
+        .pr-viewer.is-zoomed .pr-v-img {
+            cursor: grab;
+        }
+
+        .pr-viewer.is-zoomed .pr-v-img:active {
+            cursor: grabbing;
         }
 
         .pr-v-btn {
@@ -823,13 +837,125 @@
                     viewer.classList.add('is-open');
                     viewer.setAttribute('aria-hidden', 'false');
                     document.body.style.overflow = 'hidden';
+                    resetZoom();
                 }
 
                 function closeViewer() {
                     viewer.classList.remove('is-open');
                     viewer.setAttribute('aria-hidden', 'true');
                     document.body.style.overflow = '';
+                    resetZoom();
                 }
+
+                // ==== 大图缩放：电脑滚轮、手机双指，放大后可拖动 ====
+                var zoom = { scale: 1, x: 0, y: 0 };
+                var pointers = {};
+                var pinchDist = 0;
+                var dragFrom = null;
+
+                function applyZoom() {
+                    viewImg.style.transform = 'translate(' + zoom.x + 'px,' + zoom.y + 'px) scale(' + zoom.scale + ')';
+                    viewer.classList.toggle('is-zoomed', zoom.scale > 1.01);
+                }
+
+                function resetZoom() {
+                    zoom = { scale: 1, x: 0, y: 0 };
+                    pointers = {};
+                    pinchDist = 0;
+                    dragFrom = null;
+                    applyZoom();
+                }
+
+                function clampPan() {
+                    var rect = viewImg.getBoundingClientRect();
+                    var baseW = rect.width / zoom.scale;
+                    var baseH = rect.height / zoom.scale;
+                    var maxX = Math.max(0, baseW * (zoom.scale - 1) / 2);
+                    var maxY = Math.max(0, baseH * (zoom.scale - 1) / 2);
+                    zoom.x = Math.min(maxX, Math.max(-maxX, zoom.x));
+                    zoom.y = Math.min(maxY, Math.max(-maxY, zoom.y));
+                }
+
+                function zoomAt(next, clientX, clientY) {
+                    next = Math.min(4, Math.max(1, next));
+                    if (Math.abs(next - zoom.scale) < 0.001) return;
+                    var rect = viewImg.getBoundingClientRect();
+                    var cx = rect.left + rect.width / 2;
+                    var cy = rect.top + rect.height / 2;
+                    var k = next / zoom.scale;
+                    zoom.x += (1 - k) * (clientX - cx);
+                    zoom.y += (1 - k) * (clientY - cy);
+                    zoom.scale = next;
+                    if (zoom.scale <= 1.01) { zoom.x = 0; zoom.y = 0; }
+                    clampPan();
+                    applyZoom();
+                }
+
+                function pointerList() {
+                    return Object.keys(pointers).map(function (key) { return pointers[key]; });
+                }
+
+                viewer.addEventListener('wheel', function (e) {
+                    if (!viewer.classList.contains('is-open')) return;
+                    e.preventDefault();
+                    zoomAt(zoom.scale * (e.deltaY < 0 ? 1.18 : 1 / 1.18), e.clientX, e.clientY);
+                }, { passive: false });
+
+                viewImg.addEventListener('pointerdown', function (e) {
+                    if (!viewer.classList.contains('is-open')) return;
+                    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+                    if (viewImg.setPointerCapture) {
+                        try { viewImg.setPointerCapture(e.pointerId); } catch (err) { }
+                    }
+                    var list = pointerList();
+                    if (list.length === 2) {
+                        pinchDist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
+                        dragFrom = null;
+                    } else if (list.length === 1) {
+                        dragFrom = { x: e.clientX, y: e.clientY, ox: zoom.x, oy: zoom.y };
+                    }
+                    e.preventDefault();
+                });
+
+                viewImg.addEventListener('pointermove', function (e) {
+                    if (!pointers[e.pointerId]) return;
+                    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+                    var list = pointerList();
+                    if (list.length === 2) {
+                        var dist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
+                        if (pinchDist > 0 && dist > 0) {
+                            zoomAt(zoom.scale * (dist / pinchDist),
+                                (list[0].x + list[1].x) / 2, (list[0].y + list[1].y) / 2);
+                            pinchDist = dist;
+                        }
+                    } else if (dragFrom && zoom.scale > 1.01) {
+                        zoom.x = dragFrom.ox + (e.clientX - dragFrom.x);
+                        zoom.y = dragFrom.oy + (e.clientY - dragFrom.y);
+                        clampPan();
+                        applyZoom();
+                    }
+                    e.preventDefault();
+                });
+
+                function endPointer(e) {
+                    delete pointers[e.pointerId];
+                    var list = pointerList();
+                    if (list.length < 2) pinchDist = 0;
+                    if (list.length === 1) {
+                        dragFrom = { x: list[0].x, y: list[0].y, ox: zoom.x, oy: zoom.y };
+                    } else if (!list.length) {
+                        dragFrom = null;
+                    }
+                }
+                viewImg.addEventListener('pointerup', endPointer);
+                viewImg.addEventListener('pointercancel', endPointer);
+
+                // 双击（手机双击）在 1x 与 2.5x 之间切换
+                viewImg.addEventListener('dblclick', function (e) {
+                    e.preventDefault();
+                    if (zoom.scale > 1.01) resetZoom();
+                    else zoomAt(2.5, e.clientX, e.clientY);
+                });
 
                 function step(dir) {
                     var list = visibleIndexes();
