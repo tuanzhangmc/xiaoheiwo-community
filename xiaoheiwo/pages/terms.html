@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小黑窝 - 服务条款</title>
+    <meta name="description" content="小黑窝服务条款：账号规则、社区行为规范、内容与知识产权、插件使用、服务变更与责任限制等。">
+    <link rel="stylesheet" href="../styles.css?v=20261212f">
+    <link rel="icon" href="../../favicon.ico" type="image/x-icon">
+    <link rel="shortcut icon" href="../../favicon.ico" type="image/x-icon">
+    <style>
+        .doc-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px 60px;
+        }
+
+        .doc-card {
+            background: rgba(255, 255, 255, 0.78);
+            border-radius: 16px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
+            padding: 40px 44px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+        }
+
+        .doc-title {
+            font-size: 1.9rem;
+            color: var(--primary-dark);
+            margin-bottom: 8px;
+        }
+
+        .doc-meta {
+            font-size: 0.85rem;
+            color: #8a9a88;
+            margin-bottom: 22px;
+            padding-bottom: 16px;
+            border-bottom: 1px dashed rgba(90, 143, 90, 0.28);
+        }
+
+        .doc-toc {
+            background: rgba(122, 184, 122, 0.08);
+            border: 1px dashed rgba(122, 184, 122, 0.32);
+            border-radius: 12px;
+            padding: 16px 22px;
+            margin-bottom: 28px;
+        }
+
+        .doc-toc p {
+            margin: 0 0 8px;
+            font-size: 0.92rem;
+            color: var(--primary-dark);
+            font-weight: 600;
+        }
+
+        .doc-toc ol {
+            margin: 0;
+            padding-left: 20px;
+            columns: 2;
+            column-gap: 28px;
+        }
+
+        .doc-toc li {
+            font-size: 0.86rem;
+            line-height: 1.9;
+            break-inside: avoid;
+        }
+
+        .doc-toc a {
+            color: #4e6b4c;
+            text-decoration: none;
+        }
+
+        .doc-toc a:hover {
+            color: var(--primary-dark);
+            text-decoration: underline;
+        }
+
+        .doc-card h2 {
+            font-size: 1.22rem;
+            color: var(--primary-dark);
+            margin: 34px 0 12px;
+            padding-left: 12px;
+            border-left: 4px solid var(--primary-color);
+            line-height: 1.5;
+        }
+
+        .doc-card h3 {
+            font-size: 1rem;
+            color: var(--primary-dark);
+            margin: 20px 0 8px;
+        }
+
+        .doc-card p,
+        .doc-card li {
+            font-size: 0.94rem;
+            line-height: 1.95;
+            color: var(--text-dark);
+        }
+
+        .doc-card p {
+            margin: 0 0 12px;
+        }
+
+        .doc-card ul,
+        .doc-card ol {
+            padding-left: 22px;
+            margin: 0 0 14px;
+        }
+
+        .doc-card li {
+            margin-bottom: 5px;
+        }
+
+        .doc-card a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .doc-card a:hover {
+            text-decoration: underline;
+        }
+
+        .doc-note {
+            font-size: 0.82rem;
+            color: #8a9a88;
+            line-height: 1.85;
+            background: rgba(0, 0, 0, 0.025);
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin: 14px 0;
+        }
+
+        body.dark-theme .doc-card {
+            background: rgba(30, 30, 30, 0.86);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        body.dark-theme .doc-title,
+        body.dark-theme .doc-card h2,
+        body.dark-theme .doc-card h3 {
+            color: var(--primary-light);
+        }
+
+        body.dark-theme .doc-card h2 {
+            border-left-color: var(--primary-light);
+        }
+
+        body.dark-theme .doc-card p,
+        body.dark-theme .doc-card li {
+            color: #cfcfcf;
+        }
+
+        body.dark-theme .doc-toc {
+            background: rgba(154, 212, 154, 0.07);
+            border-color: rgba(154, 212, 154, 0.24);
+        }
+
+        body.dark-theme .doc-toc a {
+            color: #a9c5a5;
+        }
+
+        body.dark-theme .doc-note {
+            background: rgba(255, 255, 255, 0.04);
+            color: #9a9a9a;
+        }
+
+        @media (max-width: 640px) {
+            .doc-card {
+                padding: 24px 20px;
+            }
+
+            .doc-toc ol {
+                columns: 1;
+            }
+
+            .doc-title {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body data-page="terms">
+    <div class="stars" id="stars"></div>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">小黑窝</div>
+            <ul class="nav-menu">
+                <li><a href="/">首页</a></li>
+                <li><a href="xiaoheiwo.html">小黑窝</a></li>
+                <li><a href="characters.html">角色档案</a></li>
+                <li><a href="story.html">海报与立绘</a></li>
+                <li><a href="series.html">作品系列</a></li>
+                <li><a href="../account.html">通行证</a></li>
+                <li><a href="about.html">关于我们</a></li>
+            </ul>
+            <div class="user-area" id="userArea">
+                <a class="pa-login-btn" href="../account.html#pass">通行证登录</a>
+            </div>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="doc-container">
+        <div class="doc-card">
+            <h1 class="doc-title">小黑窝服务条款</h1>
+            <p class="doc-meta">最近更新：2026 年 12 月 19 日 · 生效日期：2026 年 12 月 19 日 · 适用于 xiaoheiwo.cn 及其下属全部页面、聊天室、插件中心与配套客户端</p>
+
+            <div class="doc-toc">
+                <p>目录</p>
+                <ol>
+                    <li><a href="#t1">条款的接受与适用</a></li>
+                    <li><a href="#t2">服务说明</a></li>
+                    <li><a href="#t3">账号注册与安全</a></li>
+                    <li><a href="#t4">用户行为规范</a></li>
+                    <li><a href="#t5">你发布的内容</a></li>
+                    <li><a href="#t6">知识产权与 IP 声明</a></li>
+                    <li><a href="#t7">插件与第三方内容</a></li>
+                    <li><a href="#t8">禁止商业使用</a></li>
+                    <li><a href="#t9">赞助说明</a></li>
+                    <li><a href="#t10">服务变更、中止与终止</a></li>
+                    <li><a href="#t11">免责与责任限制</a></li>
+                    <li><a href="#t12">违约处理</a></li>
+                    <li><a href="#t13">条款更新</a></li>
+                    <li><a href="#t14">争议解决与法律适用</a></li>
+                    <li><a href="#t15">联系我们</a></li>
+                </ol>
+            </div>
+
+            <h2 id="t1">一、条款的接受与适用</h2>
+            <p>本条款是你与小黑窝（以下称“本站”，由 B 站 团长MC--墨盒立方工作室运营）之间关于使用本站服务的约定。你访问、注册或使用本站任何功能，即表示你已阅读、理解并同意本条款及<a href="privacy.html">《小黑窝隐私政策》</a>。</p>
+            <p>若你未满 18 周岁，应在监护人知情并同意的情况下使用本站；若你未满 14 周岁，请在监护人陪同下阅读本条款。</p>
+            <p>若你不同意本条款的任何内容，请立即停止使用本站。</p>
+
+            <h2 id="t2">二、服务说明</h2>
+            <p>本站是一个<strong>非商业性的粉丝社区项目</strong>，主要提供以下功能：</p>
+            <ul>
+                <li>《罗小黑战记》相关资料展示：角色档案、故事线、作品系列、海报与立绘；</li>
+                <li>通行证系统：注册、登录、资料管理；</li>
+                <li>聊天室：公共聊天、房间、图片与表情、在线列表；</li>
+                <li>插件中心与小程序：由本站或第三方开发者提供的扩展功能；</li>
+                <li>音乐播放器、编码转换等辅助工具；</li>
+                <li>Live2D 展示、互动小游戏及桌面 / 安卓客户端。</li>
+            </ul>
+            <p>本站服务按“现状”提供，可能因维护、升级、网络或服务器原因临时中断。我们会尽力提前告知计划内维护。</p>
+
+            <h2 id="t3">三、账号注册与安全</h2>
+            <ul>
+                <li>注册需提供有效邮箱并通过验证码校验，请确保信息真实可用，以便找回账号。</li>
+                <li>你应妥善保管账号与密码，不得将账号出借、转让、出租或出售给他人。</li>
+                <li>以你的账号进行的操作视为你本人的行为，由此产生的后果由你承担；如发现账号被他人使用，请立即修改密码并联系我们。</li>
+                <li>不得使用他人信息注册，不得批量注册、使用自动化脚本注册或养号。</li>
+                <li>昵称、头像不得包含违法、侮辱、冒充官方或管理人员的內容。</li>
+                <li>你可以申请注销账号。注销后账号数据将按隐私政策处理且不可恢复。</li>
+            </ul>
+
+            <h2 id="t4">四、用户行为规范</h2>
+            <p>你承诺遵守法律法规及公序良俗，不得利用本站从事或发布下列内容与行为：</p>
+            <ul>
+                <li>违反宪法、法律法规，危害国家安全、泄露国家秘密、破坏民族团结的内容；</li>
+                <li>色情、暴力、血腥、恐怖、赌博、毒品、诈骗、传销及教唆犯罪的内容；</li>
+                <li>侮辱、诽谤、辱骂、人身攻击、歧视、骚扰、恶意举报或人肉搜索他人；</li>
+                <li>侵犯他人著作权、商标权、专利权、肖像权、名誉权、隐私权等合法权益的内容；</li>
+                <li>未经授权发布他人作品、付费资源、盗版动画、破解软件或外挂；</li>
+                <li>发布广告、刷屏、灌水、无意义重复内容、引流链接或推广其他平台；</li>
+                <li>冒充本站管理人员、官方账号或他人身份；</li>
+                <li>传播计算机病毒、木马、恶意脚本，或对本站实施攻击、扫描、拖库、压力测试；</li>
+                <li>使用爬虫、机器人或其他自动化手段批量抓取本站数据或接口；</li>
+                <li>干扰聊天室正常运行，例如恶意刷礼物、刷屏、滥用 @ 提及、恶意占用昵称；</li>
+                <li>其他违反法律法规、本条款或社区公序良俗的行为。</li>
+            </ul>
+            <p>若你发现违规内容，可通过聊天室举报功能或下方联系方式告知我们。</p>
+
+            <h2 id="t5">五、你发布的内容</h2>
+            <ul>
+                <li>你对自己在聊天室、论坛、插件中心发布的消息、图片、插件等内容的合法性负责，并保证拥有相应权利或已获得授权。</li>
+                <li>你保留自己原创内容的著作权。为展示、存储、传输与备份这些内容，你授予本站一项<strong>非独占、免费、可转授权给必要的技术服务方</strong>的使用许可，范围仅限于运营本站所必需。</li>
+                <li>聊天室与论坛属于公开区域，你发布的内容对其他用户可见，可能被他人截图或转发。请勿发布身份证号、住址、电话等个人敏感信息。</li>
+                <li>本站有权（但无义务）对内容进行审核、折叠、删除或限制展示；对涉嫌违法的内容，可能依法向有关部门报告。</li>
+                <li>你删除内容后，本站会在合理期限内停止展示；但为备份、审计或处理争议所必需，可能在有限范围内保留副本。</li>
+            </ul>
+
+            <h2 id="t6">六、知识产权与 IP 声明</h2>
+            <p>本站为非商业性粉丝社区项目，未获得《罗小黑战记》官方授权。所有涉及“罗小黑战记”及相关角色、形象、剧照、音乐、模型、作品的内容，其著作权、商标权等知识产权均归<strong>原作者及寒木春华动画工作室</strong>所有。</p>
+            <ul>
+                <li>本站展示的相关素材仅用于个人学习、欣赏与交流，不得用于任何商业用途；</li>
+                <li>本站的页面设计、原创代码、图标与文案归本站运营者所有，未经许可不得复制、镜像或用于商业项目；</li>
+                <li>如权利人认为本站内容侵犯其合法权益，请联系我们，我们将在核实后及时删除或下架相关内容；</li>
+                <li>转载本站原创内容请注明来源并保留原文链接，不得删改署名。</li>
+            </ul>
+
+            <h2 id="t7">七、插件与第三方内容</h2>
+            <ul>
+                <li>插件中心中的插件由本站或第三方开发者提供，插件页会标注作者信息。</li>
+                <li>第三方插件的行为（包括其网络请求、数据处理与功能实现）由开发者自行负责，本站仅提供分发与运行环境。</li>
+                <li>安装第三方插件前请自行评估风险；因插件导致的账号异常、数据丢失或设备问题，本站不承担赔偿责任，但会协助排查并下架存在明显恶意的插件。</li>
+                <li>插件不得包含恶意代码、窃取用户信息、绕过本站权限控制或用于商业推广。</li>
+            </ul>
+
+            <h2 id="t8">八、禁止商业使用</h2>
+            <p>未经书面许可，任何人不得将本站服务或本站内容用于商业目的，包括但不限于：出售本站账号、出售插件、将本站资源打包售卖、在商业培训或商业产品中使用本站素材、以本站名义招商或收费。</p>
+            <p>本站提供的公开仓库代码仅授权你按仓库中声明的许可协议使用；如仓库未声明许可，则默认保留所有权利。</p>
+
+            <h2 id="t9">九、赞助说明</h2>
+            <p>本站可能接受自愿赞助，用于服务器与维护成本。赞助<strong>完全自愿</strong>，不构成任何交易、购买或投资，也不附带会员权益、优先服务或其他承诺。赞助款项原则上不予退还。</p>
+
+            <h2 id="t10">十、服务变更、中止与终止</h2>
+            <ul>
+                <li>本站可能新增、修改或下线部分功能，并会在页面或公告中说明。</li>
+                <li>出现下列情形时，本站可中止或终止向你提供服务：严重违反本条款、发布违法内容、攻击本站、长期不活跃的异常账号、应司法机关或主管部门要求。</li>
+                <li>本站因运营调整决定整体停止服务时，会提前在站内公告，并给予合理时间供你备份自己发布的内容。</li>
+                <li>服务终止后，本条款中关于知识产权、免责与责任限制、争议解决的条款继续有效。</li>
+            </ul>
+
+            <h2 id="t11">十一、免责与责任限制</h2>
+            <ul>
+                <li>本站为免费的非商业项目，按“现状”与“可得”状态提供服务，不保证服务不中断、无错误或完全满足你的特定需求。</li>
+                <li>因网络故障、服务器维护、第三方服务中断、不可抗力（自然灾害、政策调整、黑客攻击等）导致的服务中断或数据损失，本站不承担赔偿责任，但会尽力恢复。</li>
+                <li>用户之间因聊天、交易、纠纷产生的争议由当事人自行解决，本站可在必要时提供必要的信息协助，但不承担连带责任。</li>
+                <li>本站不对用户发布内容的真实性、准确性、合法性作担保；你因信赖他人发布的内容而产生的损失，本站不承担责任。</li>
+                <li>在法律允许的最大范围内，本站对你承担的赔偿责任总额不超过你因使用本站而实际支付的费用（本站服务免费，故通常为零）。</li>
+            </ul>
+            <div class="doc-note">本条不排除或限制依法不能排除或限制的责任。</div>
+
+            <h2 id="t12">十二、违约处理</h2>
+            <p>若你违反本条款，本站可视情节采取以下一项或多项措施：</p>
+            <ul>
+                <li>删除、折叠或屏蔽违规内容；</li>
+                <li>警告、禁言、限制发言频率；</li>
+                <li>限制部分功能（如禁止上传、禁止使用插件中心）；</li>
+                <li>暂停或永久封禁账号；</li>
+                <li>对涉嫌违法的行为，保存证据并向有关部门报告。</li>
+            </ul>
+            <p>如你认为处理有误，可通过下方邮箱申诉，我们会在核实后答复。</p>
+
+            <h2 id="t13">十三、条款更新</h2>
+            <p>本站可能根据功能调整或法律要求修订本条款。修订后的条款在本页面公布并标注更新日期，重大变更会通过站内公告另行提示。若你在条款更新后继续使用本站，即视为接受修订后的条款。</p>
+
+            <h2 id="t14">十四、争议解决与法律适用</h2>
+            <p>本条款的订立、执行与解释适用中华人民共和国法律（不含港澳台地区法律）。因本条款产生的争议，双方应友好协商解决；协商不成的，可向本站运营者所在地有管辖权的人民法院提起诉讼。</p>
+
+            <h2 id="t15">十五、联系我们</h2>
+            <ul>
+                <li>邮箱：<a href="mailto:tuanzhangmc2@outlook.com">tuanzhangmc2@outlook.com</a></li>
+                <li>QQ 粉丝群：927612521</li>
+                <li>B 站：<a href="https://space.bilibili.com/3546612500531513" target="_blank" rel="noopener">B站 团长MC</a></li>
+            </ul>
+            <p>相关文档：<a href="privacy.html">《小黑窝隐私政策》</a>。</p>
+        </div>
+
+        <div class="footer">
+            <p>© 2026 B站 团长MC--墨盒立方工作室 &nbsp;|&nbsp; IP 版权归 寒木春华动画工作室 所有 &nbsp;·&nbsp; <a href="javascript:void(0)" onclick="var d=this.parentNode.nextElementSibling;d.style.display=d.style.display==='none'?'block':'none';" style="color:inherit;text-decoration:underline;opacity:0.8;">免责声明</a> &nbsp;·&nbsp; <a href="privacy.html">隐私政策</a> &nbsp;·&nbsp; <a href="terms.html">服务条款</a></p>
+            <p style="display:none; margin-top:6px; font-size:0.78rem; opacity:0.75; line-height:1.7;">免责声明：本站为非商业性粉丝社区项目，仅为用户提供信息交流与身份认证服务。所有涉及“罗小黑战记”及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有。本站未获官方授权，如有侵权请联系管理员删除。</p>
+        </div>
+    </div>
+
+    <script src="../script.js?v=20261212a"></script>
+</body>
+</html>
