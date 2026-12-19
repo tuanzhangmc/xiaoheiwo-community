@@ -517,11 +517,21 @@ document.addEventListener('DOMContentLoaded', function() {
     // 角色档案页容器很高且带弹窗，倾斜动画会让弹窗错位，这里禁用
     const noTilt = document.body.getAttribute('data-page') === 'characters';
     if (container && !noTilt) {
+        const clamp01 = function (v) { return Math.max(-0.5, Math.min(0.5, v)); };
         document.addEventListener('mousemove', function(e) {
-            const rect = container.getBoundingClientRect();
-            const x = (e.clientX - rect.left) / rect.width - 0.5;
-            const y = (e.clientY - rect.top) / rect.height - 0.5;
-
+            // 旋转绕元素中心轴进行，中心点不随 transform 变化；用中心 + 未变换的布局尺寸计算，
+            // 避免 getBoundingClientRect 被旋转后的画面反过来影响坐标，导致越转越猛
+            const r = container.getBoundingClientRect();
+            const w = container.offsetWidth || 1;
+            const h = container.offsetHeight || 1;
+            const px = e.clientX - (r.left + r.width / 2 - w / 2);
+            const py = e.clientY - (r.top + r.height / 2 - h / 2);
+            if (px < 0 || px > w || py < 0 || py > h) {
+                container.style.transform = 'perspective(1000px) rotateY(0deg) rotateX(0deg)';
+                return;
+            }
+            const x = clamp01(px / w - 0.5);
+            const y = clamp01(py / h - 0.5);
             container.style.transform = `perspective(1000px) rotateY(${x * 5}deg) rotateX(${-y * 5}deg)`;
         });
 
