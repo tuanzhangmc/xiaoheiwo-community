@@ -1038,6 +1038,44 @@ body::before {
 
     <div class="user-section">
       <div class="admin-section-title">
+        <h2>恶搞页面（funnyboon）</h2>
+        <span class="count" id="prankStatusBadge">加载中...</span>
+      </div>
+      <div class="add-user-card">
+        <h3>上传恶搞 HTML 并实时覆盖页面</h3>
+        <div class="ann-form">
+          <div class="form-group">
+            <label>覆盖级别</label>
+            <select class="form-input" id="prankLevel">
+              <option value="1">主站（首页、主站各页面、通行证页）</option>
+              <option value="2">主站 + 除聊天室/论坛外的分站</option>
+              <option value="3">小黑窝域名下所有页面（含聊天室 / 论坛）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>恶搞 HTML 文件（.html / .htm，不超过 2MB）</label>
+            <input type="file" id="prankFile" accept=".html,.htm,text/html" onchange="onPrankFileChange(this)">
+            <div class="hint" id="prankFileInfo" style="margin-top:6px;"></div>
+          </div>
+          <div class="form-group">
+            <label>破绽约定（funnyboon）</label>
+            <div class="hint" style="line-height:1.8;">
+              在恶搞 HTML 里给「破绽」元素加 <code>funnyboon</code> 属性（或 <code>data-funnyboon</code> / <code>id="funnyboon"</code> / <code>class="funnyboon"</code>），
+              用户找到并点击它即返回原页面；恶搞页脚本也可调用 <code>window.funnyboon.restore()</code> 返回。<br>
+              建议把恶搞页的样式和脚本内联或使用绝对路径；后台页面始终不参与覆盖。
+            </div>
+          </div>
+          <div class="ann-actions">
+            <button class="btn-add-user" id="prankApplyBtn" onclick="uploadAndApplyPrank()">上传并应用</button>
+            <button class="btn-action" id="prankDisableBtn" onclick="disablePrank()">停止恶搞</button>
+            <span class="hint" id="prankStateText">加载中...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="user-section">
+      <div class="admin-section-title">
         <h2>用户管理</h2>
         <span class="count" id="userCount">加载中...</span>
       </div>
@@ -1202,6 +1240,10 @@ const API = {
   announceUpload: '/api/yaoLing/admin/announcement/upload',
   qqGroups: '/api/yaoLing/qq-groups',
   qqGroupsSave: '/api/yaoLing/admin/qq-groups',
+  prankStatus: '/api/yaoLing/prank/status',
+  prankUpload: '/api/yaoLing/admin/prank/upload',
+  prankApply: '/api/yaoLing/admin/prank/apply',
+  prankDisable: '/api/yaoLing/admin/prank/disable',
 };
 let currentUser = null;
 let sitesData = [];
@@ -1261,6 +1303,7 @@ async function checkAdmin() {
       loadSiteContent();
       loadAnnouncements();
       loadQQGroups();
+      loadPrankStatus();
       return true;
     }
   } catch (e) { console.error(e); }
@@ -2565,6 +2608,124 @@ async function deleteQQGroup(number) {
   const list = qqGroups.filter(x => String(x.number) !== String(number));
   const ok = await persistQQGroups(list, '群名片已删除');
   if (ok && String(qqEditingNumber) === String(number)) resetQQForm();
+}
+
+/* ===== 恶搞页面（funnyboon）===== */
+let prankFileContent = '';
+let prankFileName = '';
+
+function onPrankFileChange(input) {
+  const file = input.files && input.files[0];
+  const info = document.getElementById('prankFileInfo');
+  prankFileContent = '';
+  prankFileName = '';
+  if (!file) { if (info) info.textContent = ''; return; }
+  if (!/\.(html?|HTML?)$/.test(file.name)) {
+    showToast('请选择 .html 或 .htm 文件', true);
+    input.value = '';
+    if (info) info.textContent = '';
+    return;
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    showToast('HTML 文件不能超过 2MB', true);
+    input.value = '';
+    if (info) info.textContent = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function (ev) {
+    prankFileContent = String(ev.target.result || '');
+    prankFileName = file.name;
+    if (info) info.textContent = '已选择：' + file.name + '（' + (file.size / 1024).toFixed(1) + ' KB）';
+  };
+  reader.onerror = function () { showToast('读取文件失败', true); };
+  reader.readAsText(file, 'utf-8');
+}
+
+function renderPrankStatus(data) {
+  const badge = document.getElementById('prankStatusBadge');
+  const stateText = document.getElementById('prankStateText');
+  const cfg = (data && data.config) || {};
+  if (cfg.enabled) {
+    const levelNames = { 1: '主站', 2: '主站 + 除聊天室/论坛外的分站', 3: '小黑窝域名下所有页面' };
+    if (badge) badge.textContent = '运行中 · 级别 ' + (cfg.level || 1);
+    if (stateText) {
+      stateText.textContent = '当前已启用：' + (levelNames[cfg.level] || ('级别 ' + cfg.level)) +
+        ' · ' + (cfg.originalName || '恶搞页') +
+        (cfg.updatedAt ? ' · ' + new Date(cfg.updatedAt).toLocaleString() : '');
+    }
+    const sel = document.getElementById('prankLevel');
+    if (sel && cfg.level) sel.value = String(cfg.level);
+  } else {
+    if (badge) badge.textContent = cfg.hasHtml ? '已停止（已上传 HTML）' : '未启用';
+    if (stateText) {
+      stateText.textContent = cfg.hasHtml
+        ? '当前未启用；已上传：' + (cfg.originalName || '恶搞页') + '，选择级别后可再次应用'
+        : '当前未启用，请上传恶搞 HTML';
+    }
+  }
+  const disableBtn = document.getElementById('prankDisableBtn');
+  if (disableBtn) disableBtn.disabled = !cfg.enabled;
+}
+
+async function loadPrankStatus() {
+  try {
+    const res = await fetch(API.prankStatus, { credentials: 'include' });
+    const data = await parseJson(res);
+    if (data.success) renderPrankStatus(data);
+    else showToast(data.error || '恶搞状态加载失败', true);
+  } catch (e) { showNetError(e); }
+}
+
+async function uploadAndApplyPrank() {
+  if (!prankFileContent) { showToast('请先选择要上传的 HTML 文件', true); return; }
+  const level = parseInt(document.getElementById('prankLevel').value, 10) || 1;
+  const btn = document.getElementById('prankApplyBtn');
+  btn.disabled = true;
+  btn.textContent = '上传中...';
+  try {
+    const upRes = await fetch(API.prankUpload, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ html: prankFileContent, filename: prankFileName })
+    });
+    const upData = await parseJson(upRes);
+    if (!upData.success) { showToast(upData.error || '上传失败', true); return; }
+    btn.textContent = '应用中...';
+    const apRes = await fetch(API.prankApply, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ level: level })
+    });
+    const apData = await parseJson(apRes);
+    if (!apData.success) { showToast(apData.error || '应用失败', true); return; }
+    showToast('已应用，页面立即生效');
+    loadPrankStatus();
+  } catch (e) {
+    showNetError(e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '上传并应用';
+  }
+}
+
+async function disablePrank() {
+  if (!confirm('确定停止恶搞？所有页面将立刻恢复正常')) return;
+  const btn = document.getElementById('prankDisableBtn');
+  btn.disabled = true;
+  try {
+    const res = await fetch(API.prankDisable, { method: 'POST', credentials: 'include' });
+    const data = await parseJson(res);
+    if (data.success) {
+      showToast(data.message || '已停止恶搞');
+      loadPrankStatus();
+    } else {
+      showToast(data.error || '停止失败', true);
+      btn.disabled = false;
+    }
+  } catch (e) { showNetError(e); btn.disabled = false; }
 }
 
 checkAdmin();

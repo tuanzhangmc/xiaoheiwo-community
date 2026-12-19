@@ -19,6 +19,10 @@ if (!fs.existsSync(PASS_DATA_DIR)) fs.mkdirSync(PASS_DATA_DIR, { recursive: true
 const SITE_CONTENT_FILE = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/data/site-content.json');
 const SITE_UPLOAD_DIR = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/uploads/site');
 
+// 恶搞页面（funnyboon）：后台上传 HTML，按级别实时覆盖访客页面；页面里带 funnyboon 标记的破绽被点击后返回原页面
+const PRANK_CONFIG_FILE = path.join(PASS_DATA_DIR, 'funnyboon.json');
+const PRANK_HTML_DIR = path.join(PASS_DATA_DIR, 'funnyboon');
+
 // 主站公告：后台发布，全站弹窗实时同步
 const ANNOUNCE_FILE = path.join(PASS_DATA_DIR, 'announcements.json');
 const ANNOUNCE_UPLOAD_DIR = path.join(SITE_ROOT, 'htdocs/xiaoheiwo/uploads/announcements');
@@ -1355,6 +1359,26 @@ const server = http.createServer(async (req, res) => {
       return handleSiteUpload(req, res);
     }
 
+    // === 恶搞页面（funnyboon）===
+    if (pathname === '/api/yaoLing/prank/status' && req.method === 'GET') {
+      return handlePrankStatus(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/prank/upload' && req.method === 'POST') {
+      return handlePrankUpload(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/prank/apply' && req.method === 'POST') {
+      return handlePrankApply(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/prank/disable' && req.method === 'POST') {
+      return handlePrankDisable(req, res);
+    }
+    if (pathname === '/api/yaoLing/prank/check' && req.method === 'GET') {
+      return handlePrankCheck(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/prank/html' && req.method === 'GET') {
+      return handlePrankHtml(req, res);
+    }
+
     // === 主站公告 ===
     if (pathname === '/api/yaoLing/announcements' && req.method === 'GET') {
       return handleAnnouncementList(req, res);
@@ -2620,6 +2644,164 @@ async function handleSiteUpload(req, res) {
   } catch (e) {
     console.error('[Site] 图片上传失败:', e.message);
     sendJSON(res, 500, { success: false, error: '上传失败: ' + e.message });
+  }
+}
+
+// ===== 恶搞页面（funnyboon）：上传 HTML + 按级别实时覆盖 + 破绽点击返回 =====
+function readPrankConfig() {
+  try {
+    if (fs.existsSync(PRANK_CONFIG_FILE)) {
+      const c = JSON.parse(fs.readFileSync(PRANK_CONFIG_FILE, 'utf-8'));
+      if (c && typeof c === 'object') return c;
+    }
+  } catch (e) { console.error('[Prank] 读取配置失败:', e.message); }
+  return { enabled: false, level: 1, htmlFile: '', originalName: '', size: 0, updatedAt: 0, updatedBy: '' };
+}
+function savePrankConfig(cfg) {
+  fs.mkdirSync(path.dirname(PRANK_CONFIG_FILE), { recursive: true });
+  fs.writeFileSync(PRANK_CONFIG_FILE, JSON.stringify(cfg, null, 2), 'utf-8');
+}
+function normalizePrankPath(p) {
+  let s = String(p || '').split('?')[0].split('#')[0].trim();
+  if (!s) return '/';
+  if (!s.startsWith('/')) s = '/' + s;
+  s = s.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
+  try { s = decodeURIComponent(s); } catch (e) { /* 保留原样 */ }
+  return s;
+}
+// 页面层级：1=主站（首页/主站页面/通行证页） 2=除聊天室论坛外的分站 3=聊天室/论坛 0=不参与（后台页面等）
+function prankLevelForPath(p) {
+  const s = normalizePrankPath(p);
+  // 后台页面始终不恶搞，避免管理员把自己锁在外面
+  if (/\/admin\.html$/i.test(s)) return 0;
+  if (s === '/' || s === '/index.html') return 1;
+  if (s.startsWith('/xiaoheiwo/chat/')) return 3;
+  if (s.startsWith('/xiaoheiwo/pages/') || s === '/xiaoheiwo/account.html' || s === '/xiaoheiwo/yaoling/index.html') return 1;
+  return 2;
+}
+function prankHtmlPath(cfg) {
+  if (!cfg || !cfg.htmlFile) return '';
+  return path.join(PRANK_HTML_DIR, path.basename(String(cfg.htmlFile)));
+}
+function handlePrankStatus(req, res) {
+  const admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  const cfg = readPrankConfig();
+  const htmlPath = prankHtmlPath(cfg);
+  const hasHtml = !!(htmlPath && fs.existsSync(htmlPath));
+  sendJSON(res, 200, {
+    success: true,
+    config: {
+      enabled: !!cfg.enabled && hasHtml,
+      level: Number(cfg.level) || 1,
+      originalName: cfg.originalName || '',
+      size: Number(cfg.size) || 0,
+      updatedAt: cfg.updatedAt || 0,
+      updatedBy: cfg.updatedBy || '',
+      hasHtml
+    },
+    htmlUrl: hasHtml ? '/api/yaoLing/prank/html?v=' + encodeURIComponent(String(cfg.updatedAt || 0)) : ''
+  });
+}
+async function handlePrankUpload(req, res) {
+  const admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  try {
+    const body = await readBody(req, 8 * 1024 * 1024);
+    const html = body && body.html;
+    if (typeof html !== 'string' || !html.trim()) {
+      return sendJSON(res, 400, { success: false, error: '请上传 HTML 文件' });
+    }
+    const buf = Buffer.from(html, 'utf-8');
+    if (buf.length > 2 * 1024 * 1024) {
+      return sendJSON(res, 400, { success: false, error: 'HTML 文件不能超过 2MB' });
+    }
+    fs.mkdirSync(PRANK_HTML_DIR, { recursive: true });
+    // 每次上传写入新文件并清理旧文件
+    const filename = 'prank-' + Date.now() + '.html';
+    for (const f of fs.readdirSync(PRANK_HTML_DIR)) {
+      if (/^prank-.*\.html$/i.test(f)) { try { fs.unlinkSync(path.join(PRANK_HTML_DIR, f)); } catch (e) {} }
+    }
+    fs.writeFileSync(path.join(PRANK_HTML_DIR, filename), buf);
+    const cfg = readPrankConfig();
+    cfg.htmlFile = filename;
+    cfg.originalName = String((body && body.filename) || 'prank.html').slice(0, 120);
+    cfg.size = buf.length;
+    cfg.updatedAt = Date.now();
+    cfg.updatedBy = admin.user.username;
+    savePrankConfig(cfg);
+    console.log('[Prank] 恶搞 HTML 已上传 by', admin.user.username, '(' + buf.length + ' bytes)');
+    sendJSON(res, 200, { success: true, message: '已上传', updatedAt: cfg.updatedAt, size: cfg.size });
+  } catch (e) {
+    console.error('[Prank] 上传失败:', e.message);
+    sendJSON(res, 500, { success: false, error: '上传失败: ' + e.message });
+  }
+}
+async function handlePrankApply(req, res) {
+  const admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  try {
+    const body = await readBody(req);
+    const level = parseInt(body && body.level, 10);
+    if (![1, 2, 3].includes(level)) return sendJSON(res, 400, { success: false, error: '级别无效' });
+    const cfg = readPrankConfig();
+    const htmlPath = prankHtmlPath(cfg);
+    if (!htmlPath || !fs.existsSync(htmlPath)) return sendJSON(res, 400, { success: false, error: '请先上传恶搞 HTML' });
+    cfg.enabled = true;
+    cfg.level = level;
+    cfg.appliedAt = Date.now();
+    cfg.appliedBy = admin.user.username;
+    savePrankConfig(cfg);
+    console.log('[Prank] 已应用恶搞页面 级别', level, 'by', admin.user.username);
+    sendJSON(res, 200, { success: true, message: '已应用，立即生效' });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: '应用失败: ' + e.message });
+  }
+}
+function handlePrankDisable(req, res) {
+  const admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  const cfg = readPrankConfig();
+  cfg.enabled = false;
+  cfg.updatedAt = Date.now();
+  savePrankConfig(cfg);
+  console.log('[Prank] 已停止恶搞 by', admin.user.username);
+  sendJSON(res, 200, { success: true, message: '已停止恶搞' });
+}
+function handlePrankCheck(req, res, url) {
+  res.setHeader('Cache-Control', 'no-store');
+  const cfg = readPrankConfig();
+  if (!cfg.enabled || !cfg.htmlFile) return sendJSON(res, 200, { success: true, active: false });
+  const need = prankLevelForPath(url.searchParams.get('path') || '/');
+  const level = Number(cfg.level) || 1;
+  if (!need || level < need) return sendJSON(res, 200, { success: true, active: false });
+  const htmlPath = prankHtmlPath(cfg);
+  if (!fs.existsSync(htmlPath)) return sendJSON(res, 200, { success: true, active: false });
+  sendJSON(res, 200, {
+    success: true,
+    active: true,
+    version: cfg.updatedAt || 0,
+    htmlUrl: '/api/yaoLing/prank/html?v=' + encodeURIComponent(String(cfg.updatedAt || 0))
+  });
+}
+function handlePrankHtml(req, res) {
+  const cfg = readPrankConfig();
+  const htmlPath = cfg.enabled ? prankHtmlPath(cfg) : '';
+  if (!htmlPath || !fs.existsSync(htmlPath)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
+    return;
+  }
+  try {
+    const buf = fs.readFileSync(htmlPath);
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store, no-cache, must-revalidate'
+    });
+    res.end(buf);
+  } catch (e) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
   }
 }
 
