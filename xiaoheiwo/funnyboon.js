@@ -11,6 +11,9 @@
     var loadTimer = null;
     var originalTitle = '';
     var titleChanged = false;
+    var prankActive = false;
+    var pageMediaTimer = null;
+    var origMediaPlay = null;
 
     // 破绽选择器：恶搞 HTML 里带 funnyboon 属性 / data-funnyboon / id=funnyboon / class=funnyboon 的元素
     var BOON_SELECTOR = '[funnyboon],[data-funnyboon],#funnyboon,.funnyboon';
@@ -25,6 +28,45 @@
         try { docEl.style.visibility = ''; } catch (e) {}
     }
 
+    // 暂停原页面上所有正在播放的音频/视频（恶搞页覆盖期间原页面不要有音乐）
+    function stopPageMedia() {
+        try {
+            var list = document.querySelectorAll('audio, video');
+            for (var i = 0; i < list.length; i++) {
+                try {
+                    if (!list[i].paused) list[i].pause();
+                } catch (e) {}
+            }
+        } catch (e) {}
+    }
+
+    function startBlockMedia() {
+        prankActive = true;
+        stopPageMedia();
+        if (!pageMediaTimer) pageMediaTimer = setInterval(stopPageMedia, 500);
+    }
+
+    function stopBlockMedia() {
+        prankActive = false;
+        if (pageMediaTimer) { clearInterval(pageMediaTimer); pageMediaTimer = null; }
+        stopPageMedia();
+    }
+
+    // 覆盖期间拦截一切音频/视频播放（含页面脚本稍后自动播放的背景音乐）
+    function patchMediaPlay() {
+        try {
+            if (origMediaPlay || !window.HTMLMediaElement) return;
+            origMediaPlay = window.HTMLMediaElement.prototype.play;
+            window.HTMLMediaElement.prototype.play = function () {
+                if (prankActive) {
+                    try { this.pause(); } catch (e) {}
+                    return Promise.resolve();
+                }
+                return origMediaPlay.apply(this, arguments);
+            };
+        } catch (e) {}
+    }
+
     function cleanupOverlay() {
         if (overlay && overlay.parentNode) {
             try { overlay.parentNode.removeChild(overlay); } catch (e) {}
@@ -37,6 +79,7 @@
             titleChanged = false;
             try { document.title = originalTitle; } catch (e) {}
         }
+        stopBlockMedia();
     }
 
     // 返回原页面：收起覆盖层，并记住本页已找到过破绽（本次会话不再覆盖该页）
@@ -90,6 +133,7 @@
             titleChanged = true;
             try { document.title = 'error503'; } catch (e) {}
         }
+        startBlockMedia();
         overlay = document.createElement('iframe');
         overlay.id = 'funnyboonFrame';
         overlay.setAttribute('title', '');
@@ -138,6 +182,8 @@
     }
 
     if (isBypassed()) return;
+
+    patchMediaPlay();
 
     // 先藏住原页面，避免原内容闪现；接口异常/超时时兜底恢复
     try { docEl.style.visibility = 'hidden'; } catch (e) {}
