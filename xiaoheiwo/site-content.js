@@ -116,11 +116,18 @@
                 return '<div class="team-section">'
                     + '<div class="contrib-group-title"><span class="contrib-group-dot"></span>' + esc(g.group) + '</div>'
                     + g.items.map(function (p) {
+                        var roles = [];
+                        if (p.role) roles.push(p.role);
+                        if (Array.isArray(p.tags)) {
+                            p.tags.forEach(function (t) { if (t) roles.push(t); });
+                        }
                         return '<div class="dev-list-item">'
-                            + '<div class="dev-list-avatar" data-bili-mid="' + biliMid(p.link) + '">' + PERSON_ICON + '</div>'
+                            + (p.avatar
+                                ? '<div class="dev-list-avatar"><img src="' + attr(p.avatar) + '" alt="' + attr(p.name) + '"></div>'
+                                : '<div class="dev-list-avatar" data-bili-mid="' + biliMid(p.link) + '">' + PERSON_ICON + '</div>')
                             + '<div class="dev-list-info">'
                             + '<div class="dev-list-name-row"><span class="dev-name">' + esc(p.name) + '</span>'
-                            + (p.role ? '<span class="dev-role">' + esc(p.role) + '</span>' : '')
+                            + roles.map(function (r) { return '<span class="dev-role">' + esc(r) + '</span>'; }).join('')
                             + '</div>'
                             + (p.desc ? '<span class="contrib-desc">' + esc(p.desc) + '</span>' : '')
                             + (p.link ? '<a class="dev-link" href="' + attr(p.link) + '" target="_blank">' + BILI_ICON + 'B站主页</a>' : '')

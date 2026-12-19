@@ -77,8 +77,19 @@
      "group": "开发人员",
      "name": "潇绒",
      "role": "湘竹会馆开发者",
+     "tags": [
+      "拾灵论坛站长"
+     ],
      "desc": "",
      "link": "https://space.bilibili.com/6646656"
+    },
+    {
+     "group": "开发人员",
+     "name": "佳霖",
+     "role": "西木会馆馆长",
+     "desc": "",
+     "link": "",
+     "avatar": "/xiaoheiwo/images/team/jialin.jpg"
     },
     {
      "group": "贡献者（排名不分先后）",
