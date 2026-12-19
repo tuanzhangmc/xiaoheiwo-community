@@ -8,6 +8,7 @@
     var PERSON_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>';
     var HEART_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>';
     var BILI_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon></svg>';
+    var DOUYIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3v11.5a4.5 4.5 0 1 1-3-4.24"></path><path d="M15 3c.6 2.4 2.2 4 4.8 4.3"></path></svg>';
 
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -130,7 +131,9 @@
                             + roles.map(function (r) { return '<span class="dev-role">' + esc(r) + '</span>'; }).join('')
                             + '</div>'
                             + (p.desc ? '<span class="contrib-desc">' + esc(p.desc) + '</span>' : '')
-                            + (p.link ? '<a class="dev-link" href="' + attr(p.link) + '" target="_blank">' + BILI_ICON + 'B站主页</a>' : '')
+                            + (p.link ? '<a class="dev-link" href="' + attr(p.link) + '" target="_blank" rel="noopener">'
+                                + (p.linkType === 'douyin' ? DOUYIN_ICON + esc(p.linkText || '抖音主页') : BILI_ICON + esc(p.linkText || 'B站主页'))
+                                + '</a>' : '')
                             + '</div></div>';
                     }).join('')
                     + '</div>';
