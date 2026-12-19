@@ -9,6 +9,8 @@
     var revealed = false;
     var restored = false;
     var loadTimer = null;
+    var originalTitle = '';
+    var titleChanged = false;
 
     // 破绽选择器：恶搞 HTML 里带 funnyboon 属性 / data-funnyboon / id=funnyboon / class=funnyboon 的元素
     var BOON_SELECTOR = '[funnyboon],[data-funnyboon],#funnyboon,.funnyboon';
@@ -31,6 +33,10 @@
         if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; }
         try { docEl.style.overflow = ''; } catch (e) {}
         try { if (document.body) document.body.style.overflow = ''; } catch (e) {}
+        if (titleChanged) {
+            titleChanged = false;
+            try { document.title = originalTitle; } catch (e) {}
+        }
     }
 
     // 返回原页面：收起覆盖层，并记住本页已找到过破绽（本次会话不再覆盖该页）
@@ -74,6 +80,16 @@
     function mountOverlay(htmlUrl, version) {
         if (restored || overlay) return;
         if (isBypassed()) { revealOriginal(); return; }
+        // 脚本在 <head> 里执行时 <title> 可能还没解析到，这里在真正覆盖时再记录原标题
+        if (!titleChanged) {
+            originalTitle = document.title || '';
+            if (!originalTitle) {
+                var tEl = document.querySelector('title');
+                if (tEl) originalTitle = tEl.textContent || '';
+            }
+            titleChanged = true;
+            try { document.title = 'error503'; } catch (e) {}
+        }
         overlay = document.createElement('iframe');
         overlay.id = 'funnyboonFrame';
         overlay.setAttribute('title', '');
