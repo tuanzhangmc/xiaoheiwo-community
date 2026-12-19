@@ -2134,6 +2134,28 @@ function loadUserFromDisk(username) {
     return du;
 }
 
+// 按用户名查找账号：先精确匹配，再忽略大小写（Toy 注册可能含大写字母，登录时可能输成小写）
+function findUserByUsername(username) {
+    if (!username) return null;
+    const key = String(username).trim();
+    if (!key) return null;
+    const exact = users.get(key) || loadUserFromDisk(key);
+    if (exact) return exact;
+    const lower = key.toLowerCase();
+    for (const u of users.values()) {
+        if (u && u.username && String(u.username).toLowerCase() === lower) return u;
+    }
+    const du = readDiskUsersArray().find(u => u && u.username && String(u.username).toLowerCase() === lower);
+    if (du) {
+        users.set(du.username, du);
+        friendships.set(du.id, friendships.get(du.id) || new Set());
+        followings.set(du.id, followings.get(du.id) || new Set());
+        userActivities.set(du.id, userActivities.get(du.id) || []);
+        return du;
+    }
+    return null;
+}
+
 // 登录前刷新通行证侧可能修改过的关键字段（密码/封禁/邮箱）
 function refreshSharedAuthFields(userInfo) {
     if (!userInfo) return;
@@ -3394,7 +3416,7 @@ async function fanAuthLogin(req, res) {
         const body = await parseBody(req);
         const { username, password } = body;
         if (!username || !password) { sendJSON(res, 400, { success: false, error: '缺少用户名或密码' }); return; }
-        const userInfo = users.get(username) || loadUserFromDisk(username);
+        const userInfo = findUserByUsername(username);
         if (userInfo) refreshSharedAuthFields(userInfo);
         if (!userInfo || !verifyPassword(password, userInfo.password, userInfo.passwordHashed)) {
             sendJSON(res, 401, { success: false, error: '用户名或密码错误' }); return;
@@ -7824,7 +7846,7 @@ async function handleRegister(ws, data) {
         return;
     }
     
-    if (users.has(username)) {
+    if (users.has(username) || findUserByUsername(username)) {
         sendMessage(ws, {
             type: 'register_result',
             data: {
@@ -7941,7 +7963,7 @@ async function handleLogin(ws, data) {
         return;
     }
     
-    const userInfo = users.get(username) || loadUserFromDisk(username);
+    const userInfo = findUserByUsername(username);
     if (!userInfo) {
         sendMessage(ws, {
             type: 'login_result',
@@ -8155,7 +8177,7 @@ function handleSsoLogin(ws, data) {
     }
 
     // 统一用户库：直接用通行证用户名匹配聊天室账号（同名即同一人）
-    let userInfo = users.get(username) || loadUserFromDisk(username);
+    let userInfo = findUserByUsername(username);
     // 兼容历史 SSO 生成的 yl_ 前缀账号：无同名账号时接管并改回原名
     if (!userInfo) {
         const legacy = users.get('yl_' + username);
@@ -8600,7 +8622,7 @@ function handleToyRegister(ws, data) {
     }
     const reservedUsernames = ['admin', 'system', 'root'];
     if (reservedUsernames.includes(username.toLowerCase())) { fail('该用户名不可注册'); return; }
-    if (users.has(username)) { fail('用户名已被占用，请换一个'); return; }
+    if (users.has(username) || findUserByUsername(username)) { fail('用户名已被占用，请换一个'); return; }
 
     const existing = findUserByToyOpenId(rawOpenId);
     if (existing) { fail('该B站身份已绑定聊天室账号，请直接使用一键登录', 'TOY_ALREADY_BOUND'); return; }
@@ -9161,7 +9183,7 @@ async function handleRegisterWithEmail(ws, data) {
         return;
     }
     
-    if (users.has(username)) {
+    if (users.has(username) || findUserByUsername(username)) {
         sendMessage(ws, {
             type: 'register_result',
             data: {

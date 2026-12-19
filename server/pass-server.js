@@ -181,6 +181,18 @@ function getUsers() {
   return map;
 }
 
+// 按用户名查找：先精确匹配，再忽略大小写匹配（Toy 注册可能带大写字母，登录时容易输成小写）
+function findUserByUsername(users, username) {
+  const key = String(username || '').trim();
+  if (!key) return null;
+  if (users[key]) return { key, user: users[key] };
+  const lower = key.toLowerCase();
+  for (const k of Object.keys(users)) {
+    if (k.toLowerCase() === lower) return { key: k, user: users[k] };
+  }
+  return null;
+}
+
 function saveUsers(map) {
   const list = Object.values(map).filter(u => u && u.username);
   db.write(UNIFIED_USERS_FILE, list);
@@ -1496,11 +1508,13 @@ async function handleMcBind(req, res) {
     if (!username || !password) return sendJSON(res, 400, { success: false, error: '请输入通行证用户名和密码' });
 
     const users = getUsers();
-    const user = users[username];
+    const found = findUserByUsername(users, username);
+    const user = found ? found.user : null;
     if (!user) {
       mcAudit('bind_failed', { mcUuid, mcName, username, ip: mcClientIp(req), reason: 'no_user' });
       return sendJSON(res, 401, { success: false, error: '通行证账号不存在，请先到小黑窝注册' });
     }
+    const canonicalUsername = found.key;
     if (!verifyUserPassword(user, password)) {
       mcAudit('bind_failed', { mcUuid, mcName, username, ip: mcClientIp(req), reason: 'bad_password' });
       return sendJSON(res, 401, { success: false, error: '通行证密码错误' });
@@ -1512,26 +1526,26 @@ async function handleMcBind(req, res) {
 
     const bindings = getMcBindings();
     const byMc = bindings[mcUuid];
-    if (byMc && byMc.username !== username) {
+    if (byMc && byMc.username !== canonicalUsername) {
       return sendJSON(res, 409, { success: false, error: '该 Minecraft 账号已绑定通行证：' + byMc.username + '，请先在网站解绑' });
     }
-    const byUser = Object.values(bindings).find(b => b && b.username === username && b.mcUuid !== mcUuid);
+    const byUser = Object.values(bindings).find(b => b && b.username === canonicalUsername && b.mcUuid !== mcUuid);
     if (byUser) {
       return sendJSON(res, 409, { success: false, error: '该通行证已绑定 Minecraft 账号：' + (byUser.mcName || byUser.mcUuid) + '，一个通行证只能绑定一个 MC 账号' });
     }
 
     const now = Date.now();
     bindings[mcUuid] = {
-      mcUuid, mcName, username,
+      mcUuid, mcName, username: canonicalUsername,
       boundAt: (byMc && byMc.boundAt) || now,
       updatedAt: now,
       lastLoginAt: (byMc && byMc.lastLoginAt) || 0,
       lastLoginIp: (byMc && byMc.lastLoginIp) || ''
     };
     saveMcBindings(bindings);
-    mcAudit('bind_success', { mcUuid, mcName, username, ip: mcClientIp(req) });
-    console.log('[MC] 绑定成功:', mcName, '→', username);
-    sendJSON(res, 200, { success: true, username, nickname: user.nickname || username, mcName });
+    mcAudit('bind_success', { mcUuid, mcName, username: canonicalUsername, ip: mcClientIp(req) });
+    console.log('[MC] 绑定成功:', mcName, '→', canonicalUsername);
+    sendJSON(res, 200, { success: true, username: canonicalUsername, nickname: user.nickname || canonicalUsername, mcName });
   } catch (e) {
     sendJSON(res, 500, { success: false, error: e.message });
   }
@@ -1782,7 +1796,7 @@ async function handleRegister(req, res) {
     }
     entry.used = true;
     const users = getUsers();
-    if (users[username]) {
+    if (findUserByUsername(users, username)) {
       return sendJSON(res, 409, { success: false, error: '该账号已被注册' });
     }
     // 邮箱唯一
@@ -1819,7 +1833,9 @@ async function handleLogin(req, res) {
       return sendJSON(res, 400, { success: false, error: '请输入账号和密码' });
     }
     const users = getUsers();
-    const user = users[username];
+    const found = findUserByUsername(users, username);
+    const user = found ? found.user : null;
+    const canonicalUsername = found ? found.key : username;
     if (!user) {
       return sendJSON(res, 401, { success: false, error: '账号不存在' });
     }
@@ -1834,7 +1850,7 @@ async function handleLogin(req, res) {
     const token = generateToken();
     const tokens = getTokens();
     tokens[token] = {
-      username,
+      username: canonicalUsername,
       createdAt: Date.now(),
       expiresAt: Date.now() + PASS_TOKEN_TTL,
       type: 'pass'
@@ -1847,11 +1863,11 @@ async function handleLogin(req, res) {
     // 用户登录记录
     user.loginCount = (user.loginCount || 0) + 1;
     user.lastLoginAt = Date.now();
-    users[username] = user;
+    users[canonicalUsername] = user;
     saveUsers(users);
     // 设置Cookie
     setCookie(res, 'yaoling_token', token, { maxAge: Math.floor(PASS_TOKEN_TTL / 1000), sameSite: 'lax' });
-    console.log('[Pass] 通行证登录:', username, 'ID:', user.id);
+    console.log('[Pass] 通行证登录:', canonicalUsername, 'ID:', user.id);
     sendJSON(res, 200, {
       success: true,
       token,
@@ -2397,7 +2413,8 @@ async function handleSendResetCode(req, res) {
       return sendJSON(res, 400, { success: false, error: '请输入通行证账号' });
     }
     const users = getUsers();
-    const user = users[username];
+    const found = findUserByUsername(users, username);
+    const user = found ? found.user : null;
     if (!user) {
       return sendJSON(res, 404, { success: false, error: '账号不存在' });
     }
@@ -2446,23 +2463,25 @@ async function handleResetPassword(req, res) {
     }
     entry.used = true;
     const users = getUsers();
-    const user = users[username];
+    const found = findUserByUsername(users, username);
+    const user = found ? found.user : null;
     if (!user) {
       return sendJSON(res, 404, { success: false, error: '账号不存在' });
     }
+    const canonicalUsername = found.key;
     setUserPassword(user, newPassword);
     saveUsers(users);
     // 安全：使该用户所有令牌失效
     const tokens = getTokens();
     let removed = 0;
     for (const t in tokens) {
-      if (tokens[t].username === username) {
+      if (tokens[t].username === canonicalUsername) {
         delete tokens[t];
         removed++;
       }
     }
     saveTokens(tokens);
-    console.log('[Pass] 找回密码重置:', username, '失效令牌数:', removed);
+    console.log('[Pass] 找回密码重置:', canonicalUsername, '失效令牌数:', removed);
     sendJSON(res, 200, { success: true, message: '密码已重置，请使用新密码登录' });
   } catch (e) {
     sendJSON(res, 500, { success: false, error: e.message });
@@ -3688,14 +3707,16 @@ async function handleOAuth2LoginSubmit(req, res) {
     const { username, password, return_to } = body;
     if (!username || !password) return sendJSON(res, 400, { success: false, error: '请输入账号和密码' });
     const users = getUsers();
-    const user = users[username];
+    const found = findUserByUsername(users, username);
+    const user = found ? found.user : null;
     if (!user) return sendJSON(res, 400, { success: false, error: '账号不存在' });
+    const canonicalUsername = found.key;
     if (!verifyUserPassword(user, password)) return sendJSON(res, 400, { success: false, error: '密码错误' });
     if (isBanned(user)) return sendJSON(res, 403, { success: false, error: '该账号已被封禁，请联系管理员' });
     const token = generateToken();
     const tokens = getTokens();
     tokens[token] = {
-      username,
+      username: canonicalUsername,
       createdAt: Date.now(),
       expiresAt: Date.now() + PASS_TOKEN_TTL,
       type: 'pass'
@@ -3708,7 +3729,7 @@ async function handleOAuth2LoginSubmit(req, res) {
     user.lastLoginAt = Date.now();
     saveUsers(users);
     setCookie(res, 'yaoling_token', token, { maxAge: Math.floor(PASS_TOKEN_TTL / 1000), sameSite: 'lax' });
-    console.log('[OAuth2] 通行证登录:', username);
+    console.log('[OAuth2] 通行证登录:', canonicalUsername);
     redirect302(res, return_to || '/api/yaoLing/oauth2/authorize');
   } catch (e) {
     sendJSON(res, 500, { success: false, error: e.message });
