@@ -68,13 +68,6 @@
     },
     {
      "group": "开发人员",
-     "name": "浔夜枫花瑟",
-     "role": "石山铺路人",
-     "desc": "",
-     "link": "https://space.bilibili.com/3546958006323223"
-    },
-    {
-     "group": "开发人员",
      "name": "潇绒",
      "role": "湘竹会馆开发者",
      "tags": [
@@ -155,6 +148,13 @@
      "role": "",
      "desc": "小黑窝社区风纪委员长",
      "link": "https://space.bilibili.com/3546659887778263"
+    },
+    {
+     "group": "贡献者（排名不分先后）",
+     "name": "浔夜枫花瑟",
+     "role": "",
+     "desc": "为小黑窝收集了一些图片资源",
+     "link": "https://space.bilibili.com/3546958006323223"
     }
    ],
    "interests": [
