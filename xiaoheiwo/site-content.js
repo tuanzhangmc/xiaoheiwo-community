@@ -83,7 +83,7 @@
 
     function sponsorBlockHtml(b) {
         if (b.type === 'image') {
-            return '<img src="' + attr(b.src) + '" alt="' + attr(b.alt || '') + '" style="max-width:100%;border-radius:12px;margin:10px 0;display:block;">';
+            return '<img src="' + attr(b.src) + '" alt="' + attr(b.alt || '') + '" style="max-width:100%;max-height:42vh;width:auto;height:auto;border-radius:12px;margin:12px auto;display:block;object-fit:contain;">';
         }
         return '<p class="' + attr(b.className || '') + '">' + (b.html || '') + '</p>';
     }

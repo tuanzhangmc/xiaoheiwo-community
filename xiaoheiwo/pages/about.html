@@ -165,8 +165,9 @@
             border-radius: 20px;
             padding: 20px;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            max-width: 90%;
-            max-height: 80vh;
+            max-width: min(92vw, 620px);
+            max-height: 86vh;
+            overflow-y: auto;
             transform: scale(0.8);
             transition: transform 0.3s ease;
             text-align: center;
@@ -187,6 +188,17 @@
         .sponsor-info {
             text-align: center;
             margin-top: 15px;
+        }
+        
+        .sponsor-info img {
+            max-width: 100%;
+            max-height: 42vh;
+            width: auto;
+            height: auto;
+            margin: 12px auto;
+            display: block;
+            border-radius: 12px;
+            object-fit: contain;
         }
         
         .cute-text {
@@ -1461,7 +1473,7 @@
     
     <script src="../script.js?v=20261219d"></script>
 <script src="../pass-auth.js?v=20261219a"></script>
-<script src="../site-content.js?v=20261220a"></script>
+<script src="../site-content.js?v=20261220b"></script>
     <script>
         // 后台入口仅管理员可见
         (function () {
