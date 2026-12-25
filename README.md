@@ -17,8 +17,6 @@
 | [xiaoheiwo/luoxiaohe-game-song-happy/](xiaoheiwo/luoxiaohe-game-song-happy/) | 「我们做朋友吧～」互动页：打字机开场、成就、天气切换、钓鱼小游戏、海报生成 |
 | [xiaoheiwo/pages/](xiaoheiwo/pages/) | 站点档案页：关于、角色、系列、剧情 |
 | [xiaoheiwo/chatroom/](xiaoheiwo/chatroom/) | 聊天室入口 |
-| [gitmkc/](gitmkc/) | Gitmkc 创作平台：作品广场、投稿、个人主页、管理后台 |
-| [mekoncube/](mekoncube/) | 墨核立方个人开发者官网 |
 
 ## 模块关联
 
@@ -35,13 +33,10 @@ htdocs/
 ├── index.html                  # 妖灵社区通行证登录页（root-home.js / styles-root.css）
 ├── server/                     # Node 后端（通行证 SSO、数据存储层、迁移脚本）
 ├── xiaoheiwo/                  # 小黑窝主体（上述所有模块）
-├── gitmkc/                     # Gitmkc 创作平台（作品广场、投稿、个人主页、管理后台）
-├── mekoncube/                  # 墨核立方个人开发者官网
 ├── games/                      # 网页小游戏（chrome-dinosaur、MC.html）
 ├── video/                      # 影视播放页与视频资源说明
 ├── assets/                     # 全站公共资源（Font Awesome、media）
 ├── image/                      # 站点图片素材
-├── RCDATA/                     # 彩蛋素材（音效、动图）
 ├── deploy-tools/               # 部署辅助脚本（大文件分块传输）
 └── sw.js / .htaccess           # Service Worker 与 Apache 配置
 ```
