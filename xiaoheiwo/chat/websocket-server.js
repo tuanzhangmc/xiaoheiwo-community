@@ -1452,13 +1452,17 @@ function verifyPassword(password, storedPassword, isHashed) {
 
 const verificationCodes = new Map();
 
+// 默认管理员密码只从环境变量读取，不在仓库里保留明文
+const DEFAULT_ADMIN_PASSWORD = process.env.CHAT_ADMIN_PASSWORD || '';
+const DEFAULT_SUPERADMIN_PASSWORD = process.env.CHAT_SUPERADMIN_PASSWORD || '';
+
 const emailConfig = {
-    host: 'smtpdm.aliyun.com',
-    port: 25,
-    secure: false,
+    host: process.env.SMTP_HOST || 'smtpdm.aliyun.com',
+    port: parseInt(process.env.SMTP_PORT || '25', 10),
+    secure: process.env.SMTP_SECURE === 'true',
     auth: {
-        user: 'lxhct@umrc.cn',
-        pass: '5D7ugrCeM64NjsTu6Fi'
+        user: process.env.SMTP_USER || '',
+        pass: process.env.SMTP_PASS || ''
     }
 };
 
@@ -2951,13 +2955,13 @@ mcBridge.init({
     countOtherOnlineHumans
 });
 
-if (!hasSavedData) {
+if (!hasSavedData && DEFAULT_ADMIN_PASSWORD) {
     // 安全:默认管理员密码以哈希形式存储,禁止明文落盘
     const defaultAdmin = {
         id: 'admin_001',
         username: 'admin',
         nickname: '管理员',
-        password: PASSWORD_HASH_PREFIX + hashPassword('admin123'),
+        password: PASSWORD_HASH_PREFIX + hashPassword(DEFAULT_ADMIN_PASSWORD),
         avatar: '管理员',
         signature: '系统管理员',
         status: 'offline',
@@ -2975,7 +2979,7 @@ if (!hasSavedData) {
         id: 'admin_002',
         username: 'tuanzhangmc',
         nickname: '团长MC',
-        password: PASSWORD_HASH_PREFIX + hashPassword('qq520719'),
+        password: PASSWORD_HASH_PREFIX + hashPassword(DEFAULT_SUPERADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD),
         avatar: '团长专属',
         signature: '最高管理员',
         status: 'offline',
@@ -4727,8 +4731,8 @@ function pushForumNotification(receiverId, sender, category, title, content, thr
 function verifyAdminAccount(username, password) {
     if (!username || !password) return { error: '请输入账号和密码', status: 400 };
     const defaultAdmins = {
-        'admin': { password: 'admin123', nickname: '管理员', id: 'admin_001', isSuperAdmin: true },
-        'tuanzhangmc': { password: 'qq520719', nickname: '团长MC', id: 'admin_002', isSuperAdmin: true }
+        'admin': { password: DEFAULT_ADMIN_PASSWORD, nickname: '管理员', id: 'admin_001', isSuperAdmin: true },
+        'tuanzhangmc': { password: DEFAULT_SUPERADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD, nickname: '团长MC', id: 'admin_002', isSuperAdmin: true }
     };
     // 先从聊天室用户表中查找
     const user = users.get(username);

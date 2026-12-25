@@ -53,7 +53,7 @@ const SITES_FILE = path.join(PASS_DATA_DIR, 'yaoling-sites.json');
 // Minecraft 账号 ↔ 通行证绑定（服务端间调用，共享密钥鉴权）
 const MC_BINDINGS_FILE = path.join(PASS_DATA_DIR, 'yaoling-mc-bindings.json');
 const MC_AUDIT_FILE = path.join(PASS_DATA_DIR, 'mc-bind-audit.log');
-const MC_SERVER_KEY = process.env.MC_SERVER_KEY || 'xiaoheiwo_mc_bridge_2026';
+const MC_SERVER_KEY = process.env.MC_SERVER_KEY || '';
 
 const USERS_FILE = path.join(PASS_DATA_DIR, 'yaoling-users.json');
 const TOKENS_FILE = path.join(PASS_DATA_DIR, 'yaoling-tokens.json');
@@ -72,8 +72,8 @@ const emailConfig = {
     port: parseInt(process.env.SMTP_PORT || '25', 10),
     secure: process.env.SMTP_SECURE === 'true',
     auth: {
-        user: process.env.SMTP_USER || 'lxhct@umrc.cn',
-        pass: process.env.SMTP_PASS || '5D7ugrCeM64NjsTu6Fi'
+        user: process.env.SMTP_USER || '',
+        pass: process.env.SMTP_PASS || ''
     }
 };
 const transporter = nodemailer.createTransport(emailConfig);
@@ -93,7 +93,7 @@ const oauthAccessTokens = new Map();
 // === OAuth2 标准协议（浏览器重定向，供 Gitea 等第三方平台登录） ===
 const OAUTH2_CLIENTS = {
     'gitmkc': {
-        secret: 'gitmkc_sso_secret_2026',
+        secret: process.env.YAOLING_CLIENT_SECRET || '',
         name: 'Gitmkc 代码托管',
         redirectUris: [
             'http://localhost:3000/user/oauth2/yaoling-sso/callback',

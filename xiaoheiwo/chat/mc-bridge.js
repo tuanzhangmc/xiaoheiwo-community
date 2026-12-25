@@ -11,7 +11,7 @@ const PASS_DATA_DIR = process.env.XHW_PASS_DATA_DIR
     ? path.resolve(process.env.XHW_PASS_DATA_DIR)
     : path.resolve(__dirname, '../../../yaoling-data');
 const MC_BINDINGS_FILE = path.join(PASS_DATA_DIR, 'yaoling-mc-bindings.json');
-const MC_SERVER_KEY = process.env.MC_SERVER_KEY || 'xiaoheiwo_mc_bridge_2026';
+const MC_SERVER_KEY = process.env.MC_SERVER_KEY || '';
 
 // 客户端 token 持久化（重启不掉线）
 const TOKEN_FILE = process.env.XHW_MC_TOKEN_FILE

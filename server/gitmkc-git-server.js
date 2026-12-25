@@ -39,7 +39,7 @@ function detectGitBackend() {
 const GIT_BACKEND = detectGitBackend();
 
 // 8090 内部调用建仓的密钥
-const INTERNAL_SECRET = process.env.GITMKC_INTERNAL_SECRET || 'gitmkc_internal_2026';
+const INTERNAL_SECRET = process.env.GITMKC_INTERNAL_SECRET || '';
 
 // 管理员账号（SSO login，逗号分隔，可用环境变量覆盖）
 const ADMINS = (process.env.GITMKC_ADMINS || 'tuanzhangmc').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);

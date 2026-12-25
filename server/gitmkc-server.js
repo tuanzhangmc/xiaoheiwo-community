@@ -16,8 +16,8 @@ const PORT = parseInt(process.env.GITMKC_PORT || '8090', 10);
 const SMTP_HOST = process.env.SMTP_HOST || 'smtpdm.aliyun.com';
 const SMTP_PORT = parseInt(process.env.SMTP_PORT || '25', 10);
 const SMTP_SECURE = process.env.SMTP_SECURE === 'true';
-const SMTP_USER = process.env.SMTP_USER || 'lxhct@umrc.cn';
-const SMTP_PASS = process.env.SMTP_PASS || '5D7ugrCeM64NjsTu6Fi';
+const SMTP_USER = process.env.SMTP_USER || '';
+const SMTP_PASS = process.env.SMTP_PASS || '';
 let mailer = null;
 try {
   mailer = nodemailer ? nodemailer.createTransport({ host: SMTP_HOST, port: SMTP_PORT, secure: SMTP_SECURE, auth: { user: SMTP_USER, pass: SMTP_PASS } }) : null;
@@ -82,12 +82,12 @@ const GITEE_REDIRECT_URI = `${SITE_BASE}/api/auth/gitee/callback`;
 const PASS_BASE = (process.env.PASS_BASE || 'http://127.0.0.1:8082') + '/api/yaoLing';
 const PASS_PUBLIC_BASE = process.env.PASS_PUBLIC_BASE || 'https://xiaoheiwo.cn/api/yaoLing';
 const YAOLING_CLIENT_ID = process.env.YAOLING_CLIENT_ID || 'gitmkc';
-const YAOLING_CLIENT_SECRET = process.env.YAOLING_CLIENT_SECRET || 'gitmkc_sso_secret_2026';
+const YAOLING_CLIENT_SECRET = process.env.YAOLING_CLIENT_SECRET || '';
 const YAOLING_REDIRECT_URI = `${SITE_BASE}/api/auth/callback`;
 
 // 代码托管服务（8091）内部建仓接口
 const GIT_SERVICE = process.env.GITMKC_GIT_BASE_API || 'http://127.0.0.1:8091';
-const GIT_INTERNAL_SECRET = process.env.GITMKC_INTERNAL_SECRET || 'gitmkc_internal_2026';
+const GIT_INTERNAL_SECRET = process.env.GITMKC_INTERNAL_SECRET || '';
 
 // 作品分类
 const CATEGORIES = ['工具', '小游戏', '模组', '小程序', '其他'];
