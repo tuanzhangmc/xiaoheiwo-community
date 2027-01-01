@@ -1,0 +1,26 @@
+/* 跨页过渡：Chrome 126+ 生效，其余浏览器与老内核自动忽略 */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: 160ms ease-out both lxh-fade-out;
+}
+
+::view-transition-new(root) {
+  animation: 200ms ease-in both lxh-fade-in;
+}
+
+@keyframes lxh-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes lxh-fade-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}

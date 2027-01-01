@@ -1,0 +1,47 @@
+
+    
+    <div class="video-container">
+        <div class="video-player-section">
+            <div class="video-wrapper">
+                <div id="videoPlayer"></div>
+            </div>
+            <h2 class="video-title" id="videoTitle">未选择视频</h2>
+        </div>
+        
+        <div class="video-list-section">
+            <div class="error-alert" id="errorAlert">
+                <span id="errorMsg">加载服务器视频失败，请检查配置</span>
+            </div>
+            
+            <div class="video-list-header">
+                <h2>视频列表</h2>
+                <span class="video-count" id="videoCount">0 个视频</span>
+            </div>
+            
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="搜索视频...">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </div>
+            
+            <div class="video-grid" id="videoList">
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                        <line x1="7" y1="2" x2="7" y2="22"></line>
+                        <line x1="17" y1="2" x2="17" y2="22"></line>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <line x1="2" y1="7" x2="7" y2="7"></line>
+                        <line x1="2" y1="17" x2="7" y2="17"></line>
+                        <line x1="17" y1="17" x2="22" y2="17"></line>
+                        <line x1="17" y1="7" x2="22" y2="7"></line>
+                    </svg>
+                    <p>正在加载视频...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    

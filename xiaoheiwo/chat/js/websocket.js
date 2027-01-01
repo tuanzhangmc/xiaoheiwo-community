@@ -216,9 +216,15 @@ const WebSocketManager = {
 
     reconnectAttempts: 0,
 
-    maxReconnectAttempts: 5,
+    // 不设上限：只有「主动断开」才停止重连。
+    // 以前是 5 次 × 3 秒，掉线 15 秒以上就永久放弃，手机锁屏、切 WiFi/4G、
+    // 服务器重启都会让页面一直卡在「服务器已离线」，只能刷新页面才恢复。
+    maxReconnectAttempts: Infinity,
 
     reconnectInterval: 3000,
+
+    // 指数退避封顶，避免服务器长时间不可用时每 3 秒打一次
+    reconnectMaxInterval: 30000,
 
     heartbeatInterval: 60000,
 
@@ -239,6 +245,41 @@ const WebSocketManager = {
         this.status = this.STATUS.CLOSED;
         // 服务端是否已确认登录身份（未登录的连接不能携带本地缓存的用户资料）
         this.isAuthenticated = false;
+        this.bindNetworkHooks();
+    },
+
+    // 网络恢复 / 页面回到前台时立刻补一次重连。
+    // 手机锁屏、切 WiFi→4G、系统休眠后，浏览器往往已经把 socket 掐了，
+    // 只靠定时重试会让用户白等；这里看到「回到前台且没连着」就马上重来。
+    bindNetworkHooks() {
+        if (this._networkHooksBound || typeof window === 'undefined') return;
+        this._networkHooksBound = true;
+
+        const retryNow = (why) => {
+            if (this.manuallyClosed) return;
+            const rs = this.ws && typeof this.ws.readyState === 'number' ? this.ws.readyState : null;
+            // 正在连的不要打断，否则会同时存在两条 socket
+            if (rs === WebSocket.CONNECTING) return;
+            if (this.status === this.STATUS.OPEN) {
+                // 假在线：socket 还在，但很久没收到 pong（休眠/挂起后常见），主动断开走重连
+                if (this.lastPongAt && Date.now() - this.lastPongAt > 120000) {
+                    console.warn('[WebSocket] 连接疑似已失效，主动断开重连：' + why);
+                    try { this.ws.close(); } catch (e) {}
+                }
+                return;
+            }
+            this.reconnectAttempts = 0;
+            this.clearReconnectTimer();
+            console.log('[WebSocket] 网络恢复，立即重连：' + why);
+            this.connect();
+        };
+
+        window.addEventListener('online', () => retryNow('online'));
+        if (typeof document !== 'undefined' && document.addEventListener) {
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) retryNow('visible');
+            });
+        }
     },
 
     connect() {
@@ -1393,6 +1434,16 @@ const WebSocketManager = {
                 case 'chat_unread_ping':
                     this.emit('chat_unread_ping', message.data);
                     break;
+                // Web ↔ 游戏底层通用通道：指令入队回执 / 执行结果 / 游戏事件
+                case 'mc_action_queued':
+                    this.emit('mc_action_queued', message.data);
+                    break;
+                case 'mc_action_result':
+                    this.emit('mc_action_result', message.data);
+                    break;
+                case 'mc_event':
+                    this.emit('mc_event', message.data);
+                    break;
                 case 'error':
                     
                     this.emit('serverError', message.data);
@@ -1435,23 +1486,28 @@ const WebSocketManager = {
     },
 
     attemptReconnect() {
-        
+        if (this.manuallyClosed) return;
+
         if (this.reconnectAttempts >= this.maxReconnectAttempts) {
             console.error('WebSocket重连失败，已达最大尝试次数');
             this.emit('reconnectFailed', { attempts: this.reconnectAttempts });
             return;
         }
-        
+
         this.reconnectAttempts++;
         this.status = this.STATUS.RECONNECTING;
-        
-        console.log(`WebSocket尝试重连，第${this.reconnectAttempts}次`);
-        
-        this.emit('reconnecting', { attempt: this.reconnectAttempts });
-        
+
+        // 指数退避：3s → 6s → 12s → 24s → 30s 封顶
+        const delay = Math.min(this.reconnectInterval * Math.pow(2, this.reconnectAttempts - 1), this.reconnectMaxInterval);
+
+        console.log(`WebSocket尝试重连，第${this.reconnectAttempts}次，${Math.round(delay / 1000)}秒后`);
+
+        this.emit('reconnecting', { attempt: this.reconnectAttempts, delay });
+
+        this.clearReconnectTimer();
         this.reconnectTimer = setTimeout(() => {
             this.connect();
-        }, this.reconnectInterval);
+        }, delay);
     },
 
     startHeartbeat() {

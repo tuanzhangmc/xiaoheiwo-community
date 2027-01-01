@@ -1,0 +1,153 @@
+
+    
+    <script>window.__lxhScript && window.__lxhScript('/xiaoheiwo/script.js?v=20261219d','/xiaoheiwo/js/script.es5.js?v=20261227a');</script>
+<script>window.__lxhScript && window.__lxhScript('/xiaoheiwo/pass-auth.js?v=20261219a','/xiaoheiwo/js/pass-auth.es5.js?v=20261227a',1);</script>
+
+
+<script src="../site-content.js?v=20261220b"></script>
+    <script>
+        // 后台入口仅管理员可见
+        (function () {
+            var sec = document.getElementById('adminEntrySection');
+            if (!sec) return;
+            function apply(user) {
+                sec.style.display = (user && user.isAdmin) ? '' : 'none';
+            }
+            function sync() {
+                if (!window.PassAuth) return;
+                PassAuth.refresh().then(apply);
+            }
+            var tries = 0;
+            (function wait() {
+                if (window.PassAuth) {
+                    sync();
+                    window.addEventListener('pass:login', sync);
+                    window.addEventListener('pass:logout', function () { apply(null); });
+                    return;
+                }
+                if (tries++ < 40) setTimeout(wait, 150);
+            })();
+        })();
+    </script>
+    <script>
+        function showSponsor() {
+            document.getElementById('sponsorModal').classList.add('show');
+        }
+
+        function showTeamList(section) {
+            var modal = document.getElementById('teamModal');
+            modal.classList.add('show');
+            var body = modal.querySelector('.dev-modal-body');
+            if (body) body.scrollTop = 0;
+            if (section === 'contrib') {
+                setTimeout(function() {
+                    var target = document.getElementById('teamContrib');
+                    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+            }
+        }
+
+        function hideTeamList() {
+            document.getElementById('teamModal').classList.remove('show');
+        }
+
+        function hideSponsor() {
+            document.getElementById('sponsorModal').classList.remove('show');
+        }
+
+        document.getElementById('sponsorModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                hideSponsor();
+            }
+        });
+
+        document.getElementById('teamModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                hideTeamList();
+            }
+        });
+        
+        // 复制函数
+        window.copyToClipboard = function(text, element) {
+            console.log('复制函数被调用，文本:', text);
+            
+            // 现代API
+            if (navigator.clipboard && window.isSecureContext) {
+                console.log('使用navigator.clipboard API');
+                navigator.clipboard.writeText(text)
+                    .then(function () {
+                        console.log('复制成功');
+                        var originalText = element.innerHTML;
+                        element.innerHTML = '<span style="color: var(--primary-color);">已复制！</span>';
+                        
+                        // 2秒后恢复原文本
+                        setTimeout(function () {
+                            element.innerHTML = originalText;
+                        }, 2000);
+                    })
+                    .catch(function (err) {
+                        console.error('复制失败:', err);
+                        fallbackCopyTextToClipboard(text, element);
+                    });
+            } else {
+                // 回退传统方法
+                console.log('使用传统复制方法');
+                fallbackCopyTextToClipboard(text, element);
+            }
+        };
+        
+        // 传统复制方法（兼容旧浏览器）
+        function fallbackCopyTextToClipboard(text, element) {
+            var textArea = document.createElement('textarea');
+            textArea.value = text;
+            
+            // 移到屏幕外，不影响页面
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-999999px';
+            textArea.style.top = '-999999px';
+            document.body.appendChild(textArea);
+            
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                var successful = document.execCommand('copy');
+                if (successful) {
+                    console.log('传统方法复制成功');
+                    var originalText = element.innerHTML;
+                    element.innerHTML = '<span style="color: var(--primary-color);">已复制！</span>';
+                    
+                    // 2秒后恢复原文本
+                    setTimeout(function () {
+                        element.innerHTML = originalText;
+                    }, 2000);
+                } else {
+                    console.error('传统方法复制失败');
+                    alert('复制失败，请手动复制');
+                }
+            } catch (err) {
+                console.error('复制失败:', err);
+                alert('复制失败，请手动复制');
+            } finally {
+                document.body.removeChild(textArea);
+            }
+        }
+    </script>
+<script>
+(function () {
+    var sb = document.getElementById('settingsBtn');
+    if (!sb) return;
+    var n = 0, t = null;
+    sb.addEventListener('click', function (e) {
+        n++;
+        clearTimeout(t);
+        t = setTimeout(function () { n = 0; }, 1600);
+        if (n >= 5) {
+            n = 0;
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            location.href = '/战机1.0.html';
+        }
+    }, true);
+})();
+</script>

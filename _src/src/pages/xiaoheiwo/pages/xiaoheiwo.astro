@@ -1,0 +1,18 @@
+---
+import Page from '../../../layouts/Page.astro';
+import headMeta from '../../../content/xiaoheiwo/head-meta.html?raw';
+import headStyles from '../../../content/xiaoheiwo/head-styles.html?raw';
+import preNav from '../../../content/xiaoheiwo/body-pre-nav.html?raw';
+import content from '../../../content/xiaoheiwo/body-content.html?raw';
+import tail from '../../../content/xiaoheiwo/body-tail.html?raw';
+---
+<Page
+  pageId=""
+  active="xiaoheiwo"
+  headMeta={headMeta}
+  headStyles={headStyles}
+  preNav={preNav}
+  tail={tail}
+>
+  <Fragment set:html={content} />
+</Page>

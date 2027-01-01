@@ -1,0 +1,158 @@
+
+
+    <div class="about-container">
+        <!-- 通行证 -->
+        <section class="about-section" id="pass">
+            <h2>小黑窝通行证</h2>
+            <p>一个通行证，通行<strong>小黑窝</strong>全部站点。通行证账号与小黑窝聊天室共用同一套用户数据：注册一次，主站、聊天室、小黑影城都能用同一个身份登录。</p>
+
+            <div id="guestPanel">
+                <p class="description">还没有通行证？注册后即可在小黑窝各站点通用，头像、昵称会同步到聊天室。</p>
+                <div class="pass-actions">
+                    <button class="btn btn-primary" onclick="openAuth('login')">登录</button>
+                    <button class="btn btn-secondary" onclick="openAuth('register')">注册通行证</button>
+                </div>
+            </div>
+
+            <div id="userPanel" style="display:none;">
+                <div class="pass-card">
+                    <div class="pass-avatar" id="passAvatar" onclick="triggerAvatarUpload()" title="点击更换头像">?</div>
+                    <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="onAvatarFileChange(event)">
+                    <div class="pass-info">
+                        <div class="pass-name" id="passName"></div>
+                        <div class="pass-meta">通行证 ID：<span id="passId"></span></div>
+                        <div class="pass-meta">邮箱：<span id="passEmail"></span></div>
+                        <div class="pass-meta">累计登录：<span id="passLoginCount">0</span> 次</div>
+                    </div>
+                </div>
+                <div class="pass-actions">
+                    <button class="btn btn-primary" onclick="openProfile()">修改资料</button>
+                    <button class="btn btn-secondary" onclick="triggerAvatarUpload()">更换头像</button>
+                    <a class="btn btn-secondary" href="admin.html?v=20261207d" id="passAdminLink" style="display:none;">管理后台</a>
+                    <button class="btn btn-secondary" onclick="logoutPass()">退出登录</button>
+                </div>
+            </div>
+
+            <p class="pass-policy" style="margin-top:18px;font-size:0.82rem;line-height:1.8;opacity:0.72;">使用通行证即表示你已阅读并同意 <a href="pages/privacy.html" style="color:inherit;text-decoration:underline;">《隐私政策》</a> 与 <a href="pages/terms.html" style="color:inherit;text-decoration:underline;">《服务条款》</a></p>
+        </section>
+
+        <!-- B站账号绑定 -->
+        <section class="about-section" id="biliBindSection" style="display:none;">
+            <h2>B站账号绑定</h2>
+            <p class="description">绑定后，小黑窝及站内应用需要 B 站登录时会直接复用这个身份，例如音乐播放器播放 B 站视频时可以自动加载字幕歌词。绑定信息仅保存在服务器，按通行证账号分别存放；B 站登录过期时会在这里提示重新扫码。</p>
+            <div class="pass-card" style="margin-top:18px;">
+                <div class="pass-avatar" id="biliBindAvatar" style="font-size:1.5rem;background:linear-gradient(135deg,#fb7299,#e05a80);">B</div>
+                <div class="pass-info">
+                    <div class="pass-name" id="biliBindName">未绑定 B 站</div>
+                    <div class="pass-meta">状态：<span id="biliBindState">未绑定</span></div>
+                    <div class="pass-meta">最近更新：<span id="biliBindUpdated">-</span></div>
+                </div>
+            </div>
+            <div class="pass-actions">
+                <button class="btn btn-primary" id="biliBindBtn" onclick="openBiliBind()">绑定 B 站</button>
+                <button class="btn btn-secondary" id="biliUnbindBtn" onclick="unbindBili()" style="display:none;">解除绑定</button>
+            </div>
+        </section>
+
+        <!-- Minecraft 账号绑定 -->
+        <section class="about-section" id="mcBindSection" style="display:none;">
+            <h2>Minecraft 账号绑定</h2>
+            <p class="description">在服务器聊天框输入 <code>/bd 通行证用户名 密码</code> 完成绑定；绑定后每次进服输入 <code>/l 通行证密码</code> 登录。一个通行证只能绑定一个 Minecraft 账号，如需换号可在这里解除绑定。</p>
+            <div class="pass-card" style="margin-top:18px;">
+                <div class="pass-avatar mc-skin-avatar" id="mcBindAvatar">
+                    <img class="mc-skin-layer mc-skin-head" id="mcSkinHead" alt="" style="display:none;">
+                    <img class="mc-skin-layer mc-skin-hat" id="mcSkinHat" alt="" style="display:none;">
+                    <span id="mcSkinLetter">M</span>
+                </div>
+                <div class="pass-info">
+                    <div class="pass-name" id="mcBindName">未绑定 Minecraft 账号</div>
+                    <div class="pass-meta">状态：<span id="mcBindState">未绑定</span></div>
+                    <div class="pass-meta">绑定时间：<span id="mcBindBoundAt">-</span></div>
+                    <div class="pass-meta">最近进服登录：<span id="mcBindLastLogin">-</span></div>
+                </div>
+            </div>
+            <div class="pass-actions">
+                <button class="btn btn-secondary" id="mcUnbindBtn" onclick="unbindMc()" style="display:none;">解除绑定</button>
+            </div>
+        </section>
+
+        <!-- 合作站点 -->
+        <section class="about-section" id="halls">
+            <h2>合作站点</h2>
+            <p class="description">点击任意站点，使用当前通行证身份直接进入。</p>
+            <div class="site-grid" id="siteGrid">
+                <div class="site-card"><div class="site-card-main"><p>站点加载中...</p></div></div>
+            </div>
+        </section>
+
+        <!-- 入驻 -->
+        <section class="about-section" id="settle">
+            <h2>合作站点入驻（SSO 接入）</h2>
+            <p class="description">这里仅受理合作网站申请接入小黑窝通行证 SSO，不是个人用户入驻。个人使用通行证无需申请，直接在页面上方注册或登录即可。提交后由管理员审核，通过后会展示在合作站点中。</p>
+            <form id="settleForm" onsubmit="submitSettle(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="settleName">站点名称</label>
+                        <input type="text" id="settleName" placeholder="例如：某某小站">
+                    </div>
+                    <div class="form-group">
+                        <label for="settleUrl">站点网址</label>
+                        <input type="url" id="settleUrl" placeholder="https://example.com">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="settleDesc">站点简介</label>
+                    <input type="text" id="settleDesc" placeholder="一句话介绍你的站点">
+                </div>
+                <div class="form-group">
+                    <label for="settleAvatar">站点图标 URL（可选）</label>
+                    <input type="text" id="settleAvatar" placeholder="https://example.com/logo.png">
+                </div>
+                <label class="checkbox-row">
+                    <input type="checkbox" id="settleSso">
+                    已接入小黑窝通行证 SSO 登录
+                </label>
+                <div class="form-tip" id="settleTip"></div>
+                <button type="submit" class="btn btn-primary">提交站点入驻申请</button>
+            </form>
+        </section>
+
+        <!-- 接入文档 -->
+        <section class="about-section" id="docs">
+            <h2>接入文档</h2>
+            <div class="docs-step">
+                <h3>接入流程</h3>
+                <ol>
+                    <li>站点登录页放置「社区通行证登录」按钮，跳转到本页登录通行证。</li>
+                    <li>登录后前端调用 <code>POST /api/yaoLing/verify</code>（参数 <code>token</code>、<code>site</code>）获取 <code>siteToken</code>。</li>
+                    <li>跳转回你的站点并携带 <code>?yaoling_sso=siteToken</code>，由你的后端调用 <code>POST /api/yaoLing/verify/siteToken</code> 校验并获取用户信息。</li>
+                    <li>返回的 <code>avatar</code> 为通行证头像地址，可直接展示，实现全站头像同步。</li>
+                </ol>
+            </div>
+            <div class="docs-step">
+                <h3>请求示例</h3>
+                <div class="code-block">POST https://xiaoheiwo.cn/api/yaoLing/verify/siteToken
+Content-Type: application/json
+
+{ "siteToken": "xxxxxxxxxxxxxxxx" }
+
+// 返回
+{
+  "success": true,
+  "username": "example",
+  "nickname": "示例用户",
+  "userId": "YaoLing-00001",
+  "avatar": "https://xiaoheiwo.cn/api/yaoLing/avatar/YaoLing-00001",
+  "email": "user@example.com"
+}</div>
+            </div>
+            <div class="docs-step">
+                <h3>可用接口</h3>
+                <div class="api-list" id="docsApiList">
+                    <div class="api-item">文档加载中...</div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    

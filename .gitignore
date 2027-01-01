@@ -20,6 +20,9 @@ old_data/
 
 # 第三方目录与依赖
 bilibili-api/
+_site-dist/
+_src/.astro/
+
 node_modules/
 
 # WebView2 缓存

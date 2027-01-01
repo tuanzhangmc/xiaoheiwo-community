@@ -1,0 +1,20 @@
+---
+import Page from '../../layouts/Page.astro';
+import headMeta from '../../content/account/head-meta.html?raw';
+import headStyles from '../../content/account/head-styles.html?raw';
+import preNav from '../../content/account/body-pre-nav.html?raw';
+import content from '../../content/account/body-content.html?raw';
+import tail from '../../content/account/body-tail.html?raw';
+---
+<Page
+  active="account"
+  showLogin={false}
+  showFooter={true}
+  showNav={true}
+  headMeta={headMeta}
+  headStyles={headStyles}
+  preNav={preNav}
+  tail={tail}
+>
+  <Fragment set:html={content} />
+</Page>

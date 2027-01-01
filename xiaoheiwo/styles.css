@@ -1103,6 +1103,40 @@ textarea {
     transform: translate(-50%, -50%) scale(1);
 }
 
+/* 手机端：设置面板改成贴底抽屉（与 Live2D 页面的设置交互保持一致，不再居中悬浮） */
+@media (max-width: 768px) {
+    .settings-panel {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: none;
+        -webkit-transform: translateY(100%);
+        transform: translateY(100%);
+        border-radius: 20px 20px 0 0;
+        max-height: 88vh;
+        padding-bottom: 20px;
+    }
+
+    .settings-panel.active {
+        -webkit-transform: translateY(0);
+        transform: translateY(0);
+    }
+
+    .settings-content {
+        max-height: 62vh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .theme-btn,
+    .control-btn,
+    .bgm-item {
+        min-height: 44px;
+    }
+}
+
 .settings-header {
     display: flex;
     justify-content: space-between;

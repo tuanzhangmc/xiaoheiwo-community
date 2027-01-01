@@ -1,0 +1,22 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+const p = 'C:/Apache24/htdocs/xiaoheiwo/music-player/index.html';
+const src = fs.readFileSync(p, 'utf8');
+const re = /[ \t]*<style\b[^>]*>([\s\S]*?)<\/style>[ \t]*\r?\n?/g;
+let i = 0;
+const parts = [];
+let out = src.replace(re, (m, body) => {
+  i++;
+  parts.push(body.trimEnd());
+  return i === 1 ? '__STYLE_LINK__\n' : '';
+});
+const css = parts.join('\n\n');
+const hash = crypto.createHash('sha1').update(css).digest('hex').slice(0, 8);
+const name = 'styles.' + hash + '.css';
+fs.writeFileSync('C:/Apache24/htdocs/xiaoheiwo/music-player/' + name, css, 'utf8');
+out = out.replace('__STYLE_LINK__', '<link rel="stylesheet" href="' + name + '">');
+fs.writeFileSync(p, out, 'utf8');
+console.log('blocks:', i, 'css KB:', Math.round(Buffer.byteLength(css)/1024), '-> file', name);
+console.log('html KB:', Math.round(Buffer.byteLength(src)/1024), '->', Math.round(Buffer.byteLength(out)/1024));
+const urls = (css.match(/url\(/g) || []).length;
+console.log('url() refs in css:', urls);

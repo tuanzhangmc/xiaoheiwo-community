@@ -1,0 +1,18 @@
+---
+import Page from '../layouts/Page.astro';
+import headMeta from '../content/root/head-meta.html?raw';
+import preNav from '../content/root/body-pre-nav.html?raw';
+import content from '../content/root/body-content.html?raw';
+import tail from '../content/root/body-tail.html?raw';
+---
+<Page
+  pageId="home"
+  active="home"
+  showLogin={false}
+  showFooter={false}
+  headMeta={headMeta}
+  preNav={preNav}
+  tail={tail}
+>
+  <Fragment set:html={content} />
+</Page>

@@ -1,0 +1,500 @@
+
+
+    <div class="container">
+        <div class="decoration"></div>
+        <div class="decoration"></div>
+        
+        <h1 class="page-title">角色档案</h1>
+
+        <p class="ca-intro">妖灵会馆的档案室里，收着这些住在人类与妖精之间的人。<br>按 TV 动画、电影 1、电影 2、蓝溪镇四个分区整理，点开任意一张档案卡，可以看到他的立绘与设定手记。</p>
+        <p class="ca-declare">角色信息由「风华档案室」提供，本站仅作整理与展示，版权归原作者及寒木春华动画工作室所有。</p>
+
+        <div class="ca-toolbar" id="caToolbar"></div>
+
+        <div class="ca-search-row">
+            <div class="ca-search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+                </svg>
+                <input type="search" id="caSearch" placeholder="搜索角色名 / 种族 / 能力" autocomplete="off">
+            </div>
+            <span class="ca-count" id="caCount"></span>
+        </div>
+
+        <div class="ca-grid" id="caGrid"></div>
+        <p class="ca-empty" id="caEmpty" style="display:none;">没有找到符合条件的档案。</p>
+
+        <div class="ca-modal" id="caModal" aria-hidden="true">
+            <div class="ca-modal-panel" role="dialog" aria-modal="true" aria-labelledby="caModalName">
+                <button class="ca-modal-close" id="caModalClose" title="关闭" aria-label="关闭">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+                <div class="ca-modal-grid">
+                    <div class="ca-modal-gallery">
+                        <img class="ca-main-img" id="caMainImg" src="" alt="">
+                        <div class="ca-thumbs" id="caThumbs"></div>
+                    </div>
+                    <div class="ca-modal-info">
+                        <h2 class="ca-modal-name" id="caModalName"></h2>
+                        <p class="ca-modal-sub" id="caModalSub"></p>
+                        <div class="ca-facts" id="caFacts"></div>
+                        <p class="ca-modal-desc" id="caModalDesc"></p>
+                        <div class="ca-tags" id="caModalTags"></div>
+                        <div class="ca-note" id="caModalNote" style="display:none;">
+                            <span class="ca-note-title">设定手记</span>
+                            <span id="caModalNoteText"></span>
+                        </div>
+                        <p class="ca-credit" id="caModalCredit" style="display:none;"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            var CA_IMAGES = '../images/characters/archive/';
+            var CA_DEFAULT_CHARS = [
+                {
+                    name: '小黑', alias: '罗小黑', race: '妖精 · 猫', age: '10 岁', height: '', cv: '山新',
+                    works: ['TV 动画'], cat: ['tv'], abilities: ['空间系 · 传送', '御灵系 · 金'],
+                    avatar: '53-avatar-big.jpg', images: ['53-1.webp', '53-2.webp'],
+                    desc: '通体漆黑的猫妖，因家园被毁而流落城市，躲进纸箱避雨时被罗小白捡回家，取名「罗小黑」。天真、勇敢又重情义，拥有罕见的双灵质空间。',
+                    note: '原名小黑，遇见罗小白后由罗小白取名为「罗小黑」。因盗取老君天明珠而被谛听打回原形。尾巴是身长的两倍，可变成翅膀，也可分裂成名为「嘿咻」的有意识体，随着能力变强，嘿咻会越来越多，但总体积不变。'
+                },
+                {
+                    name: '无限', alias: '师父', race: '人类', age: '437 岁', height: '174cm', cv: '刘明月',
+                    works: ['电影 1', '电影 2'], cat: ['movie'], abilities: ['空间系 · 吞噬', '御灵系 · 金'],
+                    avatar: '43-avatar.webp', images: ['43-1.webp', '43-2.webp'],
+                    desc: '妖灵会馆最强的执行者，罗小黑的师父。二十岁便一人一剑逼降一座城，被老君称作「这个世代最强的神灵」。外表冷淡、话少，温柔却藏在每一次抬手之间。',
+                    note: '无限的形象一直很确定，设计的时候也只是服装，唔，下一部想看他穿现代装～'
+                },
+                {
+                    name: '风息', alias: '龙游第一妖精', race: '妖精 · 长鬃豹', age: '210 岁以上', height: '', cv: '郝祥海',
+                    works: ['电影 1'], cat: ['movie'], abilities: ['御灵系 · 木', '生灵系 · 豪夺'],
+                    avatar: '42-avatar.webp', images: ['42-1.webp', '42-2.webp'],
+                    desc: '本体为长鬃豹的妖精，御灵系·木兼生灵系·豪夺。因人类侵占家园而失去一切，为创造妖精的净土铤而走险。他不是纯粹的恶人，而是悲剧性的理想主义者，最终化作一棵大树。',
+                    note: '风息的发型一开始就画出来了，但并不满意，在实验了一堆之后，发现一开始设定的真好。'
+                },
+                {
+                    name: '鹿野', alias: '无限的弟子', race: '妖精', age: '', height: '165cm', cv: '朱婧',
+                    works: ['电影 2'], cat: ['movie'], abilities: ['御灵系 · 金', '生灵系 · 追毫'],
+                    avatar: '146-avatar-big.png', images: ['146-1.webp', '146-2.webp'],
+                    desc: '无限的关门弟子，罗小黑的师姐，妖精执行者中的最强者。拥有极强的灵力追踪能力，外冷内热。幼时亲历战乱、失去亲人与同伴，因此对战争深恶痛绝。',
+                    note: '无限的关门弟子，罗小黑的师姐。'
+                },
+                {
+                    name: '罗小白', alias: '小白', race: '人类', age: '10 岁', height: '', cv: '山新',
+                    works: ['TV 动画'], cat: ['tv'], abilities: ['蓝玉盘'],
+                    avatar: '51-avatar-big.jpg', images: ['51-1.webp'],
+                    desc: '善良活泼的小学生，脑洞大开，说话常常一针见血。在雨天的纸箱里捡回受伤的小黑并为他取名，从此一起走进妖精与神仙的世界。',
+                    note: '单纯可爱，天然活泼以致有些许冒失，深受哥哥阿根、小黑两人的喜爱与保护。面对危险时可以做到处变不惊。持有法宝「蓝玉盘」（老君赠送）。'
+                },
+                {
+                    name: '比丢', alias: '团鼠', race: '团鼠', age: '', height: '', cv: '桃宝',
+                    works: ['TV 动画'], cat: ['tv'], abilities: ['吞噬物质', '变色伪装'],
+                    avatar: '57-avatar.webp', images: ['57-1.webp', '57-2.webp'],
+                    desc: '能吃下除金属与生物以外的一切。吃下什么就会染上那种东西的主色，约五分钟后恢复，这是它保护自己的方式。看似呆萌，其实狡猾敏捷，只服小黑。',
+                    note: '由于这样特殊的皮毛而被捕杀，所剩无几。跑到村里觅食时被阿根控制住，因「bi diu~」的叫声而被小白取名比丢并收养。吃了金属和生物会暴走，碰一下即可恢复，但会消耗生命。'
+                },
+                {
+                    name: '哪吒', alias: '罗吒', race: '妖精', age: '3000 岁以上', height: '123cm', cv: '山新',
+                    works: ['电影 1', '电影 2'], cat: ['movie'], abilities: ['御灵系 · 火', '锁御系 · 灵御', '生灵系 · 幻化'],
+                    avatar: '30-avatar.webp', images: ['30-1.webp', '30-2.webp'],
+                    desc: '活了三千多年的上古妖精，头顶是可拆卸的双丸子头，身穿印着 NAZA 的休闲衫。傲娇毒舌、实力强悍，与老君、冥王一同创立妖灵会馆。',
+                    note: '傲娇系、臭屁，藕霸人人爱。第二部他会是主角团噢。'
+                },
+                {
+                    name: '老君', alias: '会馆创始人', race: '妖精', age: '', height: '', cv: '',
+                    works: ['TV 动画', '蓝溪镇'], cat: ['tv', 'lanxi'], abilities: ['生灵系 · 洞察', '心灵系 · 灵誓'],
+                    avatar: '97-avatar.webp', images: ['97-2.webp'],
+                    desc: '妖灵会馆创始人之一，因实力被称作神仙。早年炼丹、追更《西游记》，乱世中收留无家可归之人建立蓝溪镇。近三十年因誓言闭关，沉迷 ACG，以看书、炼丹、上网、打游戏度日。',
+                    note: ''
+                },
+                {
+                    name: '玄离', alias: '阿根', race: '上古神兽', age: '', height: '', cv: '',
+                    works: ['蓝溪镇'], cat: ['lanxi'], abilities: ['神兽之躯', '深不可测'],
+                    avatar: '114-avatar.webp', images: ['114-1.webp'],
+                    desc: '上古神兽，罗小白的堂哥，也就是大家熟悉的「阿根」。实力深不可测，与老君是故交，曾因理念不同而决裂。性格稳重可靠，始终在暗处守护家人。',
+                    note: ''
+                },
+                {
+                    name: '山新', alias: '小白的好友', race: '人类', age: '', height: '', cv: '山新',
+                    works: ['TV 动画'], cat: ['tv'], abilities: ['行动力惊人', '魔兽高玩'],
+                    avatar: '54-avatar-big.jpg', images: ['54-1.webp'],
+                    desc: '罗小白的好朋友，双马尾萌妹子，表情不多但行动力惊人，小白一个电话就能出现在门外。魔兽高玩，包里多橙装，口头禅是「为了部落」。',
+                    note: '在街头捡回小猫小皇陪伴，并与小黑成为很好的朋友。睡相惊人，频繁出入罗小白家及乡下老家。'
+                },
+                {
+                    name: '谛听', alias: '老君的听差', race: '妖精 · 神兽', age: '', height: '', cv: '皇贞季',
+                    works: ['TV 动画'], cat: ['tv'], abilities: ['御灵系 · 火', '分身 · 穿墙'],
+                    avatar: '56-avatar-big.jpg', images: ['56-1.webp', '56-2.webp'],
+                    desc: '上古神兽，听令于老君，有三匹会变出黄色翅膀的鹰犬下属。曾因天明珠被猫妖盗走而主动请缨追捕，把小黑打回原形。面冷心热、身手不凡，讨厌下雨。',
+                    note: '持有法宝「定心镜」（老君给予）。常去漫展帮闭关的老君带场贩，觉得在漫展里很自在。与玄离是旧识，唤阿根为玄离；与虚淮是好友。'
+                },
+                {
+                    name: '虚淮', alias: '御灵系 · 冰', race: '妖精', age: '350 岁以上', height: '', cv: '曹云图',
+                    works: ['电影 1'], cat: ['movie'], abilities: ['御灵系 · 冰'],
+                    avatar: '45-avatar.webp', images: ['45-1.webp', '45-2.webp'],
+                    desc: '御灵系·冰的妖精，修炼已三百五十年以上，在同辈之中非常强。只是电影里他碰上的是两个「变态强」。',
+                    note: '御灵系是最常见的能力，人人皆可修炼。但是他非常强，可惜电影中他碰到的是两个变态强。'
+                },
+                {
+                    name: '洛竹', alias: '风息的同伴', race: '妖精', age: '197 岁', height: '', cv: '叮当',
+                    works: ['电影 1'], cat: ['movie'], abilities: ['御灵系 · 木'],
+                    avatar: '28-avatar.webp', images: ['28-1.webp', '28-2.webp'],
+                    desc: '风息的同伴，御灵系·木的妖精。在龙游的山林里与风息一同长大，安静温和，是队伍里最柔软的那一个。',
+                    note: '谁会不喜欢洛竹小可爱呢～'
+                },
+                {
+                    name: '天虎', alias: '风息的同伴', race: '妖精 · 虎', age: '185 岁', height: '', cv: '图特哈蒙',
+                    works: ['电影 1'], cat: ['movie'], abilities: ['御灵系 · 火'],
+                    avatar: '33-avatar.webp', images: ['33-1.webp', '33-2.webp'],
+                    desc: '本体为虎的妖精，御灵系·火。从小跟着风息他们长大，虽然体型很大只，其实是个乖巧的小弟弟，话不多。',
+                    note: '从小跟着风息他们，虽然很大只，其实是小弟弟，很乖，不大会讲话。'
+                },
+                {
+                    name: '潘靖', alias: '龙游馆长', race: '妖精 · 鸮', age: '', height: '187cm', cv: '李璐',
+                    works: ['电影 1', '电影 2'], cat: ['movie'], abilities: ['心灵系 · 传音', '生灵系 · 培元', '生灵系 · 化生'],
+                    avatar: '34-avatar.webp', images: ['34-1.webp', '34-2.webp'],
+                    desc: '龙游会馆的馆长，本体为鸮。平日喜欢听音乐，曾任燕国国师，与夏掌柜关系亲密。',
+                    note: '龙游馆长，平时喜欢听音乐，前燕国国师，与夏掌柜关系亲密。'
+                },
+                {
+                    name: '老府', alias: '天明珠争夺者', race: '妖精 · 虎', age: '', height: '', cv: '图特哈蒙',
+                    works: ['TV 动画'], cat: ['tv'], abilities: ['莽撞', '虎形妖精'],
+                    avatar: '70-avatar.webp', images: ['70-1.webp', '70-2.webp'],
+                    desc: '本体为虎的妖精，性格莽撞，自称讨厌人类，一口东北腔却不是东北虎。曾与青丘、千针、酒仙、破老结伙抢夺天明珠，也因此结识小黑一行。',
+                    note: '性格莽撞，自称讨厌人类，说话东北口音但不是东北虎。'
+                }
+            ];
+
+            var CA_CHARS = CA_DEFAULT_CHARS;
+
+            (function () {
+                var grid = document.getElementById('caGrid');
+                var toolbar = document.getElementById('caToolbar');
+                var searchInput = document.getElementById('caSearch');
+                var countEl = document.getElementById('caCount');
+                var emptyEl = document.getElementById('caEmpty');
+                var modal = document.getElementById('caModal');
+                document.body.appendChild(modal);
+                var modalPanel = modal.querySelector('.ca-modal-panel');
+                var mainImg = document.getElementById('caMainImg');
+                var thumbs = document.getElementById('caThumbs');
+                var nameEl = document.getElementById('caModalName');
+                var subEl = document.getElementById('caModalSub');
+                var factsEl = document.getElementById('caFacts');
+                var descEl = document.getElementById('caModalDesc');
+                var tagsEl = document.getElementById('caModalTags');
+                var noteEl = document.getElementById('caModalNote');
+                var noteTextEl = document.getElementById('caModalNoteText');
+                var creditEl = document.getElementById('caModalCredit');
+                var lastFocus = null;
+
+                var SECTIONS = [
+                    { id: 'tv', label: 'TV 动画' },
+                    { id: '电影1', label: '电影 1' },
+                    { id: '电影2', label: '电影 2' },
+                    { id: '蓝溪镇', label: '蓝溪镇' }
+                ];
+                var SECTION_LABEL = {};
+                SECTIONS.forEach(function (s) { SECTION_LABEL[s.id] = s.label; });
+
+                function esc(s) {
+                    return String(s).replace(/[&<>"]/g, function (c) {
+                        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+                    });
+                }
+
+                function metaText(item) {
+                    var parts = [];
+                    if (item.race) parts.push(item.race);
+                    if (item.age) parts.push(item.age);
+                    if (item.height) parts.push(item.height);
+                    if (item.cv) parts.push('CV ' + item.cv);
+                    return parts;
+                }
+
+                function imgSrc(path) {
+                    if (!path) return '';
+                    var p = (/^(https?:)?\/\//.test(path) || path.charAt(0) === '/') ? path : CA_IMAGES + path;
+                    // 老内核（iOS 6 / Android 5）不解码 WebP，改用同名 jpg 兜底
+                    if (window.__legacyDevice && /\.webp(\?|#|$)/i.test(p)) {
+                        p = p.replace(/\.webp(\?|#|$)/i, '.jpg$1');
+                    }
+                    return p;
+                }
+
+                function deriveCats(arr) {
+                    var out = [];
+                    function add(t) { if (out.indexOf(t) < 0) out.push(t); }
+                    (arr || []).forEach(function (raw) {
+                        var w = String(raw || '');
+                        if (!w) return;
+                        if (w === 'tv' || /tv|TV|动画/.test(w)) add('tv');
+                        if (w === 'movie' || w === '电影') { add('电影1'); add('电影2'); }
+                        if (w === '电影1' || /电影\s*1/.test(w)) add('电影1');
+                        if (w === '电影2' || /电影\s*2/.test(w)) add('电影2');
+                        if (w === 'lanxi' || /蓝溪镇/.test(w)) add('蓝溪镇');
+                    });
+                    return out;
+                }
+
+                function normalizeItem(it) {
+                    var cats = deriveCats((Array.isArray(it.cat) ? it.cat : []).concat(it.works || []));
+                    return {
+                        name: it.name || '',
+                        alias: it.alias || '',
+                        race: it.race || '',
+                        age: it.age || '',
+                        height: it.height || '',
+                        cv: it.cv || '',
+                        cat: cats,
+                        works: cats.map(function (c) { return SECTION_LABEL[c] || c; }),
+                        abilities: Array.isArray(it.abilities) ? it.abilities.filter(Boolean) : [],
+                        desc: it.desc || '',
+                        note: it.note || '',
+                        credit: it.credit || '',
+                        avatar: it.avatar || '',
+                        images: Array.isArray(it.images) ? it.images : []
+                    };
+                }
+
+                function buildCard(item, idx) {
+                    var card = document.createElement('article');
+                    card.className = 'ca-card';
+                    card.setAttribute('tabindex', '0');
+                    card.setAttribute('role', 'button');
+                    card.setAttribute('data-cats', item.cat.join(' '));
+                    card.setAttribute('data-index', idx);
+                    card.setAttribute('data-key', (item.name + ' ' + item.alias + ' ' + item.race + ' ' + item.abilities.join(' ')).toLowerCase());
+                    // 老内核不认 loading="lazy"（会一次性拉全部图，iPhone 4S 直接卡住），
+                    // 改用 data-src + 滚动触发的自实现懒加载
+                    var legacyLazy = !!window.__legacyDevice;
+                    var avatarHtml = legacyLazy
+                        ? '<img data-src="' + imgSrc(item.avatar) + '" alt="' + esc(item.name) + '" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">'
+                        : '<img src="' + imgSrc(item.avatar) + '" alt="' + esc(item.name) + '" loading="lazy">';
+                    card.innerHTML =
+                        '<div class="ca-photo">' +
+                            avatarHtml +
+                            (item.works.length ? '<span class="ca-photo-tag">' + esc(item.works[0]) + '</span>' : '') +
+                        '</div>' +
+                        '<div class="ca-info">' +
+                        '<div class="ca-name-row">' +
+                            '<h3 class="ca-name">' + esc(item.name) + '</h3>' +
+                            (item.alias ? '<span class="ca-alias">' + esc(item.alias) + '</span>' : '') +
+                        '</div>' +
+                        '<div class="ca-meta">' + metaText(item).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' +
+                        '<p class="ca-desc">' + (item.desc ? esc(item.desc) : '<span class="ca-desc-empty">档案整理中 · 暂无详细设定</span>') + '</p>' +
+                        '<div class="ca-tags">' + item.abilities.slice(0, 3).map(function (a) { return '<span class="ca-tag">' + esc(a) + '</span>'; }).join('') + '</div>' +
+                        '<span class="ca-more">查看档案' +
+                            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>' +
+                        '</span>' +
+                        '</div>';
+                    card.addEventListener('click', function () { openModal(idx, card); });
+                    card.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(idx, card); }
+                    });
+                    return card;
+                }
+
+                var currentFilter = 'all';
+                var keyword = '';
+
+                function applyFilter() {
+                    var shown = 0;
+                    Array.prototype.forEach.call(grid.children, function (card) {
+                        var cats = card.getAttribute('data-cats') || '';
+                        var okCat = currentFilter === 'all' || cats.indexOf(currentFilter) >= 0;
+                        var okKey = !keyword || (card.getAttribute('data-key') || '').indexOf(keyword) >= 0;
+                        var show = okCat && okKey;
+                        card.classList.toggle('is-hidden', !show);
+                        if (show) shown++;
+                    });
+                    if (countEl) countEl.textContent = '共 ' + CA_CHARS.length + ' 位 · 当前 ' + shown + ' 位';
+                    if (emptyEl) emptyEl.style.display = shown ? 'none' : '';
+                }
+
+                function renderChips() {
+                    var counts = { all: CA_CHARS.length };
+                    CA_CHARS.forEach(function (it) {
+                        (it.cat || []).forEach(function (c) { counts[c] = (counts[c] || 0) + 1; });
+                    });
+                    toolbar.innerHTML = '';
+                    var defs = [{ id: 'all', label: '全部' }].concat(SECTIONS);
+                    defs.forEach(function (s) {
+                        var n = counts[s.id] || 0;
+                        if (s.id !== 'all' && !n) return;
+                        var btn = document.createElement('button');
+                        btn.className = 'ca-chip' + (s.id === currentFilter ? ' is-active' : '');
+                        btn.setAttribute('data-filter', s.id);
+                        btn.textContent = s.label + ' · ' + n;
+                        toolbar.appendChild(btn);
+                    });
+                }
+
+                function renderList(list) {
+                    CA_CHARS = list;
+                    grid.innerHTML = '';
+                    list.forEach(function (item, idx) { grid.appendChild(buildCard(item, idx)); });
+                    renderChips();
+                    applyFilter();
+                }
+
+                renderList(CA_DEFAULT_CHARS.map(normalizeItem));
+
+                /* 老设备懒加载：老内核不认 loading="lazy"，一次性拉全部缩略图会卡住。
+                   改为 data-src + 滚动触发，图片进入视口附近才真正请求。
+                   注意：每次 renderList 都会重建卡片 DOM，所以这里必须「每次都重新扫描」，
+                   否则后加载的档案数据渲染出的新图片永远停留在占位图。 */
+                function initLazyLoad() {
+                    if (!window.__legacyDevice) return;
+                    var lazyTick = false;
+                    function loadLazy() {
+                        var lazyImgs = document.querySelectorAll('img[data-src]');
+                        var scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+                        var vh = window.innerHeight || document.documentElement.clientHeight || 480;
+                        for (var i = 0; i < lazyImgs.length; i++) {
+                            var im = lazyImgs[i];
+                            var ds = im.getAttribute('data-src');
+                            if (!ds) continue;
+                            // offsetTop 是相对 offsetParent 的，跨容器会失准 → 用视口坐标换算成文档坐标
+                            var rect = im.getBoundingClientRect();
+                            var top = rect.top + scrollTop;
+                            if (top < scrollTop + vh * 1.5) {
+                                im.src = ds;
+                                im.removeAttribute('data-src');
+                            }
+                        }
+                        lazyTick = false;
+                    }
+                    function onScroll() {
+                        if (!lazyTick) {
+                            lazyTick = true;
+                            window.requestAnimationFrame ? window.requestAnimationFrame(loadLazy) : window.setTimeout(loadLazy, 60);
+                        }
+                    }
+                    window.addEventListener('scroll', onScroll, false);
+                    window.addEventListener('resize', onScroll, false);
+                    window.addEventListener('orientationchange', onScroll, false);
+                    loadLazy();
+                }
+                initLazyLoad();
+
+                // 完整档案（来源：妖灵会馆角色图鉴）
+                fetch('../data/characters-archive.json?v=20261212a')
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (j) {
+                        if (!Array.isArray(j) || !j.length) return;
+                        renderList(j.map(normalizeItem));
+                        initLazyLoad();   // 卡片被重建 → 重新扫描待加载图片
+                    })
+                    .catch(function () { });
+
+                // 后台「页面内容 → 角色档案」保存的数据优先（条目更完整时）
+                fetch('/api/yaoLing/site/content', { credentials: 'include' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (j) {
+                        var items = j && j.content && j.content.characters && j.content.characters.items;
+                        if (!Array.isArray(items) || !items.length) return;
+                        var list = items.filter(function (it) { return it && it.name; }).map(normalizeItem);
+                        if (list.length && list.length >= CA_CHARS.length) {
+                            renderList(list);
+                            initLazyLoad();
+                        }
+                    })
+                    .catch(function () { });
+
+                function openModal(idx, trigger) {
+                    var item = CA_CHARS[idx];
+                    lastFocus = trigger || null;
+                    nameEl.textContent = item.name;
+                    subEl.textContent = (item.works.join(' · ') || '档案') + (item.race ? ' · ' + item.race : '');
+
+                    var facts = [];
+                    if (item.race) facts.push(['种族', item.race]);
+                    if (item.age) facts.push(['年龄', item.age]);
+                    if (item.height) facts.push(['身高', item.height]);
+                    if (item.cv) facts.push(['配音', item.cv]);
+                    if (!facts.length) facts.push(['登场', item.works.join(' / ') || '未知']);
+                    factsEl.innerHTML = facts.map(function (f) {
+                        return '<div class="ca-fact"><span class="ca-fact-label">' + esc(f[0]) + '</span><span class="ca-fact-value">' + esc(f[1]) + '</span></div>';
+                    }).join('');
+
+                    descEl.textContent = item.desc || '这位角色的档案还在整理中。';
+                    tagsEl.innerHTML = item.abilities.map(function (a) { return '<span class="ca-tag">' + esc(a) + '</span>'; }).join('');
+                    if (item.note) {
+                        noteEl.style.display = '';
+                        noteTextEl.textContent = item.note;
+                    } else {
+                        noteEl.style.display = 'none';
+                    }
+                    if (item.credit) {
+                        creditEl.style.display = '';
+                        creditEl.textContent = '资料来源：' + item.credit;
+                    } else {
+                        creditEl.style.display = 'none';
+                    }
+
+                    var imgs = item.images.length ? item.images : [item.avatar];
+                    mainImg.src = imgSrc(imgs[0]);
+                    mainImg.alt = item.name;
+                    thumbs.innerHTML = '';
+                    if (imgs.length > 1) {
+                        imgs.forEach(function (f, i) {
+                            var t = document.createElement('img');
+                            t.src = imgSrc(f);
+                            t.alt = item.name + ' 立绘 ' + (i + 1);
+                            if (i === 0) t.className = 'is-active';
+                            t.addEventListener('click', function () {
+                                mainImg.src = imgSrc(f);
+                                Array.prototype.forEach.call(thumbs.children, function (c) { c.classList.remove('is-active'); });
+                                t.classList.add('is-active');
+                            });
+                            thumbs.appendChild(t);
+                        });
+                    }
+
+                    modal.classList.add('is-open');
+                    modal.setAttribute('aria-hidden', 'false');
+                    document.body.style.overflow = 'hidden';
+                    modalPanel.scrollTop = 0;
+                    document.getElementById('caModalClose').focus();
+                }
+
+                function closeModal() {
+                    modal.classList.remove('is-open');
+                    modal.setAttribute('aria-hidden', 'true');
+                    document.body.style.overflow = '';
+                    if (lastFocus) lastFocus.focus();
+                }
+
+                document.getElementById('caModalClose').addEventListener('click', closeModal);
+                modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+                });
+
+                toolbar.addEventListener('click', function (e) {
+                    var btn = e.target.closest('.ca-chip');
+                    if (!btn) return;
+                    currentFilter = btn.getAttribute('data-filter');
+                    Array.prototype.forEach.call(toolbar.children, function (c) { c.classList.remove('is-active'); });
+                    btn.classList.add('is-active');
+                    applyFilter();
+                });
+
+                if (searchInput) {
+                    searchInput.addEventListener('input', function () {
+                        keyword = this.value.trim().toLowerCase();
+                        applyFilter();
+                    });
+                }
+            })();
+        </script>
+
+        
+        

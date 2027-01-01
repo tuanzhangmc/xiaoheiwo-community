@@ -1,0 +1,7 @@
+---
+import ErrorPage from '../../../components/ErrorPage.astro';
+import errors from '../../../content/errors.json';
+
+const e = (errors as Record<string, any>)['500'];
+---
+<ErrorPage {...e} />

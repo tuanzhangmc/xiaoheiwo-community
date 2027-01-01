@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>设备过旧 · 小黑窝社区</title>
+<link rel="icon" href="/xiaoheiwo/favicon.ico?v=20261118c" type="image/x-icon">
+<link rel="icon" href="/xiaoheiwo/images/logo-hex.png?v=20261118c" type="image/png">
+<style>
+/* 本页必须在 iOS 6 / Android 5 等老内核上正常显示：
+   不使用 CSS 变量、flex、grid、position:sticky 等新特性，只用最基础的块级/表格布局 */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+    background: #0f1412;
+    color: #e8f0ec;
+    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Heiti SC", sans-serif;
+    font-size: 16px;
+    line-height: 1.75;
+    -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 620px; margin: 0 auto; padding: 28px 18px 44px; }
+.card {
+    background: #171d1a;
+    border: 1px solid #2a3a32;
+    border-radius: 14px;
+    padding: 22px 20px;
+    margin-bottom: 16px;
+}
+.logo { text-align: center; margin-bottom: 18px; }
+.logo img { width: 68px; height: 68px; border-radius: 18px; }
+.logo .name { display: block; margin-top: 8px; font-size: 15px; color: #8fa79a; letter-spacing: 2px; }
+h1 { font-size: 21px; line-height: 1.5; margin: 0 0 10px; color: #f4faf7; text-align: center; }
+.lead { font-size: 15px; color: #b7c9bf; text-align: center; margin: 0 0 20px; }
+.emoji { font-size: 34px; line-height: 1; text-align: center; margin: 0 0 12px; }
+.section-title { font-size: 14px; color: #7fd6a4; margin: 0 0 8px; letter-spacing: 1px; }
+.kv { width: 100%; border-collapse: collapse; font-size: 14px; }
+.kv td { padding: 7px 0; border-bottom: 1px solid #232e28; vertical-align: top; word-wrap: break-word; word-break: break-all; }
+.kv td:first-child { width: 92px; color: #8fa79a; white-space: nowrap; }
+.miss { margin: 0; padding: 0; list-style: none; }
+.miss li {
+    background: #1e2622;
+    border: 1px solid #2f3f36;
+    border-radius: 8px;
+    padding: 7px 11px;
+    margin-bottom: 7px;
+    font-size: 13.5px;
+    color: #ffd7a8;
+    word-break: break-all;
+}
+.tips { margin: 0; padding: 0 0 0 20px; font-size: 14.5px; color: #c6d6cd; }
+.tips li { margin-bottom: 7px; }
+.btn {
+    display: block;
+    width: 100%;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    text-align: center;
+    text-decoration: none;
+    font-size: 15.5px;
+    border-radius: 10px;
+    border: 1px solid #2f3f36;
+    background: #1e2622;
+    color: #dceae3;
+}
+.btn.primary { background: #2f9e5f; border-color: #2f9e5f; color: #06180d; font-weight: 600; }
+.foot { text-align: center; font-size: 12.5px; color: #6d8278; margin-top: 18px; }
+.foot a { color: #7fd6a4; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <div class="logo">
+        <img src="/xiaoheiwo/images/logo-hex.png?v=20261118c" alt="小黑窝社区">
+        <span class="name">小黑窝社区</span>
+    </div>
+
+    <div class="card">
+        <p class="emoji">(´・ω・`)</p>
+        <h1 id="lgTitle">这个页面需要较新的浏览器</h1>
+        <p class="lead" id="lgLead">你的设备太老啦，<b>聊天室和插件</b>这类功能跑不动。<br>但角色档案、故事这些静态内容<b>照样能看</b>～</p>
+
+        <p class="section-title">检测到的设备</p>
+        <table class="kv">
+            <tr>
+                <td>系统 / 内核</td>
+                <td id="os">正在读取…</td>
+            </tr>
+            <tr>
+                <td>缺失能力</td>
+                <td>
+                    <ul class="miss" id="miss">
+                        <li>正在读取…</li>
+                    </ul>
+                </td>
+            </tr>
+            <tr>
+                <td>浏览器标识</td>
+                <td id="ua">正在读取…</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="card">
+        <p class="section-title">为什么这个页面用不了</p>
+        <p style="font-size:14.5px;color:#c6d6cd;margin:0;">实时聊天、插件加载器需要较新的浏览器内核（ES6 语法、Promise、WebSocket 等）。iOS 6、Android 5 这类老系统自带的浏览器跑不动，硬撑只会白屏或错乱，所以这里先拦下来告诉你一声。</p>
+    </div>
+
+    <div class="card">
+        <p class="section-title">这些地方照样能看</p>
+        <ul class="tips">
+            <li><a href="/xiaoheiwo/pages/characters.html">角色档案</a> —— 全部角色的介绍与设定手记</li>
+            <li><a href="/xiaoheiwo/pages/story.html">海报与立绘</a> —— 官方公开的素材整理</li>
+            <li><a href="/xiaoheiwo/pages/series.html">作品系列</a> —— TV 动画与电影资料</li>
+            <li><a href="/xiaoheiwo/pages/about.html">关于本站</a> —— 站点说明与作者</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <p class="section-title">怎么办</p>
+        <ul class="tips">
+            <li>手机 / 平板：把系统升级到较新版本（建议 iOS 12 以上、Android 8 以上），系统浏览器会自动跟着升级。</li>
+            <li>安卓：装一个新版 Chrome 或国产浏览器 App，并在系统里把它设为默认浏览器。</li>
+            <li>电脑：用新版 Chrome / Edge / Firefox / Safari 打开，聊天室就能正常用。</li>
+        </ul>
+    </div>
+
+    <a class="btn primary" href="/xiaoheiwo/pages/characters.html">去看角色档案</a>
+    <a class="btn" href="/">回首页看看</a>
+    <a class="btn" id="retry" href="#">再试一次（可能我判断错了）</a>
+    <a class="btn" id="force" href="#">仍要继续访问原页面</a>
+
+    <p class="foot">小黑窝社区 · 有问题可以来<a href="/xiaoheiwo/pages/about.html">关于页</a>留个言<br>（本页为老设备兼容提示，不参与功能）</p>
+</div>
+
+<script>
+/* 本页同样是 ES5（要在 iOS 6 上执行）；不使用 URLSearchParams 等新 API */
+(function () {
+    'use strict';
+
+    function readQuery() {
+        var out = {};
+        var s = location.search || '';
+        if (s.charAt(0) === '?') s = s.slice(1);
+        var parts = s.split('&');
+        for (var i = 0; i < parts.length; i++) {
+            if (!parts[i]) continue;
+            var kv = parts[i].split('=');
+            var key = kv[0];
+            var val = kv.length > 1 ? kv.slice(1).join('=') : '';
+            try {
+                out[decodeURIComponent(key)] = decodeURIComponent(val.replace(/\+/g, ' '));
+            } catch (e) {
+                out[key] = val;
+            }
+        }
+        return out;
+    }
+
+    var q = readQuery();
+
+    function setText(id, text) {
+        var el = document.getElementById(id);
+        if (el) el.innerHTML = text;
+    }
+
+    // scope=page 表示只是「这个页面」需要新浏览器，静态页仍可访问
+    var pageOnly = q.scope === 'page';
+    if (pageOnly) {
+        var t = document.getElementById('lgTitle');
+        if (t) t.innerHTML = '这个页面需要较新的浏览器';
+        var l = document.getElementById('lgLead');
+        if (l) {
+            l.innerHTML = '你的设备太老啦，<b>聊天室和插件</b>这类功能跑不动。<br>但角色档案、故事这些静态内容<b>照样能看</b>～';
+        }
+    }
+
+    setText('os', escapeHtml(q.os || '未知（可能不是手机/平板，或浏览器隐藏了版本信息）'));
+    setText('ua', escapeHtml(q.ua || '未知'));
+
+    var missBox = document.getElementById('miss');
+    if (missBox) {
+        var items = (q.miss || '').split('/');
+        var html = '';
+        var any = false;
+        for (var i = 0; i < items.length; i++) {
+            var t = items[i].replace(/^\s+|\s+$/g, '');
+            if (!t) continue;
+            any = true;
+            html += '<li>' + escapeHtml(t) + '</li>';
+        }
+        missBox.innerHTML = any ? html : '<li>未知</li>';
+    }
+
+    var retry = document.getElementById('retry');
+    if (retry) {
+        retry.onclick = function () {
+            try {
+                location.reload();
+            } catch (e) {
+                location.href = '/';
+            }
+            return false;
+        };
+    }
+
+    var force = document.getElementById('force');
+    if (force) {
+        var from = q.from || '/';
+        // 原页可能带 hash（聊天室用 #/forum/home 路由），lgskip 必须插在 hash 之前
+        var hashIdx = from.indexOf('#');
+        var hashPart = '';
+        if (hashIdx >= 0) {
+            hashPart = from.slice(hashIdx);
+            from = from.slice(0, hashIdx);
+        }
+        force.href = from + (from.indexOf('?') >= 0 ? '&' : '?') + 'lgskip=1' + hashPart;
+    }
+
+    function escapeHtml(s) {
+        return String(s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+})();
+</script>
+</body>
+</html>

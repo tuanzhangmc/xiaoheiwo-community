@@ -1,0 +1,180 @@
+<style>
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            padding: 40px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .game-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: block;
+        }
+        
+        .game-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-color: rgba(122, 184, 122, 0.5);
+        }
+        
+        .game-card-image {
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(122, 184, 122, 0.2) 0%, rgba(90, 143, 90, 0.3) 100%);
+        }
+        
+        .game-card-image svg {
+            width: 80px;
+            height: 80px;
+            color: #7ab87a;
+            transition: transform 0.3s ease;
+        }
+        
+        .game-card:hover .game-card-image svg {
+            transform: scale(1.1);
+        }
+        
+        .game-card-content {
+            padding: 25px;
+        }
+        
+        .game-card-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+        
+        .game-card-desc {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        
+        .game-card-link {
+            display: flex;
+            align-items: center;
+            margin-top: 15px;
+            color: #7ab87a;
+            font-size: 0.9rem;
+        }
+        
+        .game-card-link svg {
+            width: 16px;
+            height: 16px;
+            margin-left: 8px;
+            transition: transform 0.3s ease;
+        }
+        
+        .game-card:hover .game-card-link svg {
+            transform: translateX(5px);
+        }
+        
+        .page-header {
+            text-align: center;
+            padding: 60px 20px 20px;
+        }
+        
+        .page-header h1 {
+            font-size: 2.5rem;
+            color: #fff;
+            margin-bottom: 15px;
+        }
+        
+        .page-header p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.1rem;
+        }
+
+        /* 手机端一排两个 */
+        @media (max-width: 640px) {
+            .game-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+                padding: 20px 10px;
+            }
+
+            .game-card {
+                border-radius: 14px;
+            }
+
+            .game-card-image {
+                height: 100px;
+            }
+
+            .game-card-image svg {
+                width: 46px;
+                height: 46px;
+            }
+
+            .game-card-content {
+                padding: 12px;
+            }
+
+            .game-card-title {
+                font-size: 1rem;
+                margin-bottom: 6px;
+            }
+
+            .game-card-desc {
+                font-size: 0.78rem;
+                line-height: 1.55;
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }
+
+            .game-card-link {
+                margin-top: 8px;
+                font-size: 0.78rem;
+            }
+
+            .game-card-link svg {
+                width: 13px;
+                height: 13px;
+                margin-left: 5px;
+            }
+
+            .page-header {
+                padding: 40px 16px 6px;
+            }
+
+            .page-header h1 {
+                font-size: 1.9rem;
+            }
+
+            .page-header p {
+                font-size: 0.92rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .game-grid {
+                gap: 10px;
+                padding: 15px 8px;
+            }
+
+            .game-card-content {
+                padding: 10px;
+            }
+
+            .game-card-title {
+                font-size: 0.92rem;
+            }
+
+            .game-card-desc {
+                font-size: 0.74rem;
+            }
+        }
+    </style>

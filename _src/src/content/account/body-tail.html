@@ -1,0 +1,156 @@
+
+
+    <!-- 登录 / 注册 / 找回密码 -->
+    <div id="authModal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>小黑窝通行证</h2>
+                <span class="close" onclick="closeAuth()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="auth-tabs">
+                    <button class="auth-tab active" data-tab="login" onclick="switchAuthTab('login')">登录</button>
+                    <button class="auth-tab" data-tab="register" onclick="switchAuthTab('register')">注册</button>
+                    <button class="auth-tab" data-tab="forgot" onclick="switchAuthTab('forgot')">找回密码</button>
+                </div>
+
+                <form id="loginForm" class="auth-form active" onsubmit="submitLogin(event)">
+                    <div class="form-group">
+                        <label for="loginUsername">账号</label>
+                        <input type="text" id="loginUsername" placeholder="通行证账号">
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">密码</label>
+                        <input type="password" id="loginPassword" placeholder="密码">
+                    </div>
+                    <button type="submit" class="btn btn-primary">登录</button>
+                </form>
+
+                <form id="registerForm" class="auth-form" onsubmit="submitRegister(event)">
+                    <div class="form-group">
+                        <label for="regUsername">账号</label>
+                        <input type="text" id="regUsername" placeholder="2 个字符以上">
+                    </div>
+                    <div class="form-group">
+                        <label for="regNickname">昵称</label>
+                        <input type="text" id="regNickname" placeholder="显示名称">
+                    </div>
+                    <div class="form-group">
+                        <label for="regPassword">密码</label>
+                        <input type="password" id="regPassword" placeholder="至少 6 位">
+                    </div>
+                    <div class="form-group">
+                        <label for="regPassword2">确认密码</label>
+                        <input type="password" id="regPassword2" placeholder="再输入一次密码">
+                    </div>
+                    <div class="form-group">
+                        <label for="regEmail">邮箱</label>
+                        <input type="email" id="regEmail" placeholder="用于找回密码">
+                    </div>
+                    <div class="form-group">
+                        <label for="regCode">邮箱验证码</label>
+                        <div class="code-input-row">
+                            <input type="text" id="regCode" placeholder="6 位验证码" maxlength="6">
+                            <button type="button" class="btn btn-secondary code-btn" id="regCodeBtn" onclick="sendAuthCode('register')">发送验证码</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">注册通行证</button>
+                </form>
+
+                <form id="forgotForm" class="auth-form" onsubmit="submitResetPassword(event)">
+                    <div id="resetStep1">
+                        <div class="form-group">
+                            <label for="resetUsername">通行证账号</label>
+                            <input type="text" id="resetUsername" placeholder="输入账号获取验证码">
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="sendResetCode()">发送验证码到绑定邮箱</button>
+                    </div>
+                    <div id="resetStep2" style="display:none;">
+                        <div class="form-group">
+                            <label for="resetCode">邮箱验证码</label>
+                            <input type="text" id="resetCode" placeholder="6 位验证码" maxlength="6">
+                        </div>
+                        <div class="form-group">
+                            <label for="resetNewPwd">新密码</label>
+                            <input type="password" id="resetNewPwd" placeholder="至少 6 位">
+                        </div>
+                        <div class="form-group">
+                            <label for="resetNewPwd2">确认新密码</label>
+                            <input type="password" id="resetNewPwd2" placeholder="再输入一次新密码">
+                        </div>
+                        <button type="submit" class="btn btn-primary">重置密码</button>
+                    </div>
+                </form>
+                <p class="pass-policy" style="margin-top:14px;font-size:0.78rem;line-height:1.8;opacity:0.72;text-align:center;">登录或注册即表示你已阅读并同意 <a href="pages/privacy.html" target="_blank" style="color:inherit;text-decoration:underline;">《隐私政策》</a> 与 <a href="pages/terms.html" target="_blank" style="color:inherit;text-decoration:underline;">《服务条款》</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 个人资料 -->
+    <div id="profileModal" class="modal" style="display:none;">
+        <div class="modal-content wide">
+            <div class="modal-header">
+                <h2>修改资料</h2>
+                <span class="close" onclick="closeProfile()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="profile-block">
+                    <h3>昵称</h3>
+                    <div class="form-group">
+                        <input type="text" id="pfNickname" placeholder="新昵称（2-20 个字符）">
+                    </div>
+                    <button class="btn btn-primary" onclick="saveNickname()">保存昵称</button>
+                </div>
+
+                <div class="profile-block">
+                    <h3>绑定邮箱</h3>
+                    <div class="form-group">
+                        <input type="email" id="pfEmail" placeholder="新邮箱">
+                    </div>
+                    <div class="form-group">
+                        <div class="code-input-row">
+                            <input type="text" id="pfEmailCode" placeholder="邮箱验证码" maxlength="6">
+                            <button type="button" class="btn btn-secondary code-btn" id="pfEmailCodeBtn" onclick="sendBindCode()">发送验证码</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="pfEmailPwd" placeholder="当前密码">
+                    </div>
+                    <button class="btn btn-primary" onclick="saveEmail()">保存邮箱</button>
+                </div>
+
+                <div class="profile-block">
+                    <h3>修改密码</h3>
+                    <div class="form-group">
+                        <input type="password" id="pfOldPwd" placeholder="当前密码">
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="pfNewPwd" placeholder="新密码（至少 6 位）">
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="pfNewPwd2" placeholder="确认新密码">
+                    </div>
+                    <button class="btn btn-primary" onclick="savePassword()">修改密码</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- B站扫码绑定 -->
+    <div id="biliBindModal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>扫码绑定 B 站</h2>
+                <span class="close" onclick="closeBiliBind()">&times;</span>
+            </div>
+            <div class="modal-body" style="text-align:center;">
+                <div id="biliQrBox" style="min-height:220px;display:flex;align-items:center;justify-content:center;padding:10px 0;"></div>
+                <p class="form-tip" id="biliBindTip">请使用 B 站手机客户端扫码登录</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>window.__lxhScript && window.__lxhScript('/xiaoheiwo/js/account-page.js?v=20261227a','/xiaoheiwo/js/account-page.es5.js?v=20261227a');</script>
+    <script src="announce.js?v=20261212a"></script>

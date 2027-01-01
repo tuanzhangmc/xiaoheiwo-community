@@ -265,6 +265,34 @@ async function handleRequest(req, res, url, pathname, parts) {
     try {
         if (parts[0] !== 'api' || parts[1] !== 'client') return false;
 
+        // iOS6 原生客户端通信接口（只新增，不改任何现有页面/逻辑）
+        if (pathname === '/api/client/announcements' && req.method === 'GET') {
+            return handleGetAnnouncements(req, res, url);
+        }
+        if (pathname === '/api/client/friend-links' && req.method === 'GET') {
+            return handleGetFriendLinks(req, res);
+        }
+        if (pathname === '/api/client/online' && req.method === 'GET') {
+            return handleGetOnline(req, res, url);
+        }
+        if (pathname === '/api/client/emoji' && req.method === 'GET') {
+            return handleGetEmoji(req, res);
+        }
+        if (pathname === '/api/client/upload' && req.method === 'POST') {
+            return await handleUploadImage(req, res);
+        }
+        // 每日签到（iOS 客户端）
+        if (pathname === '/api/client/checkin' && req.method === 'GET') {
+            return handleGetCheckin(req, res);
+        }
+        if (pathname === '/api/client/checkin' && req.method === 'POST') {
+            return handleDoCheckin(req, res);
+        }
+        // 图片缩略图（iOS 客户端）：按需 ffmpeg 缩放并落盘缓存，原图 1MB+ → 缩略图几十 KB
+        if (pathname === '/api/client/thumb' && req.method === 'GET') {
+            return handleThumb(req, res, url);
+        }
+
         // 认证
         if (pathname === '/api/client/auth/sso-login' && req.method === 'POST') {
             return await handleSsoLogin(req, res);
@@ -289,6 +317,10 @@ async function handleRequest(req, res, url, pathname, parts) {
         // 用户
         if (pathname === '/api/client/user/me' && req.method === 'GET') {
             return handleGetMe(req, res);
+        }
+        // 当前用户头像（SSO 账号 avatar 为空时回退到同通行证的老账号头像）
+        if (pathname === '/api/client/user/avatar' && req.method === 'GET') {
+            return handleGetMyAvatar(req, res);
         }
         if (parts.length === 4 && parts[2] === 'user' && parts[3] === 'profile' && req.method === 'PUT') {
             return handleUpdateProfile(req, res);
@@ -491,6 +523,238 @@ async function handleRequest(req, res, url, pathname, parts) {
         sendJSON(res, 500, { success: false, error: '服务器错误: ' + e.message });
         return true;
     }
+}
+
+//  iOS6 原生客户端通信接口（只读 + 上传，纯新增）
+
+// GET /api/client/announcements?roomId=
+function handleGetAnnouncements(req, res, url) {
+    const roomId = url.searchParams.get('roomId');
+    let list = Array.isArray(ctx.announcements) ? ctx.announcements : [];
+    if (roomId) {
+        list = list.filter(a => !a.target || a.target === 'all' || (a.target === 'room' && a.roomId === roomId));
+    }
+    sendJSON(res, 200, { success: true, announcements: list.slice(-10), timestamp: Date.now() });
+}
+
+// GET /api/client/friend-links
+function handleGetFriendLinks(req, res) {
+    const links = typeof ctx.getApprovedFriendLinks === 'function' ? ctx.getApprovedFriendLinks() : [];
+    sendJSON(res, 200, { success: true, links: links, timestamp: Date.now() });
+}
+
+// GET /api/client/online?roomId=
+function handleGetOnline(req, res, url) {
+    const roomId = url.searchParams.get('roomId');
+    const online = [];
+    const seen = new Set();
+    const roomIds = roomId ? [roomId] : Array.from(ctx.rooms ? ctx.rooms.keys() : []);
+    roomIds.forEach((id) => {
+        const users = ctx.getOnlineUsersInRoom ? ctx.getOnlineUsersInRoom(id) : [];
+        users.forEach((u) => {
+            if (!u || seen.has(u.id)) return;
+            seen.add(u.id);
+            online.push({
+                id: u.id,
+                username: u.username || '',
+                nickname: u.nickname || u.username || '',
+                avatar: u.avatar || '',
+                verified: !!u.verified
+            });
+        });
+    });
+    const rooms = [];
+    ctx.rooms.forEach((r, id) => {
+        rooms.push({ id, name: r.name, type: r.type, onlineCount: ctx.getOnlineUsersInRoom ? ctx.getOnlineUsersInRoom(id).length : 0 });
+    });
+    sendJSON(res, 200, { success: true, onlineCount: online.length, online, rooms, timestamp: Date.now() });
+}
+
+// GET /api/client/emoji
+function handleGetEmoji(req, res) {
+    const emojiDir = path.join(__dirname, 'assets', 'emoji');
+    const packs = {};
+    try {
+        fs.readdirSync(emojiDir).forEach(name => {
+            const p = path.join(emojiDir, name);
+            if (fs.statSync(p).isDirectory()) {
+                packs[name] = fs.readdirSync(p).filter(f => /\.(png|gif|jpg)$/i.test(f)).map(f => f.replace(/\.[^.]+$/, ''));
+            }
+        });
+    } catch (e) { /* 忽略 */ }
+    sendJSON(res, 200, { success: true, packs, timestamp: Date.now() });
+}
+
+// POST /api/client/upload  { dataUrl }  base64 图片落盘，返回可访问 URL
+async function handleUploadImage(req, res) {
+    const auth = requireAuth(req, res);
+    if (!auth) return;
+    const body = await readBody(req);
+    const dataUrl = body.dataUrl || body.image || body.content;
+    const stored = ctx.storeChatImage ? ctx.storeChatImage(dataUrl) : null;
+    if (!stored || !stored.url) {
+        return sendJSON(res, 400, { success: false, error: '图片格式无效或过大（需 base64 data:image/...，≤8MB）' });
+    }
+    sendJSON(res, 200, { success: true, url: stored.url, mime: stored.mime });
+}
+
+// ---------- 图片缩略图（iOS 客户端专用）----------
+// GET /api/client/thumb?u=<站点图片URL或相对路径>&w=640
+// 只允许本站 uploads/ assets/ 下的图片，防目录穿越；ffmpeg 限并发 2，结果落盘复用
+const THUMB_DIR = path.join(__dirname, 'uploads', '.thumbs');
+const THUMB_MAX_WIDTH = 1280;
+const THUMB_CONCURRENCY = 2;
+let thumbRunning = 0;
+const thumbWaiting = [];
+const thumbInflight = new Map();
+
+function resolveLocalImagePath(raw) {
+    if (!raw) return null;
+    let p = String(raw).trim();
+    if (!p) return null;
+    p = p.replace(/^https?:\/\/[^/]+/i, '');
+    p = p.split('?')[0].split('#')[0];
+    try { p = decodeURIComponent(p); } catch (e) { /* 保留原串 */ }
+    if (p.startsWith('/xiaoheiwo/chat/')) p = p.slice('/xiaoheiwo/chat/'.length);
+    else if (p.startsWith('/chat/')) p = p.slice('/chat/'.length);
+    else p = p.replace(/^\/+/, '');
+    if (!/^(uploads|assets)\//.test(p)) return null;
+    if (!/\.(jpe?g|png|gif|webp|bmp)$/i.test(p)) return null;
+    const root = path.resolve(__dirname);
+    const abs = path.resolve(root, p);
+    if (abs !== root && !abs.startsWith(root + path.sep)) return null;
+    return abs;
+}
+
+function thumbContentType(file) {
+    if (/\.png$/i.test(file)) return 'image/png';
+    if (/\.gif$/i.test(file)) return 'image/gif';
+    if (/\.webp$/i.test(file)) return 'image/webp';
+    return 'image/jpeg';
+}
+
+function serveImageFile(res, file) {
+    try {
+        const st = fs.statSync(file);
+        if (res.headersSent) return;
+        res.writeHead(200, {
+            'Content-Type': thumbContentType(file),
+            'Content-Length': st.size,
+            'Cache-Control': 'public, max-age=604800',
+            'Access-Control-Allow-Origin': '*'
+        });
+        fs.createReadStream(file).pipe(res);
+    } catch (e) {
+        if (!res.headersSent) sendJSON(res, 404, { success: false, error: '图片不存在' });
+    }
+}
+
+function runThumbJob(job) {
+    thumbRunning++;
+    const { src, out, width, done } = job;
+    const tmp = out + '.' + process.pid + '.tmp.jpg';
+    let finished = false;
+    const finish = (err) => {
+        if (finished) return;
+        finished = true;
+        thumbRunning--;
+        if (!err && fs.existsSync(tmp)) {
+            try { fs.renameSync(tmp, out); } catch (e) { err = e; }
+        }
+        if (err) { try { fs.unlinkSync(tmp); } catch (e) {} }
+        try { done(err); } catch (e) {}
+        const next = thumbWaiting.shift();
+        if (next) runThumbJob(next);
+    };
+    try {
+        const { spawn } = require('child_process');
+        const args = ['-y', '-loglevel', 'error', '-i', src,
+            '-vf', 'scale=\'min(' + width + ',iw)\':-2',
+            '-frames:v', '1', '-q:v', '5', tmp];
+        const proc = spawn('ffmpeg', args, { stdio: 'ignore' });
+        const timer = setTimeout(() => {
+            try { proc.kill('SIGKILL'); } catch (e) {}
+            finish(new Error('ffmpeg timeout'));
+        }, 20000);
+        proc.on('error', (e) => { clearTimeout(timer); finish(e); });
+        proc.on('close', (code) => { clearTimeout(timer); finish(code === 0 ? null : new Error('ffmpeg exit ' + code)); });
+    } catch (e) {
+        finish(e);
+    }
+}
+
+function enqueueThumb(src, out, width, done) {
+    const job = { src, out, width, done };
+    if (thumbRunning < THUMB_CONCURRENCY) runThumbJob(job);
+    else thumbWaiting.push(job);
+}
+
+function handleThumb(req, res, url) {
+    const rawU = url.searchParams.get('u') || '';
+    let width = parseInt(url.searchParams.get('w') || '640', 10);
+    if (!Number.isFinite(width) || width < 64) width = 640;
+    if (width > THUMB_MAX_WIDTH) width = THUMB_MAX_WIDTH;
+
+    const src = resolveLocalImagePath(rawU);
+    if (!src) { sendJSON(res, 400, { success: false, error: '不支持的图片地址' }); return true; }
+    let st = null;
+    try { st = fs.statSync(src); } catch (e) { sendJSON(res, 404, { success: false, error: '图片不存在' }); return true; }
+    if (st.size > 30 * 1024 * 1024) { serveImageFile(res, src); return true; }   // 超大图直接回原图
+
+    const key = crypto.createHash('sha1').update(src + '|' + width).digest('hex');
+    const out = path.join(THUMB_DIR, key + '.jpg');
+    if (fs.existsSync(out)) { serveImageFile(res, out); return true; }
+    try { fs.mkdirSync(THUMB_DIR, { recursive: true }); } catch (e) {}
+
+    if (thumbInflight.has(key)) {
+        thumbInflight.get(key).push({ res, src });
+        return true;
+    }
+    thumbInflight.set(key, [{ res, src }]);
+    enqueueThumb(src, out, width, (err) => {
+        const waiters = thumbInflight.get(key) || [];
+        thumbInflight.delete(key);
+        const ok = !err && fs.existsSync(out);
+        for (const w of waiters) {
+            try {
+                if (ok) serveImageFile(w.res, out);
+                else serveImageFile(w.res, w.src);   // ffmpeg 失败回退原图
+            } catch (e) {}
+        }
+    });
+    return true;
+}
+
+// GET /api/client/checkin  签到状态（需登录）
+function handleGetCheckin(req, res) {
+    const auth = requireAuth(req, res);
+    if (!auth) return true;
+    const state = typeof ctx.getCheckinState === 'function'
+        ? ctx.getCheckinState(auth.clientData.id)
+        : { enabled: false, checkedToday: false, streak: 0, totalDays: 0, balance: 0, ledger: [] };
+    sendJSON(res, 200, { success: true, checkin: state, timestamp: Date.now() });
+    return true;
+}
+
+// POST /api/client/checkin  执行签到（需登录）
+function handleDoCheckin(req, res) {
+    const auth = requireAuth(req, res);
+    if (!auth) return true;
+    const result = typeof ctx.performCheckin === 'function'
+        ? ctx.performCheckin(auth.clientData.id)
+        : { success: false, message: '签到功能暂不可用' };
+    const state = typeof ctx.getCheckinState === 'function'
+        ? ctx.getCheckinState(auth.clientData.id)
+        : null;
+    sendJSON(res, 200, {
+        success: !!result.success,
+        gained: result.gained || 0,
+        message: result.message || '',
+        alreadyChecked: !!result.alreadyChecked,
+        checkin: state,
+        timestamp: Date.now()
+    });
+    return true;
 }
 
 //  认证 API
@@ -1207,6 +1471,25 @@ async function handleSetRoomPlugins(req, res, roomId) {
 //  私聊 API
 
 // GET /api/client/messages/sessions
+// GET /api/client/user/avatar  当前登录用户头像
+// SSO 自动创建的聊天室账号 avatar 常为空；同一通行证下若有老账号（如 admin_002）带头像则回退使用
+function handleGetMyAvatar(req, res) {
+    const auth = requireAuth(req, res);
+    if (!auth) return true;
+    const u = auth.userInfo;
+    let avatar = u.avatar || '';
+    if (!avatar && u.ssoPassId && ctx.users) {
+        for (const other of ctx.users.values()) {
+            if (other && other !== u && other.ssoPassId === u.ssoPassId && other.avatar) {
+                avatar = other.avatar;
+                break;
+            }
+        }
+    }
+    sendJSON(res, 200, { success: true, avatar: avatar, timestamp: Date.now() });
+    return true;
+}
+
 function handleGetMessageSessions(req, res) {
     const auth = requireAuth(req, res);
     if (!auth) return;

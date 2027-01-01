@@ -1,0 +1,18 @@
+---
+import Page from '../../../layouts/Page.astro';
+import headMeta from '../../../content/privacy/head-meta.html?raw';
+import headStyles from '../../../content/privacy/head-styles.html?raw';
+import preNav from '../../../content/privacy/body-pre-nav.html?raw';
+import content from '../../../content/privacy/body-content.html?raw';
+import tail from '../../../content/privacy/body-tail.html?raw';
+---
+<Page
+  pageId="privacy"
+  active="privacy"
+  headMeta={headMeta}
+  headStyles={headStyles}
+  preNav={preNav}
+  tail={tail}
+>
+  <Fragment set:html={content} />
+</Page>

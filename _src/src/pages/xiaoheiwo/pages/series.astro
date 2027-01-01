@@ -1,0 +1,18 @@
+---
+import Page from '../../../layouts/Page.astro';
+import headMeta from '../../../content/series/head-meta.html?raw';
+import headStyles from '../../../content/series/head-styles.html?raw';
+import preNav from '../../../content/series/body-pre-nav.html?raw';
+import content from '../../../content/series/body-content.html?raw';
+import tail from '../../../content/series/body-tail.html?raw';
+---
+<Page
+  pageId="series"
+  active="series"
+  headMeta={headMeta}
+  headStyles={headStyles}
+  preNav={preNav}
+  tail={tail}
+>
+  <Fragment set:html={content} />
+</Page>

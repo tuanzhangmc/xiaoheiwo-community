@@ -1,0 +1,381 @@
+<script>window.__lxhScript && window.__lxhScript('/xiaoheiwo/script.js?v=20261219d','/xiaoheiwo/js/script.es5.js?v=20261227a');</script>
+    
+    <div id="loginModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>欢迎来到小黑窝社区</h2>
+                <span class="close" onclick="closeLoginModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="auth-tabs">
+                    <button class="auth-tab active" data-tab="login" onclick="switchAuthTab('login')">登录</button>
+                    <button class="auth-tab" data-tab="register" onclick="switchAuthTab('register')">注册</button>
+                    <button class="auth-tab" data-tab="forgot" onclick="switchAuthTab('forgot')">找回密码</button>
+                </div>
+                
+                <div id="loginMethods" class="login-methods">
+                    <button class="login-method-btn active" data-method="password" onclick="switchLoginMethod('password')">账号密码登录</button>
+                    <button class="login-method-btn" data-method="email" onclick="switchLoginMethod('email')">邮箱验证码登录</button>
+                </div>
+                
+                <form id="loginForm" class="auth-form active" onsubmit="handleLoginSubmit(event)">
+                    <div class="form-group login-username-group">
+                        <label for="loginUsername">用户名</label>
+                        <input type="text" id="loginUsername" name="username" placeholder="请输入用户名">
+                    </div>
+                    <div class="form-group login-password-group">
+                        <label for="loginPassword">密码</label>
+                        <input type="password" id="loginPassword" name="password" placeholder="请输入密码">
+                    </div>
+                    <div class="form-group login-email-group" style="display:none;">
+                        <label for="loginEmail">邮箱</label>
+                        <input type="email" id="loginEmail" name="email" placeholder="请输入邮箱">
+                    </div>
+                    <div class="form-group login-code-group" style="display:none;">
+                        <label for="loginCode">验证码</label>
+                        <div class="code-input-row">
+                            <input type="text" id="loginCode" name="code" placeholder="请输入验证码" maxlength="6">
+                            <button type="button" class="btn btn-secondary code-btn" onclick="sendVerificationCode('login')">发送验证码</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">登录</button>
+                </form>
+                
+                <form id="registerForm" class="auth-form" onsubmit="handleRegisterSubmit(event)">
+                    <div class="form-group">
+                        <label for="registerUsername">用户名</label>
+                        <input type="text" id="registerUsername" name="username" placeholder="请输入用户名">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPassword">密码</label>
+                        <input type="password" id="registerPassword" name="password" placeholder="请输入密码（至少6位）">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerConfirmPassword">确认密码</label>
+                        <input type="password" id="registerConfirmPassword" name="confirmPassword" placeholder="请确认密码">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerEmail">邮箱</label>
+                        <input type="email" id="registerEmail" name="email" placeholder="请输入邮箱">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerCode">验证码</label>
+                        <div class="code-input-row">
+                            <input type="text" id="registerCode" name="code" placeholder="请输入验证码" maxlength="6">
+                            <button type="button" class="btn btn-secondary code-btn" onclick="sendVerificationCode('register')">发送验证码</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">注册</button>
+                </form>
+                
+                <form id="forgotForm" class="auth-form" onsubmit="handleForgotSubmit(event)">
+                    <div class="form-group">
+                        <label for="forgotEmail">邮箱</label>
+                        <input type="email" id="forgotEmail" name="email" placeholder="请输入注册时使用的邮箱">
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotCode">验证码</label>
+                        <div class="code-input-row">
+                            <input type="text" id="forgotCode" name="code" placeholder="请输入验证码" maxlength="6">
+                            <button type="button" class="btn btn-secondary code-btn" onclick="sendVerificationCode('forgot')">发送验证码</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotNewPassword">新密码</label>
+                        <input type="password" id="forgotNewPassword" name="newPassword" placeholder="请输入新密码（至少6位）">
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotConfirmPassword">确认新密码</label>
+                        <input type="password" id="forgotConfirmPassword" name="confirmPassword" placeholder="请确认新密码">
+                    </div>
+                    <button type="submit" class="btn btn-primary">重置密码</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script>
+    const SERVER_URL = (location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/xiaoheiwo/chat/ws';
+    let ws = null;
+    let currentUser = null;
+    function initWebSocket() {
+        if (ws && ws.readyState === WebSocket.OPEN) return;
+        
+        ws = new WebSocket(SERVER_URL);
+        
+        ws.onopen = function() {
+            console.log('WebSocket连接成功');
+            checkLoginStatus();
+        };
+        
+        ws.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            handleMessage(data);
+        };
+        
+        ws.onerror = function(error) {
+            console.error('WebSocket错误:', error);
+        };
+        
+        ws.onclose = function() {
+            console.log('WebSocket连接关闭');
+            setTimeout(initWebSocket, 3000);
+        };
+    }
+    function sendMessage(type, data) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type, data }));
+        }
+    }
+    function handleMessage(data) {
+        switch (data.type) {
+            case 'login_result':
+                if (data.data.success) {
+                    currentUser = data.data.user;
+                    localStorage.setItem('userInfo', JSON.stringify(currentUser));
+                    updateUserArea();
+                    closeLoginModal();
+                    alert('登录成功！');
+                } else {
+                    alert(data.data.message);
+                }
+                break;
+            case 'register_result':
+                if (data.data.success) {
+                    alert('注册成功！请登录');
+                    switchAuthTab('login');
+                } else {
+                    alert(data.data.message);
+                }
+                break;
+            case 'verification_code_result':
+                if (data.data.success) {
+                    alert(data.data.message);
+                } else {
+                    alert(data.data.message);
+                }
+                break;
+            case 'reset_password_result':
+                if (data.data.success) {
+                    alert(data.data.message);
+                    switchAuthTab('login');
+                } else {
+                    alert(data.data.message);
+                }
+                break;
+        }
+    }
+    function checkLoginStatus() {
+        const savedUser = localStorage.getItem('userInfo');
+        if (savedUser) {
+            currentUser = JSON.parse(savedUser);
+            updateUserArea();
+        }
+    }
+    function updateUserArea() {
+        const userArea = document.getElementById('userArea');
+        if (currentUser) {
+            userArea.innerHTML = `
+                <div class="user-info">
+                    <span>${currentUser.nickname}</span>
+                    <button class="logout-btn" onclick="logout()">退出</button>
+                </div>
+            `;
+        } else {
+            userArea.innerHTML = `
+                
+            `;
+        }
+    }
+    function showLoginModal() {
+        initWebSocket();
+        document.getElementById('loginModal').style.display = 'block';
+    }
+    function closeLoginModal() {
+        document.getElementById('loginModal').style.display = 'none';
+    }
+    function switchAuthTab(tabName) {
+        document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+        document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+        
+        document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+        document.getElementById(tabName + 'Form').classList.add('active');
+        
+        const loginMethods = document.getElementById('loginMethods');
+        if (loginMethods) {
+            loginMethods.style.display = tabName === 'login' ? 'flex' : 'none';
+        }
+    }
+    function switchLoginMethod(method) {
+        document.querySelectorAll('.login-method-btn').forEach(b => b.classList.remove('active'));
+        document.querySelector(`[data-method="${method}"]`).classList.add('active');
+        
+        const usernameGroup = document.querySelector('.login-username-group');
+        const passwordGroup = document.querySelector('.login-password-group');
+        const emailGroup = document.querySelector('.login-email-group');
+        const codeGroup = document.querySelector('.login-code-group');
+        
+        if (method === 'password') {
+            usernameGroup.style.display = 'block';
+            passwordGroup.style.display = 'block';
+            emailGroup.style.display = 'none';
+            codeGroup.style.display = 'none';
+        } else {
+            usernameGroup.style.display = 'none';
+            passwordGroup.style.display = 'none';
+            emailGroup.style.display = 'block';
+            codeGroup.style.display = 'block';
+        }
+    }
+    function handleLoginSubmit(event) {
+        event.preventDefault();
+        
+        const activeMethod = document.querySelector('.login-method-btn.active');
+        const method = activeMethod ? activeMethod.dataset.method : 'password';
+        
+        if (method === 'password') {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            
+            if (!username || !password) {
+                alert('请输入用户名和密码');
+                return;
+            }
+            
+            sendMessage('login', { username, password });
+        } else {
+            const email = document.getElementById('loginEmail').value.trim();
+            const code = document.getElementById('loginCode').value.trim();
+            
+            if (!email || !code) {
+                alert('请输入邮箱和验证码');
+                return;
+            }
+            
+            sendMessage('login_with_email', { email, code });
+        }
+    }
+    function handleRegisterSubmit(event) {
+        event.preventDefault();
+        
+        const username = document.getElementById('registerUsername').value.trim();
+        const password = document.getElementById('registerPassword').value.trim();
+        const confirmPassword = document.getElementById('registerConfirmPassword').value.trim();
+        const email = document.getElementById('registerEmail').value.trim();
+        const code = document.getElementById('registerCode').value.trim();
+        
+        if (!username || !password || !email || !code) {
+            alert('请填写所有字段');
+            return;
+        }
+        
+        if (password !== confirmPassword) {
+            alert('两次输入的密码不一致');
+            return;
+        }
+        
+        if (password.length < 6) {
+            alert('密码长度至少6个字符');
+            return;
+        }
+        
+        sendMessage('register_with_email', { username, password, email, code, avatar: 'avatar1' });
+    }
+    function handleForgotSubmit(event) {
+        event.preventDefault();
+        
+        const email = document.getElementById('forgotEmail').value.trim();
+        const code = document.getElementById('forgotCode').value.trim();
+        const newPassword = document.getElementById('forgotNewPassword').value.trim();
+        const confirmPassword = document.getElementById('forgotConfirmPassword').value.trim();
+        
+        if (!email || !code || !newPassword) {
+            alert('请填写所有字段');
+            return;
+        }
+        
+        if (newPassword !== confirmPassword) {
+            alert('两次输入的密码不一致');
+            return;
+        }
+        
+        if (newPassword.length < 6) {
+            alert('密码长度至少6个字符');
+            return;
+        }
+        
+        sendMessage('reset_password', { email, code, newPassword });
+    }
+    function sendVerificationCode(type) {
+        let email;
+        switch (type) {
+            case 'login': email = document.getElementById('loginEmail').value.trim(); break;
+            case 'register': email = document.getElementById('registerEmail').value.trim(); break;
+            case 'forgot': email = document.getElementById('forgotEmail').value.trim(); break;
+        }
+        
+        if (!email) {
+            alert('请先输入邮箱地址');
+            return;
+        }
+        
+        sendMessage('send_verification_code', { email, type });
+    }
+    function logout() {
+        currentUser = null;
+        localStorage.removeItem('userInfo');
+        updateUserArea();
+        alert('已退出登录');
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+        checkLoginStatus();
+    });
+    </script>
+<script>
+(function () {
+    function countClicks(el, times, fn) {
+        var n = 0, t = null;
+        el.addEventListener('click', function (e) {
+            n++;
+            clearTimeout(t);
+            t = setTimeout(function () { n = 0; }, 1600);
+            if (n >= times) {
+                n = 0;
+                fn(e);
+            }
+        }, true);
+    }
+    var logo = document.querySelector('.navbar .logo');
+    if (logo) countClicks(logo, 5, function () {
+        var ov = document.createElement('div');
+        ov.id = 'bsod';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:999999;background:#0078d7;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;';
+        ov.innerHTML = '<div style="font-size:9rem;line-height:1;font-weight:600;">:(</div>' +
+            '<div style="max-width:660px;width:88%;margin-top:2rem;font-size:1.05rem;line-height:1.75;">' +
+            '你的设备遇到问题，需要重启。我们只收集某些错误信息，然后为你重新启动。<br><br>' +
+            '错误原因：小黑窝被你点炸了。请停止狂点，或联系管理员恢复。<br><br>' +
+            '如需了解详细信息，可以稍后在线搜索此错误：XIAOHEIWO_BOOM_ERROR' +
+            '</div>' +
+            '<div style="margin-top:2.5rem;font-size:.85rem;opacity:.9;" id="bsodPct">0% 完成</div>';
+        document.body.appendChild(ov);
+        var pct = 0;
+        var iv = setInterval(function () {
+            pct = Math.min(100, pct + 4 + Math.random() * 9);
+            ov.querySelector('#bsodPct').textContent = Math.floor(pct) + '% 完成';
+            if (pct >= 100) {
+                clearInterval(iv);
+                setTimeout(function () {
+                    ov.style.transition = 'opacity .4s';
+                    ov.style.opacity = '0';
+                    setTimeout(function () { ov.remove(); }, 450);
+                }, 900);
+            }
+        }, 140);
+    });
+})();
+</script>
+<script>window.__lxhScript && window.__lxhScript('/xiaoheiwo/sso-auto-login.js?v=20260827a','/xiaoheiwo/js/sso-auto-login.es5.js?v=20261227a',1);</script>
+<script>window.__lxhScript && window.__lxhScript('/xiaoheiwo/pass-auth.js?v=20261219a','/xiaoheiwo/js/pass-auth.es5.js?v=20261227a',1);</script>
+
+
+<script src="/xiaoheiwo/site-content.js?v=20261219a"></script>
+<script src="/root-home.js?v=20261212b"></script>

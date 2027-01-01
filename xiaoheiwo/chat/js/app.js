@@ -366,6 +366,15 @@ const App = {
     showPluginsView() {
         if (window.PluginManager && typeof window.PluginManager.openPluginCenter === 'function') {
             window.PluginManager.openPluginCenter();
+            return;
+        }
+        // 插件系统按需加载：空闲时本应已预取，这里兜住「首屏刚出来就点插件入口」的情况
+        if (window.__lxhLoad) {
+            window.__lxhLoad('plugins', () => {
+                if (window.PluginManager && typeof window.PluginManager.openPluginCenter === 'function') {
+                    window.PluginManager.openPluginCenter();
+                }
+            });
         }
     },
     
@@ -430,7 +439,16 @@ const App = {
         if (chatView) chatView.style.display = 'none';
         if (forumApp) forumApp.style.display = 'flex';
 
-        if (!window.ForumManager) return;
+        if (!window.ForumManager) {
+            // 论坛脚本按需加载：首次进入论坛时才下载，到位后重新走一遍本方法
+            if (window.__lxhLoad) {
+                const self = this;
+                window.__lxhLoad('forum', () => {
+                    if (window.ForumManager) self.showForumView(params);
+                });
+            }
+            return;
+        }
 
         if (!ForumManager.active) {
             ForumManager.enter(true);
@@ -1616,7 +1634,14 @@ const App = {
             this._offlineNoticeTimer = null;
             this._serverOfflineShown = true;
             if (window.UIManager) {
-                UIManager.showConnectionBanner('服务器已离线，请联系管理员修复', 'offline', true);
+                // 现在客户端会一直重试到恢复，所以这里不再说"请联系管理员"，
+                // 并且区分「自己断网」和「服务器没响应」——后者才是真要人处理的情况
+                const selfOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+                UIManager.showConnectionBanner(
+                    selfOffline ? '网络已断开，恢复后会自动重连' : '服务器暂无响应，正在持续重试…',
+                    'offline',
+                    true
+                );
             }
         }, wait);
     },

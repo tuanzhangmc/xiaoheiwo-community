@@ -1,0 +1,441 @@
+
+    
+    <div class="about-container">
+        <div class="about-section">
+            <h2>关于本网站</h2>
+            <p>欢迎来到小黑窝！这里是藏在人类网络角落的一处妖精窝，把《罗小黑战记》官方公开过的角色档案、故事线、海报与立绘、作品系列都收在一间屋子里，随时可以推门进来翻看。</p>
+            <p>除了看资料，窝里还有些能一起玩的东西：小黑聊天室、小黑论坛、罗小黑互动、小黑影城、Live2D 互动和音乐播放器。领一张小黑窝通行证，进哪扇门都是同一个身份，头像和昵称会跟着你走。</p>
+            <p>想自己动手的话，聊天室的创作板块可以摆上你的作品，插件中心能装 .ctpark / .mlpack 插件；习惯在本地用的，还能从开源仓库取一份桌面端和安卓客户端。</p>
+            <p>窝还在慢慢收拾，遇到毛病、或者有想添进来的东西，欢迎从反馈邮箱、QQ 群敲一声，也可以直接到 Gitee 仓库提 Issue。</p>
+        </div>
+        
+        <div class="about-section">
+            <h2>关于作者</h2>
+            <p>不忘初心，为爱发电</p>
+            
+            <div class="author-info">
+                <div class="info-card">
+                    <h3>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        QQ粉丝群
+                    </h3>
+                    <p onclick="copyToClipboard('106484526', this)" style="cursor: pointer; user-select: none;">106484526 <small>(点击复制)</small></p>
+                </div>
+                
+                <div class="info-card">
+                    <h3>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                            <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
+                        反馈邮箱
+                    </h3>
+                    <p onclick="copyToClipboard('tuanzhangmc2@outlook.com', this)" style="cursor: pointer; user-select: none;"><a href="mailto:tuanzhangmc2@outlook.com">tuanzhangmc2@outlook.com</a> <small>(点击复制)</small></p>
+                </div>
+                
+                <div class="info-card dev-list-card">
+                    <div class="dev-list-header" onclick="showTeamList('dev')">
+                        <h3 class="dev-list-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            </svg>
+                            开发团队与贡献者
+                        </h3>
+                        <span class="dev-list-arrow">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18l6-6-6-6"></path>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="info-card">
+                    <h3>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                            <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                        </svg>
+                        罗小黑战记官方B站
+                    </h3>
+                    <p><a href="https://space.bilibili.com/5632230?spm_id_from=333.337.0.0" target="_blank">罗小黑战记</a></p>
+                </div>
+            </div>
+            
+            <div class="interests">
+                <span class="interest-tag">网页开发</span>
+                <span class="interest-tag">Minecraft</span>
+                <span class="interest-tag">C++</span>
+                <span class="interest-tag">罗小黑战记</span>
+            </div>
+            
+            <button class="sponsor-btn" onclick="showSponsor()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+                赞赏作者
+            </button>
+        </div>
+
+        <div class="about-section">
+            <h2>开源仓库与站点规则</h2>
+            <p>本站页面代码、插件开发手册与客户端安装包都放在公开仓库里，方便查看更新记录、下载安装包、反馈问题或参与共建。</p>
+            <div class="author-info">
+                <div class="info-card">
+                    <h3>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="18" cy="18" r="3"></circle>
+                            <circle cx="6" cy="6" r="3"></circle>
+                            <path d="M6 21V9a9 9 0 0 0 9 9"></path>
+                        </svg>
+                        公开仓库
+                    </h3>
+                    <p><a href="https://gitee.com/leader-mc/xiaoheiwo-community-y" target="_blank" rel="noopener">Gitee · xiaoheiwo-community-y</a></p>
+                </div>
+                <div class="info-card">
+                    <h3>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                        </svg>
+                        站点规则
+                    </h3>
+                    <p><a href="privacy.html">隐私政策</a> · <a href="terms.html">服务条款</a></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="about-section" id="adminEntrySection" style="display:none;">
+            <h2>站点管理</h2>
+            <p class="description">管理员可进入主站管理后台，管理账号、合作站点与各页面内容（首页、关于我们、角色、剧情、作品系列）。</p>
+            <p style="margin-top:16px;">
+                <a href="../admin.html?v=20261207d" style="display:inline-flex;align-items:center;justify-content:center;padding:9px 24px;border:1.5px solid var(--primary-color);border-radius:999px;background:#fff;color:var(--primary-dark);font-weight:600;text-decoration:none;transition:background .2s,border-color .2s;">进入管理后台</a>
+            </p>
+        </div>
+    </div>
+    
+    <div class="sponsor-modal" id="sponsorModal">
+        <div class="sponsor-content">
+            <div class="sponsor-info">
+                <p class="cute-text">如果你发现了bug或者有好的建议，欢迎给我发邮件哦！</p>
+                <p class="email-text">tuanzhangmc2@outlook.com</p>
+                <p class="cute-text">喜欢的话可以通过爱发电支持我～</p>
+                <p class="email-text"><a href="https://ifdian.net/a/tuanzhangmc" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">https://ifdian.net/a/tuanzhangmc</a></p>
+                <p class="sponsor-disclaimer">免责声明：本站为非商业性粉丝项目，赞助完全自愿，仅用于服务器与维护成本，不构成任何交易或购买，亦不附带任何权益与承诺。所有涉及"罗小黑战记"及相关角色、形象、作品的内容，其著作权、商标权等知识产权均归原作者及寒木春华动画工作室所有，本站未获官方授权。</p>
+                <button class="close-sponsor" onclick="hideSponsor()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dev-modal" id="teamModal">
+        <div class="dev-modal-content">
+            <div class="dev-modal-header">
+                <h3>开发团队与贡献者</h3>
+                <button class="dev-modal-close" onclick="hideTeamList()" aria-label="关闭">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="dev-modal-body">
+                <div class="team-section" id="teamDev">
+                    <div class="contrib-group-title">
+                        <span class="contrib-group-dot"></span>
+                        开发人员
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">团长MC</span>
+                                <span class="dev-role">屎山奠基人</span>
+                            </div>
+                            <a class="dev-link" href="https://space.bilibili.com/3546612500531513" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">闲鱼茶酱呀</span>
+                                <span class="dev-role">石山铺路人</span>
+                            </div>
+                            <a class="dev-link" href="https://space.bilibili.com/1074586668" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">浔夜枫花瑟</span>
+                                <span class="dev-role">石山铺路人</span>
+                            </div>
+                            <a class="dev-link" href="https://space.bilibili.com/3546958006323223" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">潇绒</span>
+                                <span class="dev-role">湘竹会馆开发者</span>
+                            </div>
+                            <a class="dev-link" href="https://space.bilibili.com/6646656" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="team-divider"></div>
+
+                <div class="team-section" id="teamContrib">
+                    <div class="contrib-group-title">
+                        <span class="contrib-group-dot"></span>
+                        贡献者（排名不分先后）
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">乘风破浪的大唐</span>
+                            </div>
+                            <span class="contrib-desc">为本社区会馆地图绘制提供支持</span>
+                            <a class="dev-link" href="https://space.bilibili.com/3546732239521942" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">Mit_gancm</span>
+                            </div>
+                            <span class="contrib-desc">为小黑窝社区域名的创建提供灵感</span>
+                            <a class="dev-link" href="https://space.bilibili.com/699881975" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">沐兮风华_</span>
+                            </div>
+                            <span class="contrib-desc">社区主要代表</span>
+                            <a class="dev-link" href="https://space.bilibili.com/3546724916267598" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">逸君Elan</span>
+                            </div>
+                            <span class="contrib-desc">为本社区会馆地图绘制提供支持</span>
+                            <a class="dev-link" href="https://space.bilibili.com/496912985" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">桜絮_Sakura</span>
+                            </div>
+                            <span class="contrib-desc">社区画师</span>
+                            <a class="dev-link" href="https://space.bilibili.com/631286323" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">黄豆豆穿成串</span>
+                            </div>
+                            <span class="contrib-desc">社区代表</span>
+                            <a class="dev-link" href="https://space.bilibili.com/3546563196488214" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">呓语殘劍</span>
+                            </div>
+                            <span class="contrib-desc">社区画师</span>
+                            <a class="dev-link" href="https://space.bilibili.com/1298742441" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">灾厄常伴吾身114514</span>
+                            </div>
+                            <span class="contrib-desc">小黑设定集贡献者</span>
+                            <a class="dev-link" href="https://space.bilibili.com/430293845" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dev-list-item">
+                        <div class="dev-list-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="dev-list-info">
+                            <div class="dev-list-name-row">
+                                <span class="dev-name">今夕何夕LXH</span>
+                            </div>
+                            <span class="contrib-desc">小黑窝社区风纪委员长</span>
+                            <a class="dev-link" href="https://space.bilibili.com/3546659887778263" target="_blank">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"></path>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                                </svg>
+                                B站主页
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    

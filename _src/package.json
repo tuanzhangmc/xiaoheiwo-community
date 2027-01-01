@@ -1,0 +1,14 @@
+{
+  "name": "xiaoheiwo-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "deploy": "astro build && node tools/deploy.mjs",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^7.5.5"
+  }
+}

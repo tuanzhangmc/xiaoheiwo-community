@@ -1,0 +1,184 @@
+---
+interface Props {
+  code: string;
+  tab: string;
+  codeEn: string;
+  codeCn: string;
+  headline: string;
+  subline: string;
+  kaoRow: string;
+  reportCode: string;
+  reportCause: string;
+  reportStatus: string;
+  reportAction: string;
+  progress: string;
+  foot: string;
+}
+
+const { code, tab, codeEn, codeCn, headline, subline, kaoRow, reportCode, reportCause, reportStatus, reportAction, progress, foot } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{code}</title>
+<link rel="stylesheet" href="/xiaoheiwo/errors/error.css?v=20261220b">
+<script is:inline>
+/* 老内核兜底：error.css 用了 flex/gap/渐变，老浏览器排版会塌。
+   判定口径与全站 legacy-bootstrap 一致，命中就挂 error-legacy.css（极简块级样式）。
+   现代浏览器零开销。 */
+(function () {
+    var d = document, w = window, ua = navigator.userAgent || '', legacy = false;
+    try {
+        var p = d.createElement('div');
+        p.style.setProperty('--lg-p', '1');
+        if (p.style.getPropertyValue('--lg-p') !== '1') legacy = true;
+    } catch (e) { legacy = true; }
+    if (!w.fetch || !w.Promise) legacy = true;
+    var m = ua.match(/(?:iPhone|iPad|iPod)[^)]*OS (\d+)[_.]/) || ua.match(/CPU OS (\d+)[_.]/);
+    if (m && parseInt(m[1], 10) <= 8) legacy = true;
+    if (!legacy) {
+        var a = ua.match(/Android (\d+)/);
+        if (a && parseInt(a[1], 10) <= 6) legacy = true;
+    }
+    if (!legacy) return;
+    var h = d.documentElement;
+    h.className = h.className ? (h.className + ' legacy-device') : 'legacy-device';
+    var l = d.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = '/xiaoheiwo/errors/error-legacy.css?v=20270101a';
+    (d.getElementsByTagName('head')[0] || h).appendChild(l);
+})();
+</script>
+</head>
+<body>
+<div class="browser">
+  <div class="browser-bar">
+    <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+    <div class="tab"><span class="crumble"></span> {tab}</div>
+    <div class="urlbar">
+      <span class="lock"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+      <span>https://xiaoheiwo.cn/<span class="path">xiaoheiwo/…</span></span>
+      <span class="bad">出错了</span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="float-kao k1">(╯°□°）╯︵ ┻━┻</div>
+    <div class="float-kao k2">(╥﹏╥)</div>
+    <div class="float-kao k3">Σ(っ °Д °;)っ</div>
+    <div class="float-kao k4">(ﾉ°Д°)ﾉ︵ ┻━┻</div>
+    <div class="float-kao k5">(｡•́︿•̀｡)</div>
+
+    <div class="hero">
+      <div class="code-big" data-code={code}>{code}</div>
+      <div class="code-en">{codeEn}</div>
+      <div class="code-cn">{codeCn}</div>
+
+      <div class="headline"><Fragment set:html={headline} /></div>
+      <div class="subline"><Fragment set:html={subline} /></div>
+      <div class="kao-row"><Fragment set:html={kaoRow} /></div>
+
+      <div class="boss-row">
+        <div class="boss-note">
+          <div class="who">犯 罪 嫌 疑 人：<em>团长MC</em></div>
+          <div class="tip hand-note">↜ 就是他！把他摇醒！</div>
+          <div class="tip2">（专业修服务器二十年，修不好就装死）</div>
+        </div>
+        <div class="arrow-wrap" aria-hidden="true">
+          <svg viewBox="0 0 220 120" fill="none">
+            <path class="arrow-draw" d="M8 62 C 46 24, 96 20, 148 44 C 166 52, 180 60, 196 68"
+                  stroke="#111827" stroke-width="7" stroke-linecap="round"
+                  stroke-dasharray="1 0" filter="url(#rough)"/>
+            <path d="M196 68 L164 44" stroke="#111827" stroke-width="7" stroke-linecap="round"/>
+            <path d="M196 68 L170 86" stroke="#111827" stroke-width="7" stroke-linecap="round"/>
+            <path d="M8 62 C 46 24, 96 20, 148 44 C 166 52, 180 60, 196 68"
+                  stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="10 8"
+                  opacity=".85"/>
+            <defs>
+              <filter id="rough">
+                <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" result="noise"/>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="3"/>
+              </filter>
+            </defs>
+          </svg>
+        </div>
+        <div class="avatar-wrap">
+          <div class="avatar-ring"><img src="/xiaoheiwo/errors/assets/boss.jpg" alt="团长MC"></div>
+          <div class="avatar-tag">团长MC · 速来背锅</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="deco deco-left">
+      <img src="/xiaoheiwo/errors/assets/deco-left.jpg" alt="小黑崩溃">
+      <div class="cap">小黑：呜哇——又出错了 (৹ᵒ̴̶̷̥́ ﹏ ᵒ̴̶̷̣̥̀৹)</div>
+    </div>
+    <div class="deco deco-right">
+      <img src="/xiaoheiwo/errors/assets/deco-right.jpg" alt="服务器摆烂">
+      <div class="cap">服务器：已老实，勿 cue (º﹃º)</div>
+    </div>
+
+    <div class="report">
+      <h3>事 故 调 查 报 告</h3>
+      <ul>
+        <li><b>错误代码</b><Fragment set:html={reportCode} /></li>
+        <li><b>事故原因</b><Fragment set:html={reportCause} /></li>
+        <li><b>小黑状态</b><Fragment set:html={reportStatus} /></li>
+        <li><b>建议操作</b><Fragment set:html={reportAction} /></li>
+      </ul>
+      <div class="bar">
+        <span class="pct">修复进度</span>
+        <div class="track"><div class="fill"></div></div>
+        <span class="pct">{progress}</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="retryBtn" type="button">重新加载（大概没用）</button>
+      <button class="btn btn-ghost" id="callBtn" type="button">呼叫团长MC（可能不在）</button>
+    </div>
+
+    <div class="foot">
+      错误码：0x{foot} · 小黑窝社区 · 妖灵会馆 · <a class="home" href="/">点这里回首页</a>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script is:inline>
+(function () {
+  var codeEl = document.querySelector('.code-big');
+  var CODE = codeEl ? codeEl.getAttribute('data-code') : '';
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function toast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
+  }
+  var retryMsgs = [
+    '重试失败：团长正在摸鱼 (´･ω･`)',
+    '重试失败：服务器表示不想上班 (╯‵□′)╯︵┻━┻',
+    '重试失败：小黑把网线叼走了 (｡•́︿•̀｡)',
+    '重试失败：团长MC 说"在修了在修了" (╥﹏╥)',
+    '重试成功……骗你的，还是 ' + CODE + ' (ﾟ∀ﾟ)'
+  ];
+  var callMsgs = [
+    '呼叫中……团长MC 已读不回 (´-ω-`)',
+    '呼叫中……团长MC 正在喝奶茶 (・ω・)ノ',
+    '呼叫中……团长MC 说"重启一下就好" (￣▽￣)',
+    '呼叫中……团长MC 把锅甩给了小黑 (╯°□°）╯︵ ┻━┻'
+  ];
+  var ri = 0, ci = 0;
+  var rb = document.getElementById('retryBtn');
+  var cb = document.getElementById('callBtn');
+  if (rb) rb.addEventListener('click', function () { toast(retryMsgs[ri++ % retryMsgs.length]); });
+  if (cb) cb.addEventListener('click', function () { toast(callMsgs[ci++ % callMsgs.length]); });
+})();
+</script>
+</body>
+</html>

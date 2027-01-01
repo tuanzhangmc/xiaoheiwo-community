@@ -1,0 +1,46 @@
+---
+import headInner from '../partials/head-inner.html?raw';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props {
+  pageId?: string;
+  active: string;
+  showLogin?: boolean;
+  showFooter?: boolean;
+  showNav?: boolean;
+  bodyClass?: string;
+  headMeta: string;
+  headStyles: string;
+  preNav: string;
+  tail: string;
+}
+
+const {
+  pageId,
+  active,
+  showLogin = true,
+  showFooter = true,
+  showNav = true,
+  bodyClass,
+  headMeta,
+  headStyles = '',
+  preNav,
+  tail,
+} = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<Fragment set:html={headInner} />
+<Fragment set:html={headMeta} />
+<Fragment set:html={headStyles} />
+</head>
+<body {...(pageId ? { 'data-page': pageId } : {})} {...(bodyClass ? { class: bodyClass } : {})}>
+<Fragment set:html={preNav} />
+{showNav && <Nav active={active} showLogin={showLogin} />}
+<slot />
+{showFooter && <Footer />}
+<Fragment set:html={tail} />
+</body>
+</html>

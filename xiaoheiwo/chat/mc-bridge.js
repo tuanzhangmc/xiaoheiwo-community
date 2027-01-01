@@ -39,6 +39,64 @@ const codes = new Map();    // code -> { userId, username, mcUuid, expiresAt }
 const cooldowns = new Map(); // key -> nextAllowedTs
 const streams = new Set();  // SSE 连接
 
+// ===== 通用 Web ↔ 游戏底层指令通道 =====
+// 指令与具体功能无关：新增玩法只需往 ACTION_HANDLERS（服务端 mod）与白名单加一项
+const ACTION_WHITELIST = new Set(['teleport', 'get_state']);
+const ACTION_COOLDOWN = 600;       // 同一 mcUuid 两次指令最小间隔(ms)
+const COMMAND_QUEUE_TTL = 60 * 1000; // 指令在队列里最多存活 60s
+let commandSeq = 0;
+const commandQueue = []; // [{ id, mcUuid, username, action, payload, requestId, createdAt }]
+
+// 通行证用户名 → 绑定的 mcUuid（与 resolveByMcUuid 互为反查）
+function resolveMcUuidByUsername(username) {
+    if (!username) return '';
+    const lower = String(username).toLowerCase();
+    const bindings = readBindings();
+    for (const [uuid, entry] of Object.entries(bindings)) {
+        if (entry && String(entry.username || '').toLowerCase() === lower) return uuid;
+    }
+    return '';
+}
+
+// 入队一条游戏指令；返回 { ok, id, mcUuid, error }
+function enqueueCommand({ mcUuid, username, action, payload, requestId }) {
+    action = String(action || '').trim();
+    if (!ACTION_WHITELIST.has(action)) return { ok: false, error: '不支持的指令: ' + action };
+    let uuid = normalizeUuid(mcUuid);
+    if (!uuid && username) uuid = resolveMcUuidByUsername(username);
+    if (!uuid) return { ok: false, error: '该通行证未绑定 Minecraft 账号' };
+    const wait = tooFast('mc_action:' + uuid, ACTION_COOLDOWN);
+    if (wait) return { ok: false, error: '操作太快，请稍后再试' };
+    const id = 'mc_' + Date.now().toString(36) + '_' + (++commandSeq);
+    commandQueue.push({
+        id, mcUuid: uuid, username: username || '',
+        action, payload: (payload && typeof payload === 'object') ? payload : {},
+        requestId: requestId == null ? '' : String(requestId).slice(0, 64),
+        createdAt: Date.now()
+    });
+    return { ok: true, id, mcUuid: uuid };
+}
+
+// 服务端 mod 轮询取出待执行指令（先进先出，过期丢弃）
+function takeCommands(limit) {
+    const now = Date.now();
+    for (let i = commandQueue.length - 1; i >= 0; i--) {
+        if (now - commandQueue[i].createdAt > COMMAND_QUEUE_TTL) commandQueue.splice(i, 1);
+    }
+    const n = Math.max(1, Math.min(100, parseInt(limit, 10) || 50));
+    return commandQueue.splice(0, n);
+}
+
+// 服务端 mod 上报指令执行结果 → 转发给在线面板
+function onCommandResult(result) {
+    if (deps && typeof deps.notifyMcResult === 'function') deps.notifyMcResult(result);
+}
+
+// 服务端 mod 主动上报游戏事件（灵质变化 / 位置更新 / 维度切换等）→ 广播给在线面板
+function onMcEvent(event) {
+    if (deps && typeof deps.broadcastMcEvent === 'function') deps.broadcastMcEvent(event);
+}
+
 function init(d) {
     deps = d;
     loadTokens();
@@ -617,6 +675,73 @@ async function handleRequest(req, res, url, pathname) {
         return true;
     }
 
+    // 服务端 mod 轮询取指令（仅 X-MC-Key；服务端代表整台服务器，不带单个 mcUuid）
+    if (pathname === '/api/mc/commands' && req.method === 'GET') {
+        if (String(req.headers['x-mc-key'] || '') !== MC_SERVER_KEY) {
+            sendJson(res, 403, { ok: false, error: '服务端鉴权失败' });
+            return true;
+        }
+        sendJson(res, 200, { ok: true, commands: takeCommands(url.searchParams.get('limit')) });
+        return true;
+    }
+
+    // 指令执行结果回报（仅 X-MC-Key）
+    if (pathname === '/api/mc/command-result' && req.method === 'POST') {
+        if (String(req.headers['x-mc-key'] || '') !== MC_SERVER_KEY) {
+            sendJson(res, 403, { ok: false, error: '服务端鉴权失败' });
+            return true;
+        }
+        const body = await readJsonBody(req);
+        onCommandResult({
+            id: body.id || '',
+            requestId: body.requestId || '',
+            mcUuid: normalizeUuid(body.mcUuid),
+            ok: !!body.ok,
+            data: body.data === undefined ? null : body.data,
+            error: body.error || '',
+            action: body.action || '',
+            timestamp: Date.now()
+        });
+        sendJson(res, 200, { ok: true });
+        return true;
+    }
+
+    // 服务端 mod 主动上报游戏事件（仅 X-MC-Key）
+    if (pathname === '/api/mc/event' && req.method === 'POST') {
+        if (String(req.headers['x-mc-key'] || '') !== MC_SERVER_KEY) {
+            sendJson(res, 403, { ok: false, error: '服务端鉴权失败' });
+            return true;
+        }
+        const body = await readJsonBody(req);
+        onMcEvent({
+            type: String(body.type || '').slice(0, 64),
+            mcUuid: normalizeUuid(body.mcUuid),
+            data: (body.data && typeof body.data === 'object') ? body.data : {},
+            timestamp: Date.now()
+        });
+        sendJson(res, 200, { ok: true });
+        return true;
+    }
+
+    // 通用指令入队（Bearer token 或 X-MC-Key + mcUuid；面板 WebSocket 走 mc_action）
+    if (pathname === '/api/mc/action' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const auth = authenticate(req, body, url);
+        if (auth.error) {
+            sendJson(res, auth.status, { ok: false, error: auth.error });
+            return true;
+        }
+        const r = enqueueCommand({
+            mcUuid: auth.mcUuid,
+            username: auth.user.username,
+            action: body.action,
+            payload: body.payload,
+            requestId: body.requestId
+        });
+        sendJson(res, 200, r);
+        return true;
+    }
+
     // 读接口：身份可来自 Bearer token，也可来自 X-MC-Key + ?mcUuid=
     if (req.method === 'GET') {
         const auth = authenticate(req, {}, url);
@@ -760,4 +885,4 @@ async function handleRequest(req, res, url, pathname) {
     return false;
 }
 
-module.exports = { init, handleRequest, onChatMessage, publicUser };
+module.exports = { init, handleRequest, onChatMessage, publicUser, resolveMcUuidByUsername, enqueueCommand };

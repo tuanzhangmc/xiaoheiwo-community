@@ -1,4 +1,8 @@
 {
+  "scripts": {
+    "build:site": "npm --prefix _src run build",
+    "deploy:site": "npm --prefix _src run deploy"
+  },
   "dependencies": {
     "better-sqlite3": "^12.0.0",
     "mysql2": "^3.11.0",

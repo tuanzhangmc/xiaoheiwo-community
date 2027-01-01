@@ -1,0 +1,2289 @@
+/*!
+ * 小黑窝社区 · 老设备样式兜底（legacy.css）
+ *
+ * 用途：iOS 6 / Android 5 等老内核不支持 CSS 变量（var(--*) 一旦出现在声明里，
+ *       整条声明会被丢弃），也不支持 unprefixed flex / flex gap / position:sticky /
+ *       backdrop-filter / aspect-ratio。本表把关键规则用字面量重写一遍，让页面
+ *       在老设备上「能看、能点」，而不是塌成一片空白。
+ *
+ * 加载方式：由 legacy-polyfill.js 检测到老设备后动态注入本表（现代设备不受影响，
+ *       不必为老设备多下载一份 CSS）。
+ *
+ * 约束：不得使用 CSS 变量、flex、grid、gap、sticky、clamp()、aspect-ratio、
+ *       backdrop-filter —— 这些在老设备上会整条失效。
+ *       布局一律用 block / inline-block / table / float 老写法。
+ */
+
+/* ============ 1. 基础重置与排版 ============ */
+
+html.legacy-device body {
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+}
+
+html.legacy-device * {
+    /* 老设备不支持 flex gap，改用 margin 兜底 */
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
+    /* 老设备统一用系统字体：装饰字体 125KB woff2，且 iOS 6 不认 font-display:swap，
+       字体没到位前文字不显示（最长白屏 3 秒）。 */
+    font-family: 'PingFang SC', 'Microsoft YaHei', 'Heiti SC', Arial, sans-serif !important;
+}
+
+/* ============ 2. 主站首页（styles.css + styles-root.css 依赖变量） ============ */
+
+/* 变量失效会导致 linear-gradient(…, var(--primary-color), …) 整条被丢弃 → 按钮无背景 */
+
+html.legacy-device .btn {
+    display: inline-block;
+    padding: 12px 28px;
+    background: #5a8f5a;
+    background-image: -webkit-linear-gradient(top left, #7ab87a, #3d6b3d);
+    background-image: linear-gradient(135deg, #7ab87a, #3d6b3d);
+    color: #ffffff;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(90, 143, 90, 0.3);
+}
+
+html.legacy-device .btn-primary {
+    background: #5a8f5a;
+    background-image: -webkit-linear-gradient(top left, #7ab87a, #3d6b3d);
+    background-image: linear-gradient(135deg, #7ab87a, #3d6b3d);
+    color: #ffffff;
+}
+
+html.legacy-device .btn-secondary {
+    background: #f5f0e6;
+    color: #3a3a3a;
+    border: 1px solid #e8d5b7;
+}
+
+html.legacy-device .btn:hover {
+    opacity: 0.9;
+}
+
+/* 导航条：sticky + backdrop-filter 在老设备无效 */
+
+html.legacy-device .navbar {
+    position: relative;
+    top: 0;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    margin-bottom: 30px;
+    z-index: 1000;
+}
+
+/* 导航沿用移动端「汉堡菜单」形态：
+   现代移动端 .nav-menu 默认 display:none，点汉堡才 .active 展开。
+   老设备不能用 table 把菜单强行摊开 —— 那会让导航变得很高并压住正文，
+   也会把 320px 宽的屏幕撑出横向滚动。
+   这里保留收起/展开行为，只把 flex 布局换成块级。 */
+
+html.legacy-device .nav-container {
+    display: block;
+    position: relative;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
+}
+
+html.legacy-device .nav-container .logo {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+html.legacy-device .nav-container .nav-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    padding: 14px 16px;
+    text-align: left;
+    white-space: normal;
+    word-wrap: break-word;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    border-radius: 0 0 12px 12px;
+}
+
+html.legacy-device .nav-container .nav-menu.active {
+    display: block !important;
+}
+
+/* 汉堡按钮：flex / gap 在老设备失效 → 改块级，保证可见可点 */
+
+html.legacy-device .hamburger {
+    display: block;
+    float: right;
+    padding: 8px 6px;
+    cursor: pointer;
+    /* 抬层级 + 扩大点击区：真机上若被后续元素盖住，按钮会「点了没反应」 */
+    position: relative;
+    z-index: 1001;
+    min-width: 44px;
+    min-height: 40px;
+}
+
+html.legacy-device .hamburger span {
+    display: block;
+    width: 25px;
+    height: 3px;
+    margin-bottom: 5px;
+    background: #3a5a3a;
+    border-radius: 3px;
+}
+
+html.legacy-device .nav-menu li {
+    display: block;
+    margin-left: 0;
+    margin-bottom: 4px;
+}
+
+html.legacy-device .nav-menu li a {
+    color: #3a3a3a;
+    text-decoration: none;
+    padding: 10px 12px;
+    border-radius: 6px;
+    display: block;
+}
+
+html.legacy-device .nav-menu li a:hover, html.legacy-device .nav-menu li a.active {
+    background: #5a8f5a;
+    color: #ffffff;
+}
+
+/* 首页卡片网格：grid 在老设备无效 → 改用百分比块级布局 */
+
+html.legacy-device .rh-bubbles {
+    display: block;
+    margin-top: 34px;
+}
+
+html.legacy-device .rh-bubble {
+    position: relative;
+    padding: 20px;
+    margin: 0 0 20px 0;
+    background: #ffffff;
+    border: 1.5px solid #3a3a3a;
+    border-radius: 12px;
+    box-shadow: 3px 3px 0 rgba(58, 58, 58, 0.12);
+    font-size: 0.92rem;
+    line-height: 1.8;
+    color: #3a3a3a;
+}
+
+html.legacy-device .rh-bubble:nth-child(2) {
+    margin-top: 0;
+}
+
+html.legacy-device .rh-section-title {
+    display: inline-block;
+    position: relative;
+    font-size: 1.7rem;
+    color: #3a3a3a;
+    letter-spacing: 0.12em;
+    padding-bottom: 10px;
+}
+
+html.legacy-device .rh-section-title::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 46px;
+    height: 3px;
+    margin-left: -23px;
+    border-radius: 3px;
+    background: #7ab87a;
+    opacity: 0.55;
+}
+
+html.legacy-device .rh-section-sub {
+    text-align: center;
+    font-size: 0.84rem;
+    color: #666666;
+    margin-top: 10px;
+}
+
+html.legacy-device .rh-bubble-mark {
+    display: block;
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+    color: #5a8f5a;
+    margin-bottom: 8px;
+}
+
+/* 关键修复：.rh-reveal 初始 opacity:0，靠 JS 加 .is-in 才显现。
+   iOS 6 没有 IntersectionObserver，降级分支又依赖 NodeList.forEach（Safari 10 才支持），
+   导致 is-in 永远加不上 → 整页文字永久透明。这里强制显现。 */
+
+html.legacy-device .rh-reveal {
+    opacity: 1;
+    -webkit-transform: none;
+    transform: none;
+    -webkit-transition: none;
+    transition: none;
+}
+
+/* ============ 3. 通用内容容器（变量失效兜底） ============ */
+
+html.legacy-device .card, html.legacy-device .content, html.legacy-device .container {
+    background: #ffffff;
+    color: #3a3a3a;
+}
+
+html.legacy-device .card {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+html.legacy-device body.dark-theme .card, html.legacy-device body.dark-theme .content, html.legacy-device body.dark-theme .container {
+    background: #1f2a20;
+    color: #e8e8e8;
+}
+
+html.legacy-device body.dark-theme .navbar {
+    background: rgba(31, 42, 32, 0.98);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+html.legacy-device body.dark-theme .nav-menu li a {
+    color: #e8e8e8;
+}
+
+html.legacy-device body.dark-theme .nav-menu li a:hover, html.legacy-device body.dark-theme .nav-menu li a.active {
+    background: #7ab87a;
+    color: #1a1a1a;
+}
+
+html.legacy-device body.dark-theme .rh-bubble {
+    background: #262e26;
+    border-color: rgba(122, 184, 122, 0.35);
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+    color: #dfe8db;
+}
+
+html.legacy-device body.dark-theme .rh-section-title {
+    color: #e8e8e8;
+}
+
+html.legacy-device body.dark-theme .rh-section-sub {
+    color: #b0b0b0;
+}
+
+html.legacy-device body.dark-theme .rh-bubble-mark {
+    color: #8fc98b;
+}
+
+/* ============ 4. 减少动画与视觉效果（老设备流畅优先） ============ */
+
+html.legacy-device * {
+    -webkit-animation: none !important;
+    animation: none !important;
+    -webkit-transition: none !important;
+    transition: none !important;
+}
+
+/* 悬停位移/倾斜效果一律取消（老设备无 hover，且触屏上会粘滞） */
+
+html.legacy-device .content.rh-paper:hover, html.legacy-device .card:hover, html.legacy-device .rh-bubble:hover {
+    -webkit-transform: none;
+    transform: none;
+}
+
+html.legacy-device .rh-paper::after {
+    display: none;
+}
+
+/* ============ 5. 老设备禁用的高耗能效果 ============ */
+
+/* backdrop-filter 在老设备上不生效，但 blur 会持续占 GPU，这里统一关掉 */
+
+html.legacy-device .navbar, html.legacy-device .settings-panel, html.legacy-device .plugin-panel, html.legacy-device .chat-container {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* ============ 6. 触控可用性：老设备没有 hover，按钮要有足够点击区 ============ */
+
+html.legacy-device .btn, html.legacy-device .nav-menu li a, html.legacy-device .theme-btn, html.legacy-device .close-btn, html.legacy-device .settings-btn, html.legacy-device .control-btn, html.legacy-device .code-btn {
+    min-height: 40px;
+    -webkit-tap-highlight-color: rgba(90, 143, 90, 0.2);
+    touch-action: manipulation;
+}
+
+/* ============ 7. 角色档案页（characters.html）网格兜底 ============ */
+
+html.legacy-device .ca-grid {
+    display: block;
+}
+
+html.legacy-device .ca-card {
+    display: inline-block;
+    width: 48%;
+    margin: 0 1% 14px 0;
+    vertical-align: top;
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
+}
+
+html.legacy-device .ca-toolbar, html.legacy-device .ca-search-row {
+    display: block;
+    overflow: hidden;
+}
+
+html.legacy-device .ca-search {
+    display: block;
+    width: 100%;
+    margin-bottom: 8px;
+}
+
+html.legacy-device .ca-search input {
+    width: 100%;
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
+}
+
+html.legacy-device .ca-modal-panel {
+    width: 92%;
+    max-width: 92%;
+}
+
+html.legacy-device .ca-modal-grid {
+    display: block;
+}
+
+html.legacy-device .ca-modal-gallery, html.legacy-device .ca-modal-info {
+    display: block;
+    width: 100%;
+}
+
+html.legacy-device .ca-thumbs img {
+    width: 60px;
+    height: 60px;
+    margin: 4px;
+}
+
+@media (max-width: 520px) {html.legacy-device .ca-card {
+        width: 100%;
+        margin-right: 0;
+    }
+
+}
+
+/* ============ 8. 窄屏（iPhone 4S = 320px）额外收紧 ============ */
+
+@media (max-width: 380px) {html.legacy-device .nav-container {
+        padding: 10px 14px;
+    }
+
+html.legacy-device .nav-menu li {
+        margin-left: 2px;
+    }
+
+html.legacy-device .nav-menu li a {
+        padding: 8px 7px;
+        font-size: 0.86rem;
+    }
+
+html.legacy-device .btn {
+        padding: 12px 16px;
+        font-size: 0.95rem;
+    }
+
+html.legacy-device .rh-section-title {
+        font-size: 1.35rem;
+    }
+
+}
+
+/* ============ 9. 浮层定位兜底（修横向溢出） ============ */
+
+/* 背景：老内核上这些浮层的定位声明不可靠 ——
+   1) .settings-panel 用 `top/left: 50%` + `transform: translate(-50%,-50%)` 居中，
+      而标准 transform 在 iOS 6 Safari 不被识别（只认 -webkit-transform）→ 面板不居中；
+   2) 窄屏媒体查询里用 `vw` 单位定宽，iOS 6 同样不认 → 整条 width 声明被丢弃；
+   3) 结果：面板与右下角浮动按钮跑到视口外，把文档撑宽近 600px，
+      移动端横向可拖动、页面看起来像被撕开。
+   这里全部改成「百分比 + 像素」的确定值，不依赖 transform / vw。 */
+
+html.legacy-device html, html.legacy-device body {
+    overflow-x: hidden;
+    max-width: 100%;
+}
+
+/* 让绝对定位的浮层以 body 为包含块（宽度确定 = 视口宽），
+   避免 fixed 在老内核上以「被内容撑宽的滚动容器」为包含块而跑到视口外 */
+
+html.legacy-device body {
+    position: relative;
+}
+
+/* 老设备的设置面板：与 Live2D 页面的手机端一致 —— 贴底抽屉，不再居中悬浮。
+   真机只认 -webkit-transform，所以两套前缀都写。 */
+html.legacy-device .settings-panel {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: none;
+    max-height: 72%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 20px 20px 0 0;
+    -webkit-transform: translateY(100%);
+    transform: translateY(100%);
+    -webkit-transition: none;
+    transition: none;
+    /* 老设备没有 backdrop-filter，毛玻璃会退化成半透明，背后的正文会透出来压住面板文字，
+       这里用近乎不透明的底色兜底，保证可读性（与 Live2D 毛玻璃后的观感一致） */
+    background: rgba(255, 255, 255, 0.985);
+}
+
+html.legacy-device body.dark-theme .settings-panel {
+    background: rgba(40, 40, 40, 0.985);
+}
+
+html.legacy-device .settings-panel.active {
+    -webkit-transform: translateY(0);
+    transform: translateY(0);
+}
+
+/* 设置面板内部滚动区：老设备不认 vh/calc，给固定高度 */
+html.legacy-device .settings-content {
+    max-height: 320px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* 右下角浮动按钮：与 Live2D 一致，固定在视口右下角 */
+
+html.legacy-device .settings-btn {
+    position: fixed;
+    top: auto;
+    bottom: 90px;
+    right: 20px;
+    left: auto;
+    width: 48px;
+    height: 48px;
+    /* 高于公告条(z-index:20000)：公告弹出时设置按钮仍能点到 */
+    z-index: 20001;
+}
+
+/* 页面里其它 fixed 浮层（聊天气泡、返回顶部等）也收进视口 */
+
+html.legacy-device .floating-btn, html.legacy-device .to-top-btn, html.legacy-device .back-to-top {
+    right: 10px;
+}
+
+/* ============ 7. 公告弹窗：全屏遮罩 → 底部通知条 ============
+ * announce.js 注入的公告弹窗在现代设备上是「全屏遮罩 + 居中卡片」：
+ *   .lxh-announce-mask{position:fixed;inset:0;z-index:20000;display:flex;...}
+ * 这套样式在老设备上有三处要命：
+ *   1) inset 不被识别（iOS 6 没有 inset 简写）→ 遮罩定位失控；
+ *   2) display:flex 不被识别 → 卡片内部布局塌掉；
+ *   3) max-height:88vh 不被识别 → 卡片不被限高，「我知道了」按钮会被正文顶到视口外，
+ *      公告一旦关不掉，这块 z-index:20000 的遮罩会吃掉整站所有点击 —— 表现为
+ *      「汉堡菜单点不开」「页面按不动」。
+ * 因此老设备上把它降级成屏幕底部的通知条：不覆盖页面、不锁滚动、按钮始终可见可点。
+ * 规则特异性必须高于 announce.js 运行时注入的那份样式。 */
+
+html.legacy-device .lxh-announce-mask {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: auto;
+    display: block;
+    max-height: 70%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px;
+    background: rgba(20, 24, 20, 0.92);
+    animation: none;
+}
+
+html.legacy-device .lxh-announce-card {
+    display: block;
+    position: relative;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+    background: #ffffff;
+    color: #1f2a1f;
+    border-radius: 14px;
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.28);
+    animation: none;
+}
+
+html.legacy-device .lxh-announce-head {
+    display: block;
+    padding: 12px 14px 0;
+}
+
+html.legacy-device .lxh-announce-badge {
+    display: inline-block;
+    height: 20px;
+    line-height: 20px;
+    padding: 0 8px;
+    border-radius: 10px;
+}
+
+html.legacy-device .lxh-announce-idx {
+    display: block;
+    margin: 4px 0 0;
+    font-size: 12px;
+}
+
+html.legacy-device .lxh-announce-x {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: block;
+    width: 38px;
+    height: 38px;
+    line-height: 38px;
+    text-align: center;
+    font-size: 22px;
+}
+
+html.legacy-device .lxh-announce-title {
+    display: block;
+    margin: 8px 14px 0;
+    padding-right: 42px;
+    font-size: 16px;
+}
+
+html.legacy-device .lxh-announce-body {
+    display: block;
+    margin: 6px 14px 0;
+    max-height: 96px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+html.legacy-device .lxh-announce-imgs {
+    display: block;
+    margin: 8px 14px 0;
+    max-height: 96px;
+    overflow-y: auto;
+}
+
+html.legacy-device .lxh-announce-imgs img {
+    display: inline-block;
+    width: 88px;
+    height: 88px;
+    margin: 0 6px 6px 0;
+}
+
+html.legacy-device .lxh-announce-foot {
+    display: block;
+    padding: 10px 14px 12px;
+    margin-top: 0;
+}
+
+html.legacy-device .lxh-announce-time {
+    display: block;
+    font-size: 12px;
+}
+
+html.legacy-device .lxh-announce-ok {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    margin: 10px 0 0;
+    padding: 0;
+    border-radius: 10px;
+    font-size: 15px;
+}
+
+/* 公告弹窗打开时 announce.js 会给 body 加 overflow:hidden，
+   老设备上一旦公告关不掉，页面就再也滚不动 —— 这里解除 */
+html.legacy-device body.lxh-announce-lock {
+    overflow: auto !important;
+}
+
+/* ============ 8. 纯 CSS 交互平替 + 首屏瘦身 ============
+ * 汉堡菜单与设置面板改由 <input type=checkbox> + :checked 驱动，零 JS 依赖：
+ * iOS 6 原生支持 checkbox / :checked / <label for>，
+ * 所以哪怕 script.es5.js 因任何原因没跑起来，这两个面板照样能开合。
+ * 关键规则同时内联在 legacy-bootstrap 里（随 HTML 到达，不依赖本文件加载成功），
+ * 这里再写一份完整版，保证外部 CSS 正常加载时效果一致。 */
+
+html.legacy-device .lg-toggle {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+html.legacy-device .lg-label {
+    position: fixed;
+    display: block;
+    z-index: 3000;
+}
+
+html.legacy-device .lg-nav-label {
+    z-index: 3000;
+}
+
+html.legacy-device .lg-settings-label {
+    /* 必须高于 #settingsBtn(20001)：否则点击会被按钮自身截走，平替失效 */
+    z-index: 20005;
+}
+
+html.legacy-device .lg-settings-close {
+    /* 放在面板内用 absolute 定位：面板展开前是 translateY(100%)，
+       此时 JS 量不到它在视口内的位置，量出来会跑到屏幕外 */
+    position: absolute;
+    top: 12px;
+    right: 10px;
+    display: block;
+    width: 30px;
+    height: 30px;
+    line-height: 30px;
+    text-align: center;
+    font-size: 20px;
+    color: #6b7b6b;
+    z-index: 20006;
+}
+
+html.legacy-device .lg-nav-toggle:checked ~ .nav-menu {
+    display: block !important;
+}
+
+html.legacy-device .lg-nav-toggle:checked ~ .hamburger span:nth-child(1) {
+    -webkit-transform: translateY(8px) rotate(45deg);
+    transform: translateY(8px) rotate(45deg);
+}
+
+html.legacy-device .lg-nav-toggle:checked ~ .hamburger span:nth-child(2) {
+    opacity: 0;
+}
+
+html.legacy-device .lg-nav-toggle:checked ~ .hamburger span:nth-child(3) {
+    -webkit-transform: translateY(-8px) rotate(-45deg);
+    transform: translateY(-8px) rotate(-45deg);
+}
+
+html.legacy-device .lg-set-toggle:checked ~ .settings-panel {
+    opacity: 1 !important;
+    visibility: visible !important;
+    -webkit-transform: translateY(0) !important;
+    transform: translateY(0) !important;
+}
+
+/* 原 × 按钮改用 visibility 隐藏而不是 display:none：
+   display:none 的元素量不到尺寸，label 就定位不到正确位置（面板会关不掉）。 */
+html.legacy-device .settings-panel .close-btn {
+    visibility: hidden !important;
+}
+
+/* 老设备不播背景音乐（音源已换成 2KB 静音文件），音乐相关设置整块隐藏 */
+html.legacy-device .lg-hide-music {
+    display: none !important;
+}
+
+/* 首屏瘦身：88KB 背景大图 + 125KB 自定义字体。
+   iOS 6 不认 font-display:swap，字体没到位前文字不显示（最长白屏 3 秒），一并去掉。 */
+html.legacy-device body {
+    background-image: none !important;
+}
+
+html.legacy-device body:not(.dark-theme) {
+    background-color: #f2f8f2 !important;
+}
+
+html.legacy-device body,
+html.legacy-device .logo {
+    font-family: 'PingFang SC', 'Microsoft YaHei', 'Heiti SC', Arial, sans-serif !important;
+}
+
+/* ============ 10. 2012 年设计观念皮肤（仅老设备）============
+ * 设计参照 2012 年前后那一代 Web 站点的视觉语言：
+ *   · 顶栏：深色实底 + 细亮色分隔线，取代现代的毛玻璃 + 大圆角 + 悬浮阴影
+ *   · 按钮：轻微垂直渐变 + 1px 实边框 + 4px 小圆角（当年最典型的按钮质感）
+ *   · 卡片：直角或 4px 微圆角 + 1px 灰边框 + 极浅阴影，靠边框而非阴影分层
+ *   · 导航：大号文字 + 方形 hover 底色，不用胶囊圆角
+ *   · 排版：正文行高放宽、标题加字间距，区块之间用实线分隔而非留白阴影
+ *   · 色彩：饱和度略低的中性绿 + 米白纸面，替代现代的高透明毛玻璃
+ * 只在 html.legacy-device 下生效，现代设备完全不受影响。
+ *
+ * 约束：不得使用 CSS 变量 / flex / grid / gap / clamp() / aspect-ratio /
+ *       backdrop-filter —— 这些在老设备上整条失效。
+ *       布局一律用 block / inline-block / float / table 老写法。 */
+
+/* ---- 10.1 页面底色与纸面 ---- */
+html.legacy-device body {
+    background-image: none !important;
+    color: #333333;
+}
+
+/* 米白纸面底色只给浅色页面；深色页面（body.dark-page）保留自己的深底 */
+html.legacy-device body:not(.dark-theme):not(.dark-page) {
+    background-color: #e9e7e0 !important;
+}
+
+/* 深色页面：保留页面自身的深底，仅去掉背景大图 */
+html.legacy-device body.dark-page {
+    background-color: #0e1116 !important;
+    color: #d8dde3;
+}
+
+html.legacy-device body.dark-theme {
+    background-color: #1b1b1b !important;
+    color: #d6d6d6;
+}
+
+html.legacy-device .container {
+    max-width: 940px;
+    width: 100%;
+    background: #ffffff;
+    background-image: none !important;
+    border: 1px solid #d4d0c8;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    padding: 32px 30px;
+    margin: 0 auto;
+    overflow: visible;
+    animation: none !important;
+}
+
+/* 顶栏那条 4px 渐变装饰线 → 改成当年的 3px 实色绿条 */
+html.legacy-device .container::before {
+    background: #4a7c3f;
+    height: 3px;
+}
+
+html.legacy-device body.dark-theme .container {
+    background: #262626;
+    border-color: #3d3d3d;
+}
+
+/* ---- 10.2 顶栏：深色实底导航条 ---- */
+html.legacy-device .navbar {
+    background: #3f6b36;
+    background-image: -webkit-linear-gradient(top, #4c7f41, #3a6331) !important;
+    background-image: linear-gradient(#4c7f41, #3a6331) !important;
+    border: 0;
+    border-bottom: 3px solid #2c4d26;
+    border-radius: 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+    margin-bottom: 24px;
+    padding: 0;
+    position: relative;
+    top: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+html.legacy-device .nav-container {
+    max-width: 960px;
+    padding: 0 16px;
+    display: block;
+    overflow: visible;
+}
+
+html.legacy-device .logo {
+    color: #ffffff;
+    font-size: 1.25rem;
+    font-weight: bold;
+    letter-spacing: 2px;
+    line-height: 44px;
+    display: block;
+    text-decoration: none;
+}
+
+html.legacy-device .logo:hover {
+    color: #d8ecce;
+    transform: none;
+}
+
+/* 顶栏内的大号导航：方形底色、当年常见的 padding 按钮式 */
+html.legacy-device .nav-container .nav-menu {
+    background: #33592b;
+    border-top: 1px solid #2c4d26;
+    border-bottom: 1px solid #2c4d26;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    box-shadow: none;
+    border-radius: 0;
+}
+
+html.legacy-device .nav-container .nav-menu li {
+    display: block;
+    margin: 0;
+    border-bottom: 1px solid #2c4d26;
+}
+
+html.legacy-device .nav-container .nav-menu li:last-child {
+    border-bottom: 0;
+}
+
+html.legacy-device .nav-container .nav-menu li a {
+    display: block;
+    color: #e2f0da;
+    font-size: 1rem;
+    font-weight: bold;
+    padding: 11px 14px;
+    border-radius: 0;
+    text-decoration: none;
+    border-left: 4px solid #33592b;
+}
+
+html.legacy-device .nav-container .nav-menu li a:hover,
+html.legacy-device .nav-container .nav-menu li a.active {
+    background: #4c7f41;
+    color: #ffffff;
+    border-left-color: #a8d18f;
+}
+
+/* 汉堡按钮：当年是纯色方块 */
+html.legacy-device .hamburger {
+    background: #33592b;
+    border: 1px solid #2c4d26;
+    border-radius: 3px;
+    padding: 9px 8px;
+    min-width: 44px;
+    min-height: 40px;
+}
+
+html.legacy-device .hamburger span {
+    background: #e2f0da;
+    border-radius: 0;
+    height: 3px;
+    margin-bottom: 4px;
+}
+
+/* ---- 10.3 按钮：渐变 + 1px 实边框 + 4px 小圆角 ---- */
+html.legacy-device .btn {
+    display: inline-block;
+    padding: 10px 22px;
+    background: #5a9150;
+    background-image: -webkit-linear-gradient(top, #6aa35f, #4b7d43) !important;
+    background-image: linear-gradient(#6aa35f, #4b7d43) !important;
+    color: #ffffff;
+    text-decoration: none;
+    border: 1px solid #3d6b35;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 0.95rem;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+    text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.22);
+}
+
+html.legacy-device .btn:hover {
+    opacity: 1;
+    background: #6aa35f;
+    background-image: -webkit-linear-gradient(top, #77b06b, #558c4b) !important;
+    background-image: linear-gradient(#77b06b, #558c4b) !important;
+    transform: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+html.legacy-device .btn:active {
+    background-image: -webkit-linear-gradient(top, #4b7d43, #6aa35f) !important;
+    background-image: linear-gradient(#4b7d43, #6aa35f) !important;
+}
+
+html.legacy-device .btn-primary {
+    background: #5a9150;
+    background-image: -webkit-linear-gradient(top, #6aa35f, #4b7d43) !important;
+    background-image: linear-gradient(#6aa35f, #4b7d43) !important;
+    color: #ffffff;
+    border: 1px solid #3d6b35;
+}
+
+html.legacy-device .btn-secondary {
+    background: #f0ede4;
+    background-image: -webkit-linear-gradient(top, #fbf9f3, #e2ded2) !important;
+    background-image: linear-gradient(#fbf9f3, #e2ded2) !important;
+    color: #3d3d3d;
+    border: 1px solid #b9b3a4;
+    text-shadow: none;
+}
+
+/* ---- 10.4 卡片 / 内容块：靠边框分层 ---- */
+html.legacy-device .card,
+html.legacy-device .content {
+    background: #ffffff;
+    background-image: none !important;
+    border: 1px solid #d4d0c8;
+    border-radius: 4px;
+    padding: 22px 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+    color: #333333;
+}
+
+html.legacy-device .card:hover {
+    transform: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+}
+
+html.legacy-device body.dark-theme .card,
+html.legacy-device body.dark-theme .content,
+html.legacy-device body.dark-theme .container {
+    background: #262626;
+    background-image: none !important;
+    border-color: #3d3d3d;
+    color: #d6d6d6;
+}
+
+/* 首页的纸张质感（rh-paper）→ 改成米白纸面 + 细边框 */
+html.legacy-device .content.rh-paper,
+html.legacy-device .rh-paper {
+    background-color: #fbf8f0;
+    background-image: none !important;
+    border: 1px solid #d8d2c2;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+}
+
+html.legacy-device body.dark-theme .content.rh-paper,
+html.legacy-device body.dark-theme .rh-paper {
+    background-color: #2b2b28;
+    border-color: #454238;
+}
+
+/* ---- 10.5 标题 / 副标题 / 分隔线 ---- */
+html.legacy-device .title {
+    font-size: 2.1rem;
+    font-weight: bold;
+    color: #2f5c28;
+    letter-spacing: 4px;
+    margin-bottom: 8px;
+    display: block;
+}
+
+html.legacy-device .subtitle {
+    font-size: 0.9rem;
+    color: #8a8378;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+}
+
+html.legacy-device .page-title {
+    font-size: 1.75rem;
+    font-weight: bold;
+    color: #2f5c28;
+    letter-spacing: 2px;
+    margin-bottom: 26px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #c3d9b8;
+}
+
+html.legacy-device .page-title::after {
+    display: none;
+}
+
+html.legacy-device .rh-section-title {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #2f5c28;
+    letter-spacing: 2px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #c3d9b8;
+    margin-bottom: 6px;
+}
+
+html.legacy-device .rh-section-title::after {
+    display: none;
+}
+
+html.legacy-device .divider {
+    height: 1px;
+    background: #d4d0c8;
+    margin: 24px 0;
+}
+
+/* ---- 10.6 列表项 / 标签 ---- */
+html.legacy-device .list-item {
+    display: block;
+    overflow: hidden;
+    padding: 12px 0;
+    border-bottom: 1px solid #e2ded2;
+}
+
+html.legacy-device .tag {
+    display: inline-block;
+    background: #eef4ea;
+    color: #3f6b36;
+    border: 1px solid #c3d9b8;
+    padding: 4px 10px;
+    border-radius: 3px;
+    font-size: 0.8rem;
+    margin: 3px;
+}
+
+/* ---- 10.7 首页气泡块 ---- */
+html.legacy-device .rh-bubble {
+    background: #ffffff;
+    border: 1px solid #d4d0c8;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+    padding: 16px;
+    margin: 0 0 14px 0;
+    color: #333333;
+    line-height: 1.75;
+}
+
+html.legacy-device .rh-bubble-mark {
+    color: #6f9c64;
+    font-weight: bold;
+}
+
+/* ---- 10.8 弹窗 / 抽屉：直角 + 实边框 ---- */
+html.legacy-device .modal {
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+html.legacy-device .modal-content {
+    background: #ffffff;
+    border: 1px solid #9d9689;
+    border-radius: 4px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    animation: none !important;
+}
+
+html.legacy-device .modal-header {
+    background: #f4f2ec;
+    border-bottom: 1px solid #c3bdb0;
+    padding: 14px 18px;
+}
+
+html.legacy-device .modal-header h2 {
+    color: #2f5c28;
+    font-size: 1.15rem;
+}
+
+html.legacy-device .auth-tabs {
+    background: #f0ede4;
+    border: 1px solid #d4d0c8;
+    border-radius: 4px;
+    padding: 3px;
+}
+
+/* ---- 10.9 页脚 ---- */
+html.legacy-device .footer {
+    color: #8a8378;
+    font-size: 0.8rem;
+    border-top: 1px solid #d4d0c8;
+    padding-top: 16px;
+    margin-top: 24px;
+}
+
+/* ---- 10.10 输入框：当年的立体边框 ---- */
+html.legacy-device input[type="text"],
+html.legacy-device input[type="email"],
+html.legacy-device input[type="password"],
+html.legacy-device input[type="tel"],
+html.legacy-device input[type="number"],
+html.legacy-device textarea,
+html.legacy-device select {
+    border: 1px solid #b9b3a4;
+    border-radius: 3px;
+    background: #ffffff;
+    color: #333333;
+    padding: 8px 10px;
+    font-size: 0.95rem;
+    -webkit-box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+html.legacy-device body.dark-theme input[type="text"],
+html.legacy-device body.dark-theme input[type="email"],
+html.legacy-device body.dark-theme input[type="password"],
+html.legacy-device body.dark-theme textarea,
+html.legacy-device body.dark-theme select {
+    background: #333333;
+    border-color: #4d4d4d;
+    color: #d6d6d6;
+}
+
+/* ---- 10.11 角色档案页卡片 ---- */
+html.legacy-device .ca-card {
+    background: #ffffff;
+    border: 1px solid #d4d0c8;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+    padding: 14px;
+    margin-bottom: 14px;
+}
+
+html.legacy-device body.dark-theme .ca-card {
+    background: #262626;
+    border-color: #3d3d3d;
+}
+
+/* ---- 10.12 深色主题下的整体配色对齐 ---- */
+html.legacy-device body.dark-theme .navbar {
+    background: #24361f;
+    background-image: -webkit-linear-gradient(top, #2c4226, #1d2c19) !important;
+    background-image: linear-gradient(#2c4226, #1d2c19) !important;
+    border-bottom-color: #16220f;
+}
+
+html.legacy-device body.dark-theme .nav-container .nav-menu {
+    background: #1d2c19;
+    border-top-color: #16220f;
+    border-bottom-color: #16220f;
+}
+
+html.legacy-device body.dark-theme .nav-container .nav-menu li {
+    border-bottom-color: #16220f;
+}
+
+html.legacy-device body.dark-theme .nav-container .nav-menu li a {
+    color: #c8dcc0;
+    border-left-color: #1d2c19;
+}
+
+html.legacy-device body.dark-theme .nav-container .nav-menu li a:hover,
+html.legacy-device body.dark-theme .nav-container .nav-menu li a.active {
+    background: #2c4226;
+    color: #ffffff;
+}
+
+html.legacy-device body.dark-theme .title,
+html.legacy-device body.dark-theme .page-title,
+html.legacy-device body.dark-theme .rh-section-title {
+    color: #9fc994;
+}
+
+html.legacy-device body.dark-theme .page-title,
+html.legacy-device body.dark-theme .rh-section-title {
+    border-bottom-color: #3d5236;
+}
+
+html.legacy-device body.dark-theme .divider,
+html.legacy-device body.dark-theme .footer {
+    background: #3d3d3d;
+    border-top-color: #3d3d3d;
+}
+
+html.legacy-device body.dark-theme .modal-content {
+    background: #262626;
+    border-color: #4d4d4d;
+}
+
+html.legacy-device body.dark-theme .modal-header {
+    background: #2f2f2f;
+    border-bottom-color: #4d4d4d;
+}
+
+html.legacy-device body.dark-theme .modal-header h2 {
+    color: #9fc994;
+}
+
+/* ============ 11. 2012 皮肤 · 自成骨架的小站页面 ============
+ * 主站骨架（.navbar / .container / .btn / .card / .page-title）已在第 10 段覆盖；
+ * 这一段补齐几个「各自为政」、没共用主站骨架的页面：
+ *   · 主站管理后台 admin.html                 → .admin-header 顶栏
+ *   · 音乐播放器后台 music-player/admin.html  → header.top 顶栏
+ *   · 影视站维护页 film/2index.html            → 深色居中页
+ *   · 聊天室入口 chatroom/index.html          → 浅色说明页
+ * 这些页面用 body 上的标记类区分：.dark-page / .dark-center / .dark-player / .light-plain。
+ */
+
+/* ---- 11.1 管理后台顶栏：深绿实底 + 3px 实色底边线 ---- */
+html.legacy-device .admin-header {
+    display: block;
+    background: #3f6b36;
+    background-image: -webkit-linear-gradient(top, #4c7f41, #3a6331) !important;
+    border: 0;
+    border-bottom: 3px solid #2c4d26;
+    border-radius: 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+    padding: 10px 14px;
+    position: relative;
+    top: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+html.legacy-device .admin-header-left {
+    display: block;
+    margin-bottom: 8px;
+}
+
+html.legacy-device .admin-header-left .logo-mark {
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 10px;
+    border-radius: 4px;
+    border: 1px solid #2c4d26;
+    box-shadow: none;
+}
+
+html.legacy-device .admin-header h1 {
+    display: inline-block;
+    vertical-align: middle;
+    color: #ffffff;
+    letter-spacing: 2px;
+}
+
+html.legacy-device .admin-header h1 small {
+    color: #cfe4c4;
+    letter-spacing: 3px;
+}
+
+html.legacy-device .admin-header-right {
+    display: block;
+    text-align: right;
+}
+
+html.legacy-device .admin-header .btn-back {
+    display: inline-block;
+    margin: 4px 0 0 6px;
+    padding: 6px 12px;
+    border: 1px solid #2c4d26;
+    border-radius: 4px;
+    background: #4c7f41;
+    color: #ffffff;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+/* ---- 11.2 音乐播放器后台顶栏 ---- */
+html.legacy-device header.top {
+    display: block;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    background: #3f6b36;
+    background-image: -webkit-linear-gradient(top, #4c7f41, #3a6331) !important;
+    border: 1px solid #2c4d26;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+html.legacy-device header.top h1 {
+    color: #ffffff;
+    letter-spacing: 2px;
+}
+
+html.legacy-device header.top h1 small {
+    color: #cfe4c4;
+}
+
+html.legacy-device .top-actions {
+    display: block;
+    margin-top: 8px;
+    text-align: right;
+}
+
+html.legacy-device .top-actions .btn {
+    margin: 3px 0 0 6px;
+}
+
+/* ---- 11.3 影视站维护页：深色居中页 ---- */
+html.legacy-device body.dark-center {
+    display: block;
+    min-height: 100%;
+    padding: 46px 18px 30px;
+    text-align: center;
+}
+
+html.legacy-device body.dark-center .container {
+    background: transparent !important;
+    background-image: none !important;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    max-width: 100%;
+}
+
+html.legacy-device body.dark-center .logo {
+    font-size: 32px;
+    letter-spacing: 3px;
+    color: #ffffff;
+    text-shadow: none;
+}
+
+html.legacy-device body.dark-center .divider {
+    background: #3a4048;
+    height: 2px;
+    margin: 20px auto;
+}
+
+html.legacy-device body.dark-center .title {
+    font-size: 18px;
+    letter-spacing: 4px;
+    color: #b8c0c8;
+}
+
+html.legacy-device body.dark-center .message {
+    font-size: 13px;
+    color: #8b939c;
+    letter-spacing: 1px;
+}
+
+html.legacy-device body.dark-center .loader {
+    display: block;
+    text-align: center;
+    margin-top: 24px;
+}
+
+html.legacy-device body.dark-center .loader .dot {
+    display: inline-block;
+    margin: 0 4px;
+    background: #4a5158;
+}
+
+html.legacy-device body.dark-center .footer {
+    position: static;
+    margin-top: 26px;
+    color: #6b727b;
+    font-size: 11px;
+}
+
+/* ---- 11.4 聊天室入口页：浅色说明页 ---- */
+html.legacy-device body.light-plain {
+    background-color: #eef0ec !important;
+    padding: 30px 16px;
+}
+
+html.legacy-device body.light-plain h1 {
+    font-size: 1.4rem;
+    border-bottom: 2px solid #3f6b36;
+    color: #2f4f28;
+    letter-spacing: 1px;
+}
+
+html.legacy-device body.light-plain p {
+    font-size: 1rem;
+    color: #4a5148;
+}
+
+html.legacy-device body.light-plain .enter-btn {
+    border: 1px solid #3f6b36;
+    border-radius: 4px;
+    background: #4c7f41;
+    color: #ffffff;
+    font-weight: bold;
+    padding: 10px 24px;
+    letter-spacing: 2px;
+}
+
+html.legacy-device body.light-plain footer {
+    margin-top: 40px;
+}
+
+/* ============ 12. 音乐播放器：老设备改为「静态流式 + 直角控制条」============
+ * 现代版把封面 / 歌词 / 控制栏摆在一个 16:9 舞台上，靠三样老设备都不认的东西撑着：
+ *   ① aspect-ratio（舞台高度）   ② flex（竖排）   ③ transform: translateX(-50%)（控制条居中）
+ * iOS 6 上这三条全部失效 → 控制条跑到视口右侧外面、歌词被 JS 写的行内 transform 顶出画面。
+ * 这里改成最朴素的纵向流式布局：不依赖 aspect-ratio / flex / transform，
+ * 视觉沿用 2012 年的「深底 + 1px 描边 + 直角面板 + 实心小方按钮」。
+ */
+
+html.legacy-device body.dark-player {
+    overflow: auto;
+    min-height: 100%;
+    background-color: #0e1116 !important;
+}
+
+/* 540KB 的背景大图：老设备直接换成纯色深底，一个字节都不下载 */
+html.legacy-device body.dark-player .bg-image {
+    background-image: none !important;
+    background-color: #141a22 !important;
+}
+
+html.legacy-device body.dark-player .bg-overlay {
+    background: rgba(0, 0, 0, 0.25) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+html.legacy-device body.dark-player .player-wrapper {
+    display: block !important;
+    position: relative !important;
+    height: auto !important;
+    min-height: 100%;
+    overflow: visible !important;
+    padding: 16px 12px 120px;
+}
+
+html.legacy-device body.dark-player .scene {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+/* 封面：固定像素尺寸，不靠 transform 居中 */
+html.legacy-device body.dark-player .cover-stage {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    width: 168px !important;
+    height: 168px !important;
+    margin: 0 auto 10px !important;
+    -webkit-transform: none !important;
+    transform: none !important;
+}
+
+html.legacy-device body.dark-player .cover-art {
+    width: 94% !important;
+    height: 94% !important;
+    border-radius: 4px !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* 唱片贴片：老设备不画（还省一张 119KB 的纹理图） */
+html.legacy-device body.dark-player .cd-disc {
+    display: none !important;
+}
+
+/* 歌名 / 歌手 */
+html.legacy-device body.dark-player .track-info {
+    display: block !important;
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    margin: 0 0 10px !important;
+    text-align: center;
+}
+
+html.legacy-device body.dark-player .track-title {
+    font-size: 18px !important;
+    letter-spacing: 1px !important;
+}
+
+html.legacy-device body.dark-player .track-artist {
+    font-size: 12px !important;
+}
+
+/* 歌词：清掉 JS 写的行内 transform / 宽高，改成普通列表 */
+html.legacy-device body.dark-player .lyrics-section {
+    position: relative !important;
+    right: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 96px !important;
+    max-height: 210px !important;
+    margin: 0 0 10px !important;
+    overflow: hidden !important;
+}
+
+html.legacy-device body.dark-player .lyrics-container {
+    height: auto !important;
+}
+
+html.legacy-device body.dark-player .lyrics-glass {
+    -webkit-transform: none !important;
+    transform: none !important;
+    height: auto !important;
+    max-height: 210px !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 4px !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    overflow: hidden !important;
+}
+
+html.legacy-device body.dark-player .lyrics-list {
+    -webkit-transform: none !important;
+    transform: none !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: 205px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 12px !important;
+}
+
+html.legacy-device body.dark-player .lyrics-list li {
+    font-size: 15px !important;
+    line-height: 1.7;
+}
+
+/* 歌词占位行（现代版用来撑出滚动留白）老设备上直接隐藏，避免顶部一大片空白 */
+html.legacy-device body.dark-player .lyrics-list li.placeholder {
+    display: none !important;
+}
+
+html.legacy-device body.dark-player .lyrics-reflection {
+    display: none !important;
+}
+
+/* 控制条：固定在底部、左右各留 8px 的整宽直角面板，
+   避开 translateX(-50%) 失效导致控制条跑到视口右侧外面 */
+html.legacy-device body.dark-player .reflect-source {
+    position: fixed !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    -webkit-transform: none !important;
+    transform: none !important;
+    z-index: 60;
+}
+
+html.legacy-device body.dark-player .controls-bar {
+    display: block !important;
+    font-size: 16px !important;
+    padding: 10px 8px !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    border-radius: 4px !important;
+    background: rgba(20, 26, 34, 0.96) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+html.legacy-device body.dark-player .controls-row {
+    display: block !important;
+    text-align: center;
+    line-height: 0;
+}
+
+html.legacy-device body.dark-player .btn-ctrl {
+    display: inline-block !important;
+    vertical-align: middle;
+    width: 34px !important;
+    height: 34px !important;
+    margin: 0 2px;
+    border-radius: 4px !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+}
+
+html.legacy-device body.dark-player .btn-play {
+    display: inline-block !important;
+    vertical-align: middle;
+    width: 46px !important;
+    height: 46px !important;
+    margin: 0 4px;
+    border-radius: 4px !important;
+    border: 1px solid rgba(255, 255, 255, 0.55) !important;
+    background: #e8ecf1 !important;
+    color: #1b222b !important;
+    text-align: center;
+    line-height: 44px;
+    box-shadow: none !important;
+}
+
+html.legacy-device body.dark-player .btn-ctrl svg {
+    width: 18px !important;
+    height: 18px !important;
+}
+
+html.legacy-device body.dark-player .btn-play svg {
+    width: 24px !important;
+    height: 24px !important;
+    vertical-align: middle;
+}
+
+html.legacy-device body.dark-player .progress-section {
+    display: block !important;
+    margin-top: 6px;
+}
+
+html.legacy-device body.dark-player .time-current {
+    float: left;
+    font-size: 12px !important;
+}
+
+html.legacy-device body.dark-player .time-total {
+    float: right;
+    font-size: 12px !important;
+}
+
+html.legacy-device body.dark-player .progress-bar {
+    clear: both;
+    display: block;
+    width: 100% !important;
+    height: 6px !important;
+    margin-top: 4px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.16);
+}
+
+html.legacy-device body.dark-player .progress-handle {
+    -webkit-transform: none !important;
+    transform: none !important;
+    margin-left: -5px;
+}
+
+/* 倒影 / 水面：老设备不画 */
+html.legacy-device body.dark-player .reflection-stage,
+html.legacy-device body.dark-player .water-surface {
+    display: none !important;
+}
+
+/* 歌单 / 上传 / B 站面板：老设备不认 var() 与 backdrop-filter，给实色直角面板 */
+html.legacy-device body.dark-player .playlist-panel {
+    position: fixed !important;
+    top: 10px !important;
+    right: 10px !important;
+    bottom: auto !important;
+    left: auto !important;
+    z-index: 80;
+}
+
+html.legacy-device body.dark-player .upload-panel,
+html.legacy-device body.dark-player .bili-panel {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 112px !important;
+    right: 10px !important;
+    left: auto !important;
+    z-index: 80;
+}
+
+html.legacy-device body.dark-player .playlist-content,
+html.legacy-device body.dark-player .upload-content,
+html.legacy-device body.dark-player .bili-content {
+    position: absolute !important;
+    top: auto !important;
+    bottom: 50px !important;
+    right: 0 !important;
+    width: 86% !important;
+    max-width: 280px !important;
+    max-height: 240px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px !important;
+    border: 1px solid #4a5158 !important;
+    border-radius: 4px !important;
+    background: #161b22 !important;
+    color: #e2e6ea;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    animation: none !important;
+}
+
+html.legacy-device body.dark-player .playlist-content {
+    top: 50px !important;
+    bottom: auto !important;
+}
+
+html.legacy-device body.dark-player .upload-toggle,
+html.legacy-device body.dark-player .bili-toggle {
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 4px !important;
+    border: 1px solid #4a5158 !important;
+    background: #161b22 !important;
+    color: #d8dde3 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+}
+
+/* ============ 13. 文档区长代码块：老设备强制换行 ============
+ * 账号页 / 开发者参考页里有「POST /api/yaoLing/verify/siteToken」这类长串，
+ * 现代端靠 flex 布局把 code 当块级元素、配合 word-break 显示；
+ * 老设备 flex 失效后长串会顶破 320px 视口，把整页撑宽、右侧被裁掉。
+ * 这里显式给 code 换行 + 让代码块自己横向滚动。 */
+html.legacy-device .code-block {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    white-space: pre-wrap !important;
+    word-break: break-all;
+}
+
+html.legacy-device .api-item,
+html.legacy-device .docs-step li,
+html.legacy-device .docs-step p {
+    min-width: 0;
+    word-wrap: break-word;
+}
+
+html.legacy-device .api-item code,
+html.legacy-device .docs-step code,
+html.legacy-device .description code {
+    display: inline !important;
+    word-break: break-all;
+    white-space: normal !important;
+}
+
+/* ============ 14. 老设备功能缺陷定点修复（9 项）============
+ * 只作用于 html.legacy-device，现代设备完全不受影响。
+ * 全部使用老内核认识的 block / inline-block / float / 实色边框 / 绝对定位，
+ * 不使用 var() / grid / flex / gap / calc() / 100vh / transform / backdrop-filter。 */
+
+/* ---- 14.1 小黑窝页（pages/xiaoheiwo.html）：分站跳转卡片明显可见 ----
+ * 现代版是深色毛玻璃上的半透明白卡 + 白色标题；落到老设备米白纸面上
+ * 卡片与标题全变成「白底白字」，加上 grid / flex / 无前缀渐变失效 → 完全看不出是卡片。 */
+html.legacy-device .game-grid {
+    display: block !important;
+    padding: 12px 12px 24px !important;
+    margin: 0 auto !important;
+}
+
+html.legacy-device .page-header h1 {
+    color: #2f5c28 !important;
+}
+
+html.legacy-device .page-header p {
+    color: #666666 !important;
+}
+
+html.legacy-device .game-card {
+    display: block !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    border: 1px solid #9d9689 !important;
+    border-radius: 4px !important;
+    margin: 0 0 16px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+    -webkit-transform: none !important;
+    transform: none !important;
+}
+
+html.legacy-device .game-card-image {
+    display: block !important;
+    height: 92px !important;
+    background: #eef4ea !important;
+    background-image: none !important;
+    border-bottom: 1px solid #d4d0c8;
+    text-align: center !important;
+}
+
+html.legacy-device .game-card-image svg {
+    display: inline-block !important;
+    width: 52px !important;
+    height: 52px !important;
+    margin: 20px auto !important;
+    color: #3f6b36 !important;
+    stroke: #3f6b36 !important;
+    -webkit-transform: none !important;
+    transform: none !important;
+}
+
+html.legacy-device .game-card-content {
+    display: block !important;
+    padding: 14px 16px !important;
+}
+
+html.legacy-device .game-card-title {
+    color: #2f5c28 !important;
+    font-size: 1.15rem !important;
+    font-weight: bold !important;
+    margin-bottom: 8px !important;
+}
+
+html.legacy-device .game-card-desc {
+    color: #555555 !important;
+    font-size: 0.9rem !important;
+    line-height: 1.6 !important;
+    display: block !important;
+    -webkit-line-clamp: unset !important;
+    overflow: visible !important;
+}
+
+html.legacy-device .game-card-link {
+    display: block !important;
+    margin-top: 10px !important;
+    color: #3f6b36 !important;
+    font-weight: bold !important;
+    font-size: 0.9rem !important;
+}
+
+html.legacy-device .game-card-link svg {
+    display: inline-block !important;
+    width: 14px !important;
+    height: 14px !important;
+    margin-left: 4px !important;
+    vertical-align: middle !important;
+}
+
+/* ---- 14.2 通行证登录按钮（汉堡导航内）：松开 flex 约束，露出可点实心按钮 ----
+ * 现代手机端把 .pa-login-btn 放进 .nav-user-item .user-area（display:flex）。
+ * iOS 6 不认无前缀 flex，按钮塌成 0×0，展开菜单后也点不到。 */
+html.legacy-device .nav-user-item,
+html.legacy-device .nav-user-item .user-area {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+}
+
+html.legacy-device .pa-login-btn {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+    padding: 12px 16px !important;
+    margin: 8px 0 0 !important;
+    background: #5a9150 !important;
+    background-image: -webkit-linear-gradient(top, #6aa35f, #4b7d43) !important;
+    color: #ffffff !important;
+    border: 1px solid #3d6b35 !important;
+    border-radius: 4px !important;
+    font-size: 1rem !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    line-height: 1.4 !important;
+    cursor: pointer !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* ---- 14.3 赞赏按钮文字 + 赞赏弹窗 + 开发团队弹窗可滑动（pages/about.html）---- */
+html.legacy-device .sponsor-btn {
+    display: inline-block !important;
+    background: #5a9150 !important;
+    background-image: -webkit-linear-gradient(top, #6aa35f, #4b7d43) !important;
+    color: #ffffff !important;
+    border: 1px solid #3d6b35 !important;
+    border-radius: 4px !important;
+    padding: 12px 22px !important;
+    font-size: 1.05rem !important;
+    font-weight: bold !important;
+    text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.22) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18) !important;
+    -webkit-transform: none !important;
+    transform: none !important;
+}
+
+html.legacy-device .sponsor-btn svg {
+    display: inline-block !important;
+    width: 20px !important;
+    height: 20px !important;
+    margin-right: 8px !important;
+    vertical-align: middle !important;
+    stroke: #ffffff !important;
+}
+
+html.legacy-device .sponsor-btn span {
+    color: #ffffff !important;
+    vertical-align: middle !important;
+}
+
+/* 赞赏弹窗：flex 居中在 iOS 6 失效 → 改成顶部留白的流式居中 */
+html.legacy-device .sponsor-modal {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+html.legacy-device .sponsor-content {
+    display: block !important;
+    width: 92% !important;
+    max-width: 420px !important;
+    max-height: none !important;
+    margin: 32px auto !important;
+    padding: 16px !important;
+    border: 1px solid #9d9689 !important;
+    border-radius: 4px !important;
+    background: #ffffff !important;
+    color: #333333 !important;
+    -webkit-transform: none !important;
+    transform: none !important;
+}
+
+html.legacy-device .cute-text,
+html.legacy-device .sponsor-info p {
+    color: #333333 !important;
+}
+
+/* 开发团队与贡献者弹窗：靠 display:flex + flex:1 撑出滚动区。
+ * iOS 6 上 flex 失效，.dev-modal-body 会撑满全部 2000+px，被外层 overflow:hidden 裁掉，
+ * 于是「列表无法滑动」。改成绝对定位的定高滚动容器。 */
+html.legacy-device .dev-modal {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+}
+
+html.legacy-device .dev-modal-content {
+    display: block !important;
+    position: relative !important;
+    width: 94% !important;
+    max-width: 480px !important;
+    height: 78% !important;
+    max-height: 78% !important;
+    margin: 11% auto 0 !important;
+    border: 1px solid #9d9689 !important;
+    border-radius: 4px !important;
+    background: #ffffff !important;
+    overflow: hidden !important;
+    -webkit-transform: none !important;
+    transform: none !important;
+}
+
+html.legacy-device body.dark-theme .dev-modal-content {
+    background: #262626 !important;
+    border-color: #4d4d4d !important;
+}
+
+html.legacy-device .dev-modal-header {
+    display: block !important;
+    height: 54px !important;
+    overflow: hidden !important;
+    padding: 10px 14px !important;
+    border-bottom: 1px solid #c3bdb0 !important;
+}
+
+html.legacy-device .dev-modal-header h3 {
+    color: #2f5c28 !important;
+    font-size: 1.15rem !important;
+    line-height: 34px !important;
+    margin: 0 !important;
+}
+
+html.legacy-device .dev-modal-close {
+    display: block !important;
+    float: right !important;
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    background: #eef4ea !important;
+    color: #2f5c28 !important;
+    border: 1px solid #c3d9b8 !important;
+    border-radius: 4px !important;
+    text-align: center !important;
+    line-height: 32px !important;
+    -webkit-transform: none !important;
+    transform: none !important;
+}
+
+html.legacy-device .dev-modal-body {
+    display: block !important;
+    position: absolute !important;
+    top: 54px !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 12px 14px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+}
+
+html.legacy-device .contrib-group-title {
+    color: #2f5c28 !important;
+    border-bottom: 1px solid #c3d9b8 !important;
+    font-weight: bold !important;
+}
+
+html.legacy-device .dev-list-item {
+    display: block !important;
+    background: #f6f9f4 !important;
+    border: 1px solid #d4e2cd !important;
+    border-radius: 4px !important;
+    padding: 10px !important;
+    overflow: hidden !important;
+}
+
+html.legacy-device body.dark-theme .dev-list-item {
+    background: #2f2f2f !important;
+    border-color: #454545 !important;
+}
+
+html.legacy-device .dev-list-avatar {
+    float: left !important;
+    width: 44px !important;
+    height: 44px !important;
+    margin: 0 10px 6px 0 !important;
+    overflow: hidden !important;
+    border-radius: 4px !important;
+}
+
+html.legacy-device .dev-list-avatar img,
+html.legacy-device .dev-list-avatar svg {
+    width: 44px !important;
+    height: 44px !important;
+}
+
+html.legacy-device .dev-list-info {
+    display: block !important;
+    overflow: hidden !important;
+}
+
+html.legacy-device .dev-name {
+    color: #2f5c28 !important;
+    font-weight: bold !important;
+}
+
+html.legacy-device .dev-role,
+html.legacy-device .contrib-desc {
+    display: inline-block !important;
+    color: #666666 !important;
+    margin-right: 6px !important;
+}
+
+html.legacy-device .dev-link {
+    display: inline-block !important;
+    color: #3f6b36 !important;
+    margin-top: 4px !important;
+}
+
+/* ---- 14.4 合作站点网格（account.html）---- */
+html.legacy-device .site-grid {
+    display: block !important;
+}
+
+html.legacy-device .site-card {
+    display: block !important;
+    background: #ffffff !important;
+    border: 1px solid #b9b3a4 !important;
+    border-radius: 4px !important;
+    padding: 14px !important;
+    margin-bottom: 12px !important;
+    overflow: hidden !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07) !important;
+}
+
+html.legacy-device .site-icon {
+    display: block !important;
+    float: left !important;
+    width: 46px !important;
+    height: 46px !important;
+    margin: 0 12px 8px 0 !important;
+    background: #eef4ea !important;
+    border: 1px solid #c3d9b8 !important;
+    border-radius: 4px !important;
+    text-align: center !important;
+    line-height: 44px !important;
+}
+
+html.legacy-device .site-icon img,
+html.legacy-device .site-icon svg {
+    display: inline-block !important;
+    width: 36px !important;
+    height: 36px !important;
+    vertical-align: middle !important;
+    stroke: #3f6b36 !important;
+}
+
+html.legacy-device .site-icon.fallback {
+    background: #5a9150 !important;
+    background-image: none !important;
+    border: none !important;
+}
+
+html.legacy-device .site-icon.fallback::before {
+    color: #ffffff !important;
+    font-size: 1.1rem !important;
+}
+
+html.legacy-device .site-card-main,
+html.legacy-device .site-card-head {
+    display: block !important;
+    overflow: hidden !important;
+}
+
+html.legacy-device .site-card h3 {
+    color: #2f5c28 !important;
+    font-size: 1.05rem !important;
+    margin: 0 0 6px !important;
+}
+
+html.legacy-device .site-badge {
+    display: inline-block !important;
+    background: #eef4ea !important;
+    color: #3f6b36 !important;
+    border: 1px solid #c3d9b8 !important;
+}
+
+html.legacy-device .site-badge.direct {
+    background: #f0ede4 !important;
+    color: #666666 !important;
+    border-color: #d4d0c8 !important;
+}
+
+html.legacy-device .site-card p {
+    color: #555555 !important;
+}
+
+/* ---- 14.5 小黑影城视频列表（film/index.html）---- */
+html.legacy-device .video-grid,
+html.legacy-device .series-episodes {
+    display: block !important;
+    padding: 12px !important;
+}
+
+html.legacy-device .video-item {
+    display: block !important;
+    background: #ffffff !important;
+    border: 1px solid #b9b3a4 !important;
+    border-radius: 4px !important;
+    margin: 0 0 12px !important;
+    overflow: hidden !important;
+    -webkit-transform: none !important;
+    transform: none !important;
+}
+
+html.legacy-device .video-item.active {
+    border: 2px solid #3f6b36 !important;
+}
+
+html.legacy-device .video-item-cover {
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    height: 120px !important;
+    padding-bottom: 0 !important;
+    background: #eef4ea !important;
+}
+
+html.legacy-device .video-item-cover img {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 120px !important;
+}
+
+html.legacy-device .video-item-overlay {
+    display: none !important;
+}
+
+html.legacy-device .video-item-title {
+    color: #2f5c28 !important;
+    font-size: 0.95rem !important;
+    font-weight: bold !important;
+    white-space: normal !important;
+}
+
+html.legacy-device .video-item-format {
+    color: #555555 !important;
+    background: #f0ede4 !important;
+    border: 1px solid #d4d0c8 !important;
+}
+
+html.legacy-device .series-item {
+    display: block !important;
+    background: #ffffff !important;
+    border: 1px solid #b9b3a4 !important;
+    border-radius: 4px !important;
+    margin-bottom: 16px !important;
+    padding: 12px !important;
+}
+
+/* ---- 14.6 音乐播放器自带歌单 + B 站搜索面板 ---- */
+html.legacy-device body.dark-player .playlist-header,
+html.legacy-device body.dark-player .bili-search-row,
+html.legacy-device body.dark-player .bili-login-row {
+    display: block !important;
+    overflow: hidden !important;
+    margin-bottom: 10px !important;
+}
+
+html.legacy-device body.dark-player .playlist-header img,
+html.legacy-device body.dark-player .playlist-cover {
+    display: inline-block !important;
+    float: left !important;
+    width: 40px !important;
+    height: 40px !important;
+    margin-right: 10px !important;
+    border-radius: 4px !important;
+}
+
+html.legacy-device body.dark-player .playlist-item {
+    display: block !important;
+    overflow: hidden !important;
+    padding: 8px 6px !important;
+    border-radius: 4px !important;
+}
+
+html.legacy-device body.dark-player .playlist-item .pl-index {
+    display: block !important;
+    float: left !important;
+    width: 20px !important;
+    color: #9aa3ad !important;
+}
+
+html.legacy-device body.dark-player .playlist-item .pl-info {
+    display: block !important;
+    margin-left: 24px !important;
+    overflow: hidden !important;
+}
+
+html.legacy-device body.dark-player .playlist-item .pl-title {
+    color: #e2e6ea !important;
+    white-space: normal !important;
+}
+
+html.legacy-device body.dark-player .playlist-item .pl-artist {
+    color: #9aa3ad !important;
+}
+
+html.legacy-device body.dark-player .bili-search-row input {
+    display: block !important;
+    width: 96% !important;
+    margin-bottom: 8px !important;
+    padding: 7px 8px !important;
+    border: 1px solid #4a5158 !important;
+    border-radius: 4px !important;
+    background: #222a34 !important;
+    color: #e2e6ea !important;
+    font-size: 13px !important;
+}
+
+html.legacy-device body.dark-player .bili-search-row button,
+html.legacy-device body.dark-player .bili-login-row button {
+    display: inline-block !important;
+    padding: 7px 12px !important;
+    background: #3f6b36 !important;
+    color: #ffffff !important;
+    border: 1px solid #2c4d26 !important;
+    border-radius: 4px !important;
+    font-size: 13px !important;
+    font-weight: bold !important;
+}
+
+html.legacy-device body.dark-player .bili-search-row input::placeholder {
+    color: #8a939e !important;
+}
+
+html.legacy-device body.dark-player .bili-results {
+    display: block !important;
+    max-height: 140px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+html.legacy-device body.dark-player .bili-item {
+    display: block !important;
+    overflow: hidden !important;
+    padding: 6px 0 !important;
+    border-bottom: 1px solid #2b323b !important;
+    color: #e2e6ea !important;
+}

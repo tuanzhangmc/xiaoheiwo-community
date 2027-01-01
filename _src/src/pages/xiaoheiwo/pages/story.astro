@@ -1,0 +1,18 @@
+---
+import Page from '../../../layouts/Page.astro';
+import headMeta from '../../../content/story/head-meta.html?raw';
+import headStyles from '../../../content/story/head-styles.html?raw';
+import preNav from '../../../content/story/body-pre-nav.html?raw';
+import content from '../../../content/story/body-content.html?raw';
+import tail from '../../../content/story/body-tail.html?raw';
+---
+<Page
+  pageId="resources"
+  active="story"
+  headMeta={headMeta}
+  headStyles={headStyles}
+  preNav={preNav}
+  tail={tail}
+>
+  <Fragment set:html={content} />
+</Page>

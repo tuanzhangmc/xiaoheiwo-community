@@ -1,0 +1,455 @@
+<style>
+        .video-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .video-player-section {
+            background: rgba(255, 255, 255, 0.75);
+            border-radius: 16px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .video-wrapper .lxh-player {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .video-title {
+            margin-top: 20px;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+        
+        .video-list-section {
+            background: rgba(255, 255, 255, 0.75);
+            border-radius: 16px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .video-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .video-list-header h2 {
+            font-size: 1.3rem;
+            color: var(--text-dark);
+        }
+        
+        .video-count {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 12px 40px 12px 15px;
+            border: 1px solid rgba(90, 143, 90, 0.2);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background: rgba(255, 255, 255, 0.9);
+            transition: all 0.3s ease;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(90, 143, 90, 0.1);
+        }
+        
+        .search-box svg {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            color: var(--text-light);
+        }
+        
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        /* 系列项目占满整行（不被卡片网格挤到旁边） */
+        .series-item {
+            grid-column: 1 / -1;
+        }
+        
+        .video-item {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .video-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border-color: var(--primary-color);
+        }
+        
+        .video-item.active {
+            border-color: var(--primary-color);
+            background: rgba(90, 143, 90, 0.05);
+        }
+        
+        .video-item-cover {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%;
+            background: #f5f5f5;
+            overflow: hidden;
+        }
+        
+        .video-item-cover img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+        
+        .video-item:hover .video-item-cover img {
+            transform: scale(1.05);
+        }
+        
+        .video-item-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .video-item:hover .video-item-overlay {
+            opacity: 1;
+        }
+        
+        .video-item-overlay svg {
+            width: 50px;
+            height: 50px;
+            color: white;
+        }
+        
+        .video-item-info {
+            padding: 12px;
+        }
+        
+        .video-item-title {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-dark);
+            margin-bottom: 5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .video-item-format {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            background: rgba(90, 143, 90, 0.1);
+            padding: 2px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-light);
+        }
+        
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        .empty-state p {
+            font-size: 1.1rem;
+        }
+        
+        .error-alert {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #dc2626;
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .error-alert.show {
+            display: block;
+        }
+        
+        /* 系列样式 */
+        .series-item {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            border: 2px solid transparent;
+        }
+        
+        .series-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: var(--primary-color);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .series-header:hover {
+            background: #7aaf7a;
+        }
+        
+        .series-header h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin: 0;
+        }
+        
+        .expand-icon {
+            width: 20px;
+            height: 20px;
+            transition: transform 0.3s ease;
+        }
+        
+        .series-episodes {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        /* 罗小黑TV版小方格样式 - 迷你版 */
+        .series-item[data-series="luoxiaohei-tv"] .series-episodes {
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 8px;
+            padding: 15px;
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item {
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f5f5;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item:hover {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item.active {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item-cover {
+            display: none;
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item-info {
+            padding: 0;
+            text-align: center;
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item-title {
+            font-size: 1rem;
+            font-weight: bold;
+            white-space: normal;
+            line-height: 1.2;
+            height: auto;
+            overflow: hidden;
+            display: block;
+        }
+        
+        .series-item[data-series="luoxiaohei-tv"] .video-item-format {
+            display: none;
+        }
+        
+        /* 深色模式支持 */
+        body.dark-theme .series-item[data-series="luoxiaohei-tv"] .video-item {
+            background: #333;
+            color: #fff;
+        }
+        
+        body.dark-theme .series-item[data-series="luoxiaohei-tv"] .video-item:hover {
+            background: #444;
+        }
+        
+        body.dark-theme .series-item[data-series="luoxiaohei-tv"] .video-item.active {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        /* 深色模式下视频播放区样式 */
+        body.dark-theme .video-player-section {
+            background: rgba(51, 51, 51, 0.75);
+            border: 1px solid rgba(80, 80, 80, 0.3);
+        }
+        
+        body.dark-theme .video-list-section {
+            background: rgba(51, 51, 51, 0.75);
+            border: 1px solid rgba(80, 80, 80, 0.3);
+        }
+        
+        body.dark-theme .video-title {
+            color: #fff;
+        }
+        
+        body.dark-theme .video-list-header h2 {
+            color: #fff;
+        }
+        
+        body.dark-theme .video-count {
+            color: #aaa;
+        }
+        
+        body.dark-theme .search-box input {
+            background: rgba(60, 60, 60, 0.9);
+            border: 1px solid rgba(100, 100, 100, 0.2);
+            color: #fff;
+        }
+        
+        body.dark-theme .search-box input:focus {
+            border-color: #4CAF50;
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+        }
+        
+        body.dark-theme .search-box svg {
+            color: #aaa;
+        }
+        
+        body.dark-theme .video-item {
+            background: rgba(60, 60, 60, 0.9);
+            border: 2px solid transparent;
+        }
+        
+        body.dark-theme .video-item:hover {
+            background: rgba(70, 70, 70, 0.9);
+        }
+        
+        body.dark-theme .video-item.active {
+            background: rgba(76, 175, 80, 0.1);
+            border-color: #4CAF50;
+        }
+        
+        body.dark-theme .video-item-title {
+            color: #fff;
+        }
+        
+        body.dark-theme .video-item-format {
+            background: rgba(76, 175, 80, 0.1);
+            color: #4CAF50;
+        }
+        
+        body.dark-theme .empty-state {
+            color: #aaa;
+        }
+        
+        body.dark-theme .error-alert {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #dc2626;
+        }
+        
+        body.dark-theme .series-header {
+            background: #333;
+        }
+        
+        body.dark-theme .series-header:hover {
+            background: #444;
+        }
+        
+        body.dark-theme .series-episodes {
+            background: rgba(60, 60, 60, 0.9);
+        }
+        
+        .series-episodes .video-item {
+            margin: 0;
+        }
+
+        @media (max-width: 768px) {
+            .video-container {
+                padding: 12px;
+            }
+
+            .video-player-section {
+                padding: 18px;
+                margin-bottom: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .video-grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+
+            .series-episodes {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+                gap: 12px;
+                padding: 14px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .series-episodes {
+                grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            }
+        }
+
+    </style>

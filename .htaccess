@@ -21,8 +21,26 @@ RewriteCond %{QUERY_STRING} \.\./ [NC]
 RewriteRule ^ - [F,L]
 
 RewriteRule ^(config|data|tools|server)/ - [F,L]
+RewriteRule ^_src/ - [F,L]
 RewriteRule ^\.git/ - [F,L]
 RewriteRule \.(bak|backup|sql|zip|rar|7z|tar|gz)$ - [F,L]
 
 RewriteCond %{REQUEST_METHOD} !^(GET|POST|HEAD|OPTIONS)$ [NC]
 RewriteRule ^ - [F,L]
+# 静态资源压缩（Cloudflare 之外：直连访问与 CF 回源同样受益）
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml
+    AddOutputFilterByType DEFLATE text/javascript application/javascript application/json
+    AddOutputFilterByType DEFLATE application/xml image/svg+xml application/manifest+json
+</IfModule>
+
+# 静态资源缓存（文件名带 ?v= 版本号，可长缓存）
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType text/javascript "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 month"
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType application/font-woff2 "access plus 1 year"
+</IfModule>

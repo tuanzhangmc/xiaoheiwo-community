@@ -2504,6 +2504,60 @@ function calcCheckinPoints(rules, streak) {
     return base + Math.min(Math.max(streak - 1, 0), cap) * bonus;
 }
 
+// ===== 签到核心逻辑（WebSocket 指令与 HTTP 客户端接口共用）=====
+// 执行一次签到，返回 { success, alreadyChecked?, gained?, streak?, totalDays?, balance?, message }
+function performCheckin(userId) {
+    const rules = checkinStore.rules;
+    if (rules.enabled === false) {
+        return { success: false, message: '签到功能暂未开放' };
+    }
+    if (!userId) {
+        return { success: false, message: '请先登录后再签到' };
+    }
+    const today = getChinaDateKey();
+    const rec = getCheckinRecord(userId);
+    if (rec.lastDate === today) {
+        return { success: false, alreadyChecked: true, message: '今天已经签过啦' };
+    }
+    const yesterday = getChinaDateKey(Date.now() - 24 * 60 * 60 * 1000);
+    const streak = rec.lastDate === yesterday ? (rec.streak || 0) + 1 : 1;
+    const gained = calcCheckinPoints(rules, streak);
+    rec.lastDate = today;
+    rec.streak = streak;
+    rec.totalDays = (rec.totalDays || 0) + 1;
+    rec.points = (rec.points || 0) + gained;
+    rec.ledger = (rec.ledger || []).concat([{ date: today, points: gained, streak: streak, at: Date.now() }]).slice(-60);
+    saveCheckinData();
+    return {
+        success: true,
+        gained: gained,
+        streak: streak,
+        totalDays: rec.totalDays,
+        balance: rec.points,
+        message: `签到成功，+${gained} 积分`
+    };
+}
+
+// 签到状态快照（只读）
+function getCheckinState(userId) {
+    const rules = checkinStore.rules;
+    const rec = userId ? getCheckinRecord(userId) : null;
+    const today = getChinaDateKey();
+    return {
+        enabled: rules.enabled !== false,
+        points: Math.max(0, Number(rules.basePoints) || 0),
+        streakBonus: Math.max(0, Number(rules.streakBonus) || 0),
+        maxStreakBonus: Math.max(0, Number(rules.maxStreakBonus) || 0),
+        today: today,
+        checkedToday: !!(rec && rec.lastDate === today),
+        streak: rec ? (rec.streak || 0) : 0,
+        totalDays: rec ? (rec.totalDays || 0) : 0,
+        balance: rec ? (rec.points || 0) : 0,
+        lastDate: rec ? (rec.lastDate || '') : '',
+        ledger: rec ? (rec.ledger || []).slice().reverse().slice(0, 30) : []
+    };
+}
+
 // 站点侧栏聚合：一次算完，随 forum_data 下发，前端不再额外请求
 function buildForumSidebarData(userId) {
     const today = getChinaDateKey();
@@ -2919,6 +2973,9 @@ clientApi.init({
     // 用户查询函数
     findUserByIdentifier, findUserById, buildUserBrief,
     getFollowStats, getClientById, generateClientId,
+    getApprovedFriendLinks, getOnlineUsersInRoom,
+    // 签到（WebSocket 指令与 HTTP 客户端接口共用同一套逻辑）
+    getCheckinState, performCheckin,
     // 工具函数
     hashPassword, sanitizeInput, truncateInput, isValidUsername,
     recordActivity, getPrivateSessionId, extractHashtags,
@@ -2952,8 +3009,62 @@ mcBridge.init({
     // MC 聊天图片上传 / 小黑触发复用网页同一套实现
     storeChatImage,
     aiBot,
-    countOtherOnlineHumans
+    countOtherOnlineHumans,
+    // 通用 Web ↔ 游戏底层指令通道：结果/事件推送给在线面板
+    notifyMcResult: (result) => {
+        if (!result || !result.mcUuid) return;
+        const target = mcBridge.resolveMcUuidByUsername ? findUsernameByMcUuid(result.mcUuid) : '';
+        const payload = { type: 'mc_action_result', data: result };
+        console.log(`[MC] 指令结果 ${result.action} ok=${result.ok} -> ${target || '无在线面板'} (${result.error || ''})`);
+        let n = 0;
+        wss.clients.forEach((client) => {
+            if (client.readyState !== WebSocket.OPEN || !client.clientData) return;
+            if (target && client.clientData.username !== target) return;
+            try { client.send(JSON.stringify(payload)); n++; } catch (e) {}
+        });
+        return n;
+    },
+    broadcastMcEvent: (event) => {
+        if (!event) return;
+        broadcast({ type: 'mc_event', data: event });
+    }
 });
+
+// mcUuid → 通行证用户名（通知指令结果时定位在线面板连接）
+function findUsernameByMcUuid(mcUuid) {
+    try {
+        const dir = process.env.XHW_PASS_DATA_DIR
+            ? path.resolve(process.env.XHW_PASS_DATA_DIR)
+            : path.resolve(__dirname, '../../../yaoling-data');
+        const bindings = JSON.parse(fs.readFileSync(path.join(dir, 'yaoling-mc-bindings.json'), 'utf-8') || '{}');
+        const entry = bindings[String(mcUuid || '').toLowerCase()];
+        return entry && entry.username ? entry.username : '';
+    } catch (e) {
+        return '';
+    }
+}
+
+// 面板 → 游戏底层：通用指令入队（身份来自已登录的 WebSocket，权限/绑定校验在服务端）
+function handleMcAction(ws, data) {
+    if (!ws.clientData || !ws.clientData.isAuthenticated) {
+        sendError(ws, '请先登录后再使用游戏内功能');
+        return;
+    }
+    data = data && typeof data === 'object' ? data : {};
+    const r = mcBridge.enqueueCommand({
+        username: ws.clientData.username || ws.clientData.nickname || '',
+        action: data.action,
+        payload: data.payload,
+        requestId: data.requestId
+    });
+    if (!r.ok) {
+        sendMessage(ws, { type: 'mc_action_result', data: Object.assign({ ok: false, error: r.error }, {
+            requestId: data.requestId || '', action: data.action || '', timestamp: Date.now()
+        }) });
+        return;
+    }
+    sendMessage(ws, { type: 'mc_action_queued', data: { id: r.id, action: data.action, requestId: data.requestId || '' } });
+}
 
 if (!hasSavedData && DEFAULT_ADMIN_PASSWORD) {
     // 安全:默认管理员密码以哈希形式存储,禁止明文落盘
@@ -7053,6 +7164,9 @@ wss.on('connection', (ws) => {
                     break;
                 case 'react_post':
                     handleReactPost(ws, data.data);
+                    break;
+                case 'mc_action':
+                    handleMcAction(ws, data.data);
                     break;
                 default:
                     console.log(`[${new Date().toLocaleString()}] 未知消息类型: ${data.type}`);
@@ -12363,45 +12477,27 @@ function handleGetForumData(ws, payload) {
 // 签到：每人每天一次，连签第 2 天起按规则加成长分
 function handleForumCheckin(ws) {
     if (!requireForumAuth(ws)) return;
-    const rules = checkinStore.rules;
-    if (rules.enabled === false) {
-        sendMessage(ws, {
-            type: 'forum_checkin_result',
-            data: { success: false, message: '签到功能暂未开放', timestamp: Date.now() }
-        });
-        return;
-    }
     const userId = ws.clientData.id;
-    const today = getChinaDateKey();
-    const rec = getCheckinRecord(userId);
-    if (rec.lastDate === today) {
+    const result = performCheckin(userId);
+    if (!result.success) {
         sendMessage(ws, {
             type: 'forum_checkin_result',
             data: {
                 success: false,
-                alreadyChecked: true,
-                message: '今天已经签过啦',
+                alreadyChecked: !!result.alreadyChecked,
+                message: result.message,
                 checkin: buildForumSidebarData(userId).checkin,
                 timestamp: Date.now()
             }
         });
         return;
     }
-    const yesterday = getChinaDateKey(Date.now() - 24 * 60 * 60 * 1000);
-    const streak = rec.lastDate === yesterday ? (rec.streak || 0) + 1 : 1;
-    const gained = calcCheckinPoints(rules, streak);
-    rec.lastDate = today;
-    rec.streak = streak;
-    rec.totalDays = (rec.totalDays || 0) + 1;
-    rec.points = (rec.points || 0) + gained;
-    rec.ledger = (rec.ledger || []).concat([{ date: today, points: gained, streak: streak, at: Date.now() }]).slice(-60);
-    saveCheckinData();
     sendMessage(ws, {
         type: 'forum_checkin_result',
         data: {
             success: true,
-            gained: gained,
-            message: `签到成功，+${gained} 积分`,
+            gained: result.gained,
+            message: result.message,
             checkin: buildForumSidebarData(userId).checkin,
             timestamp: Date.now()
         }

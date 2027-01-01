@@ -1,0 +1,36 @@
+---
+interface Props {
+  active: string;
+  showLogin?: boolean;
+}
+
+const { active, showLogin = true } = Astro.props;
+
+const items = [
+  { key: 'home', label: '首页', href: '/' },
+  { key: 'xiaoheiwo', label: '小黑窝', href: '/xiaoheiwo/pages/xiaoheiwo.html' },
+  { key: 'characters', label: '角色档案', href: '/xiaoheiwo/pages/characters.html' },
+  { key: 'story', label: '海报与立绘', href: '/xiaoheiwo/pages/story.html' },
+  { key: 'series', label: '作品系列', href: '/xiaoheiwo/pages/series.html' },
+  { key: 'account', label: '通行证', href: '/xiaoheiwo/account.html' },
+  { key: 'about', label: '关于我们', href: '/xiaoheiwo/pages/about.html' },
+];
+---
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">小黑窝社区</a>
+            <ul class="nav-menu" id="navMenu">
+{items.map((item) => (
+                <li><a href={item.href} class={item.key === active ? 'active' : undefined}>{item.label}</a></li>
+))}
+            </ul>
+            <div class="user-area" id="userArea">
+                {showLogin && <a class="pa-login-btn" href="/xiaoheiwo/account.html#pass">通行证登录</a>}
+            </div>
+            <div class="hamburger" id="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
