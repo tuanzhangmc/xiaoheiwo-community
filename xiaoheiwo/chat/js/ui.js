@@ -186,9 +186,11 @@ const UIManager = {
                     
                     const titleEl = loginModal.querySelector('.login-title');
                     if (titleEl) {
-                        const titleMap = { login: '登录', register: '注册', forgot: '找回密码' };
+                        const titleMap = { login: '登录', register: '注册', forgot: '找回密码', site: '站点账号登录' };
                         titleEl.textContent = titleMap[tabName] || '登录';
                     }
+
+                    if (tabName === 'site') this.loadIdentitySites();
                     
                     if (window.App && App.navigateTo) {
                         App.navigateTo('login', { tab: tabName }, true);
@@ -260,6 +262,15 @@ const UIManager = {
                     event.preventDefault();
                     this.handleForgotSubmit(event);
                 });
+            }
+
+            const siteForm = document.getElementById('siteForm');
+            if (siteForm) {
+                siteForm.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    this.handleSiteLoginSubmit(event);
+                });
+                this.loadIdentitySites();
             }
             
             const sendLoginCodeBtn = document.getElementById('sendLoginCodeBtn');
@@ -746,6 +757,61 @@ const UIManager = {
         if (loading) {
             loading.classList.remove('hidden');
         }
+    },
+
+    // 反向 SSO：拉取已开通「站点账号登录」的站点
+    loadIdentitySites() {
+        const tabBtn = document.getElementById('siteLoginTabBtn');
+        const select = document.getElementById('siteLoginSite');
+        if (!select) return;
+        fetch('/api/yaoLing/identity-sites', { credentials: 'include' })
+            .then(r => r.json())
+            .then(data => {
+                const sites = (data && data.success && Array.isArray(data.sites)) ? data.sites : [];
+                if (tabBtn) tabBtn.style.display = sites.length ? '' : 'none';
+                if (!sites.length) return;
+                const current = select.value;
+                select.innerHTML = sites.map(s => {
+                    const safeName = String(s.name || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+                    return '<option value="' + String(s.id).replace(/"/g, '&quot;') + '">' + safeName + '</option>';
+                }).join('');
+                if (current && sites.some(s => s.id === current)) select.value = current;
+            })
+            .catch(() => {});
+    },
+
+    handleSiteLoginSubmit(event) {
+        event.preventDefault();
+        const select = document.getElementById('siteLoginSite');
+        const siteId = select ? select.value : '';
+        const username = document.getElementById('siteLoginUsername').value.trim();
+        const password = document.getElementById('siteLoginPassword').value;
+        if (!siteId) { this.showError('暂无可用的站点账号登录'); return; }
+        if (!username || !password) { this.showError('请输入站点账号和密码'); return; }
+
+        const btn = event.target.querySelector('button[type="submit"]');
+        const resetBtn = () => { if (btn) { btn.disabled = false; btn.textContent = '用站点账号登录'; } };
+        if (btn) { btn.disabled = true; btn.textContent = '正在校验...'; }
+
+        fetch('/api/yaoLing/siteLogin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ siteId, username, password })
+        }).then(r => r.json()).then(data => {
+            resetBtn();
+            if (data && data.success) {
+                document.getElementById('siteLoginPassword').value = '';
+                this.closeModal('loginModal');
+                // 通行证 Cookie 已下发，刷新后由 sso-auto-login 自动完成聊天室登录
+                location.reload();
+            } else {
+                this.showError((data && data.error) || '站点账号登录失败');
+            }
+        }).catch(() => {
+            resetBtn();
+            this.showError('网络错误，请稍后再试');
+        });
     },
 
     handleLoginSubmit(event) {

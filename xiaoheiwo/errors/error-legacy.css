@@ -1,7 +1,4 @@
-/* 错误页老内核兜底（iOS 6 / Android 5 等）
-   error.css 用了 flex / gap / 渐变 / animation，老内核要么不认要么排版塌掉。
-   这里只用最基础的块级、边框能力重排一遍，保证错误码、原因、按钮都看得清、点得到。
-   只在 html.legacy-device 下生效，现代浏览器零影响。 */
+/* 错误页老内核兜底（iOS 6 / */
 
 html.legacy-device body {
     background: #f4f8f1 !important;

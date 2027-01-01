@@ -1,7 +1,4 @@
-/* 管理后台 · 页面主脚本（现代版）
-   本文件内容原为 xiaoheiwo/admin.html 的内联脚本块，为兼容老设备内核而抽为外部文件。
-   现代设备加载本文件；老设备（iOS 6 / Android 5 等）加载同名 .es5.js 产物。
-   真源路径：/xiaoheiwo/js/admin-page.js */
+/* 管理后台 · 页面主脚本（现代版 */
 
 const API = {
   adminCheck: '/api/yaoLing/admin/check',
@@ -113,9 +110,10 @@ function renderSites() {
     const avatar = s.avatar
       ? '<img class="site-avatar" src="' + escapeHtml(s.avatar) + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\'"><span class="site-avatar-fallback" style="display:none">' + escapeHtml((s.name || '?').charAt(0)) + '</span>'
       : '<span class="site-avatar-fallback">' + escapeHtml((s.name || '?').charAt(0)) + '</span>';
-    const typeTag = s.ssoCompatible
+    const typeTag = (s.ssoCompatible
       ? '<span class="tag tag-sso">SSO通道</span>'
-      : '<span class="tag tag-direct">普通直连</span>';
+      : '<span class="tag tag-direct">普通直连</span>')
+      + (s.identityLogin ? ' <span class="tag tag-sso">站点登录</span>' : '');
     const statusTag = s.approved
       ? '<span class="tag tag-approved">已通过</span>'
       : '<span class="tag tag-pending">待审核</span>';
@@ -144,6 +142,11 @@ function openEdit(siteId) {
   document.getElementById('editAvatar').value = s.avatar || '';
   setSwitch('switchSso', !!s.ssoCompatible, 'switchSsoLabel', s.ssoCompatible ? 'SSO通道' : '普通直连');
   setSwitch('switchApproved', !!s.approved, 'switchApprovedLabel', s.approved ? '已通过' : '待审核');
+  setSwitch('switchIdentity', !!s.identityLogin, 'switchIdentityLabel', s.identityLogin ? '已开通' : '未开通');
+  document.getElementById('editIdentityPrefix').value = s.identityPrefix || '';
+  document.getElementById('editIdentityVerifyUrl').value = s.identityVerifyUrl || '';
+  document.getElementById('editIdentitySecret').value = s.identitySecret || '';
+  document.getElementById('identityFields').style.display = s.identityLogin ? 'block' : 'none';
   document.getElementById('editModal').classList.add('active');
 }
 
@@ -182,7 +185,19 @@ function updateSwitchLabel(id) {
   } else if (id === 'switchApproved') {
     const on = document.getElementById(id).classList.contains('on');
     document.getElementById('switchApprovedLabel').textContent = on ? '已通过' : '待审核';
+  } else if (id === 'switchIdentity') {
+    const on = document.getElementById(id).classList.contains('on');
+    document.getElementById('switchIdentityLabel').textContent = on ? '已开通' : '未开通';
+    document.getElementById('identityFields').style.display = on ? 'block' : 'none';
   }
+}
+
+// 随机生成共享密钥（浏览器 CSPRNG）
+function genIdentitySecret() {
+  const bytes = new Uint8Array(24);
+  if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  document.getElementById('editIdentitySecret').value = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 async function saveSite() {
@@ -192,13 +207,27 @@ async function saveSite() {
   if (!name || !url) { showToast('名称和网址为必填项', true); return; }
   if (!/^https?:\/\/.+/.test(url)) { showToast('请输入有效的网址', true); return; }
 
+  const identityLogin = document.getElementById('switchIdentity').classList.contains('on');
+  const identityPrefix = document.getElementById('editIdentityPrefix').value.trim().toLowerCase();
+  const identityVerifyUrl = document.getElementById('editIdentityVerifyUrl').value.trim();
+  const identitySecret = document.getElementById('editIdentitySecret').value.trim();
+  if (identityLogin) {
+    if (!/^[a-z0-9_]{2,12}$/.test(identityPrefix)) { showToast('账号前缀只能用 2-12 位小写字母、数字或下划线', true); return; }
+    if (!/^https?:\/\/.+/.test(identityVerifyUrl)) { showToast('请填写有效的站点校验接口地址', true); return; }
+    if (!identitySecret) { showToast('请生成或填写共享密钥', true); return; }
+  }
+
   const body = {
     name,
     url,
     description: document.getElementById('editDesc').value.trim(),
     avatar: document.getElementById('editAvatar').value.trim(),
     ssoCompatible: document.getElementById('switchSso').classList.contains('on'),
-    approved: document.getElementById('switchApproved').classList.contains('on')
+    approved: document.getElementById('switchApproved').classList.contains('on'),
+    identityLogin,
+    identityPrefix,
+    identityVerifyUrl,
+    identitySecret
   };
 
   const btn = document.getElementById('saveBtn');

@@ -1,7 +1,4 @@
-/* 音乐管理后台 · 页面主脚本（现代版）
-   本文件内容原为 xiaoheiwo/music-player/admin.html 的内联脚本块，为兼容老设备内核而抽为外部文件。
-   现代设备加载本文件；老设备（iOS 6 / Android 5 等）加载同名 .es5.js 产物。
-   真源路径：/xiaoheiwo/music-player/admin-page.js */
+/* 音乐管理后台 · 页面主脚本（现 */
 
 (function () {
   'use strict';

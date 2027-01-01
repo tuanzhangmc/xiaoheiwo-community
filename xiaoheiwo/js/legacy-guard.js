@@ -1,28 +1,3 @@
-/*!
- * 小黑窝社区 · 老设备内核拦截（legacy-guard）
- *
- * 用途：站点自有 JS 大量使用 ES6 语法（class / let / const / 箭头函数）、Promise、
- *       async/await、fetch、Object.assign，自有样式表有 2700+ 处 CSS 变量 var(--*)，
- *       插件加载器（js/plugin-loader.js）更是全量 ES6 —— iOS 6、Android 5 等老内核
- *       既无法执行插件加载器与聊天主程序，样式也会整片崩塌。
- *
- * 策略（2026-12-26 调整，从「一律拦截」改为「分级降级」；2026-12-27 再次收缩）：
- *   1. 绝大多数页面 → 放行！
- *      legacy-bootstrap.js 已在前面注入 polyfill 与 legacy.css，
- *      补齐 fetch/Promise/CSS 变量后，老设备可以正常浏览文字与图片。
- *      页面自身的 ES6 业务脚本已全部改为「现代版 + .es5.js 双版本加载」，
- *      老设备不再请求任何 ES6 文件，parse error 归零。
- *   2. 三处重功能页面（聊天室+论坛 / Live2D / 罗小黑互动）→ 仍跳提示页，
- *      但提示文案为「本页面需要较新浏览器」，并给出静态页入口，不再是全站封杀。
- *   3. 逃生阀：URL 带 lgskip=1 时任何页面都放行。
- *
- * 约束：本文件必须完全使用 ES5 语法（var / function / 字符串拼接），
- *       因为它会在 iOS 6 这类内核上被解析执行；不得使用箭头函数、let/const、
- *       模板字符串、Promise、class、default 参数等任何 ES6+ 写法。
- *
- * 部署：本文件是「真源」，各页面 <head> 顶部的内联副本由工具
- *       （仓库外 C:\Apache24\tmp\lg-*.sh）批量生成。改规则后重新批量注入。
- */
 (function () {
     'use strict';
 
@@ -44,13 +19,7 @@
         SUPPORT_URL = origin + '/xiaoheiwo/unsupported.html';
     }
 
-    /* 需要较新浏览器的页面（2026-12-27 大幅收缩）。
-     * 除下列三处外，主站所有页面都已支持老设备：
-     *   ① 聊天室 + 论坛（/xiaoheiwo/chat/，含插件中心、embed、SSO 回调）
-     *   ② Live2D / Live2D Toy（Pixi + mediapipe，WebGL + WASM，跑不动）
-     *   ③ 罗小黑互动游戏（老 Canvas 游戏 + ES6 语法）
-     * 其余页面（首页 / 角色 / 故事 / 系列 / 账号 / 管理后台 / 音乐 / 影视 / 第三方参考…）
-     * 均已改为「现代走原现代文件、老设备走 Babel 转出的 .es5.js 产物」双版本加载。 */
+    /* 需要较新浏览器的页面（2026- */
     var HEAVY_PAGES = [
         /\/xiaoheiwo\/chat\//,        // 聊天室 SPA + 论坛（含插件中心、embed、SSO 回调）
         /\/xiaoheiwo\/luo-lv2d/,      // Live2D / Live2D Toy（Pixi/mediapipe，WebGL + WASM）
@@ -75,8 +44,7 @@
         return;
     }
 
-    /* 1) 是否老内核 —— legacy-bootstrap.js 已提前判定并注入补齐脚本
-     *    这里只做 UA 兜底（能力层面交给 bootstrap 处理） */
+    /* 是否老内核 —— legacy- */
     var isLegacy = !!window.__legacyDevice;
 
     /* 2) UA 兜底：即使能力检测侥幸通过，这些系统也明确跑不动本站 */

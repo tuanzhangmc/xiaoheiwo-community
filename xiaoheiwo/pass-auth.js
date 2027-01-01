@@ -9,10 +9,13 @@
         register: '/api/yaoLing/register',
         sendCode: '/api/yaoLing/sendCode',
         sendResetCode: '/api/yaoLing/password/sendResetCode',
-        resetPassword: '/api/yaoLing/password/reset'
+        resetPassword: '/api/yaoLing/password/reset',
+        siteLogin: '/api/yaoLing/siteLogin',
+        identitySites: '/api/yaoLing/identity-sites'
     };
 
     let passUser = null;
+    let identitySites = [];
     let initialized = false;
     let codeTimer = null;
     let codeCountdown = 0;
@@ -221,6 +224,7 @@
             + '        <button class="auth-tab active" data-pa-tab="login" onclick="PassAuth.tab(\'login\')">登录</button>'
             + '        <button class="auth-tab" data-pa-tab="register" onclick="PassAuth.tab(\'register\')">注册</button>'
             + '        <button class="auth-tab" data-pa-tab="forgot" onclick="PassAuth.tab(\'forgot\')">找回密码</button>'
+            + '        <button class="auth-tab" data-pa-tab="site" id="paSiteTabBtn" style="display:none;" onclick="PassAuth.tab(\'site\')">站点账号</button>'
             + '      </div>'
             + '      <form id="paLoginForm" class="auth-form active" onsubmit="PassAuth.submitLogin(event)">'
             + '        <div class="form-group"><label>账号</label><input type="text" id="paLoginUsername" placeholder="通行证账号"></div>'
@@ -251,6 +255,13 @@
             + '          <button type="submit" class="btn btn-primary">重置密码</button>'
             + '        </div>'
             + '      </form>'
+            + '      <form id="paSiteForm" class="auth-form" onsubmit="PassAuth.submitSiteLogin(event)">'
+            + '        <div class="form-group"><label>站点</label><select id="paSiteSelect"></select></div>'
+            + '        <div class="form-group"><label>站点账号</label><input type="text" id="paSiteUsername" placeholder="该站点的用户名"></div>'
+            + '        <div class="form-group"><label>站点密码</label><input type="password" id="paSitePassword" placeholder="该站点的密码"></div>'
+            + '        <p class="pa-site-note" style="margin:-2px 0 12px;font-size:0.76rem;line-height:1.7;opacity:0.72;">密码只用于向该站点校验身份，小黑窝不会保存。首次登录会为你创建一个带站点前缀的独立账号。</p>'
+            + '        <button type="submit" class="btn btn-primary">用站点账号登录</button>'
+            + '      </form>'
             + '      <p class="pa-policy-note" style="margin-top:14px;font-size:0.78rem;line-height:1.7;opacity:0.72;text-align:center;">登录或注册即表示你已阅读并同意 <a href="/xiaoheiwo/pages/privacy.html" target="_blank" style="color:inherit;text-decoration:underline;">《隐私政策》</a> 与 <a href="/xiaoheiwo/pages/terms.html" target="_blank" style="color:inherit;text-decoration:underline;">《服务条款》</a></p>'
             + '    </div>'
             + '  </div>'
@@ -262,6 +273,41 @@
         const wrap = document.createElement('div');
         wrap.innerHTML = modalHtml();
         document.body.appendChild(wrap.firstElementChild);
+    }
+
+    // 反向 SSO：可用的站点账号登录来源
+    async function loadIdentitySites() {
+        const res = await apiCall(API.identitySites);
+        identitySites = (res && res.success && Array.isArray(res.sites)) ? res.sites : [];
+        const btn = document.getElementById('paSiteTabBtn');
+        if (btn) btn.style.display = identitySites.length ? '' : 'none';
+        const sel = document.getElementById('paSiteSelect');
+        if (sel) {
+            sel.innerHTML = identitySites.map(s => '<option value="' + escapeHtml(s.id) + '">' + escapeHtml(s.name) + '</option>').join('');
+        }
+        return identitySites;
+    }
+
+    async function submitSiteLogin(e) {
+        e.preventDefault();
+        const sel = document.getElementById('paSiteSelect');
+        const siteId = sel ? sel.value : '';
+        const username = document.getElementById('paSiteUsername').value.trim();
+        const password = document.getElementById('paSitePassword').value;
+        if (!siteId) { toast('暂无可用的站点账号登录', 'error'); return; }
+        if (!username || !password) { toast('请输入站点账号和密码', 'error'); return; }
+        toast('正在向站点校验身份...');
+        const res = await apiCall(API.siteLogin, { method: 'POST', body: { siteId, username, password } });
+        if (res && res.success) {
+            passUser = res.user;
+            document.getElementById('paSitePassword').value = '';
+            close();
+            renderUserArea();
+            toast('登录成功，欢迎回来！', 'success');
+            window.dispatchEvent(new CustomEvent('pass:login', { detail: passUser }));
+        } else {
+            toast((res && res.error) || '站点账号登录失败', 'error');
+        }
     }
 
     function open(tab) {
@@ -419,6 +465,7 @@
         ensureToast();
         ensureModal();
         ensureUserArea();
+        loadIdentitySites();
         refresh();
         if (mqMobileNav.addEventListener) mqMobileNav.addEventListener('change', placeUserArea);
         else if (mqMobileNav.addListener) mqMobileNav.addListener(placeUserArea);
@@ -433,6 +480,26 @@
         });
     }
 
+    // 站点流量埋点：同一会话同一页面只上报一次
+    function reportPageView() {
+        try {
+            var path = location.pathname || '/';
+            var key = 'xhw_pv_' + path;
+            try {
+                if (window.sessionStorage) {
+                    if (sessionStorage.getItem(key)) return;
+                    sessionStorage.setItem(key, '1');
+                }
+            } catch (e) { }
+            fetch('/api/yaoLing/analytics/hit', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ path: path })
+            }).catch(function () { });
+        } catch (e) { }
+    }
+
     window.PassAuth = {
         open: open,
         close: close,
@@ -442,6 +509,8 @@
         sendCode: sendCode,
         sendResetCode: sendResetCode,
         submitReset: submitReset,
+        submitSiteLogin: submitSiteLogin,
+        loadIdentitySites: loadIdentitySites,
         logout: logout,
         openProfile: openProfile,
         refresh: refresh,
@@ -452,8 +521,9 @@
     window.paOpenLogin = function () { open('login'); };
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
+        document.addEventListener('DOMContentLoaded', function () { init(); reportPageView(); });
     } else {
         init();
+        reportPageView();
     }
 })();

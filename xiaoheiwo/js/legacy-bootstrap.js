@@ -1,23 +1,9 @@
-/*!
- * 小黑窝社区 · 老设备适配引导（legacy-bootstrap）
- *
- * 职责：
- *   1) 在任何页面脚本之前运行，检测是否老内核（iOS 6 / Android 5 等）
- *   2) 老内核 → 注入 legacy-polyfill.js（补齐 fetch/Promise/Object.assign 等）
- *      + 注入 legacy.css（CSS 变量/布局/动画兜底）
- *   3) 老内核 → 给 <html> 加 class="legacy-device"，供各页面按需禁用重功能
- *   4) 现代设备 → 什么都不做（零开销）
- *
- * 本文件必须完全使用 ES5 语法（var / function），因为它要在 iOS 6 上被解析执行。
- * 它放在 legacy-guard 之前执行 —— 先补齐能力，再由 guard 决定「放行」还是「提示」。
- */
 (function () {
     'use strict';
 
     var doc = document;
     var w = window;
 
-    /* ---------- 1) 判定是否老内核 ---------- */
     var legacy = false;
     var ua = navigator.userAgent || '';
 
@@ -58,24 +44,7 @@
     w.__legacyDevice = legacy;
     w.__legacyHasCssVar = !noCssVar;
 
-    /* ---------- 2) 公共脚本加载器（现代/老设备都要用，必须定义在 legacy 分支之前） ----------
-     * 站点公共脚本（script.js / pass-auth.js / sso-auto-login.js）是 ES6 源码，
-     * iOS 6 Safari 遇到 const/let/箭头函数等语法会「整块放弃执行」，
-     * 页面内容、公告、音乐、登录全部失效 —— 这是无法用 polyfill 解决的。
-     * 因此用 Babel 转出语义等价的 ES5 产物（js/*.es5.js）：
-     *   老设备 → 只加载 ES5 产物（连 ES6 版本都不请求，避免 SyntaxError）；
-     *   现代设备 → 照旧加载原现代文件。
-     *
-     * 用法（写在原 script 标签的位置，保持执行顺序不变）：
-     *   window.__lxhScript && window.__lxhScript(
-     *       '/xiaoheiwo/script.js?v=20261219d',
-     *       '/xiaoheiwo/js/script.es5.js?v=20261227a');
-     *
-     * 第三个参数 deferOnLegacy=true 时：老设备把该脚本推迟到 window.onload 之后再插入，
-     * 不再阻塞首屏解析（登录态相关脚本不急用），现代设备忽略该参数、照旧同步加载。
-     *
-     * 注意：必须用 document.write 同步插入，动态 appendChild 的脚本是异步获取的，
-     * 可能晚于页面后续 inline 脚本执行，导致顺序错乱。 */
+    /* 2) 公共脚本加载器（现代/老设 */
     w.__lxhScript = function (modern, legacyUrl, deferOnLegacy) {
         if (legacy && deferOnLegacy) {
             var attach = function () {
@@ -111,7 +80,6 @@
     var root = doc.documentElement;
     root.className = root.className ? (root.className + ' legacy-device') : 'legacy-device';
 
-    /* ---------- 4) 注入能力补齐 + 样式兜底 ---------- */
     function addCss(href) {
         var l = doc.createElement('link');
         l.rel = 'stylesheet';
@@ -122,11 +90,7 @@
     // 样式表立即注入（不阻塞等待）
     addCss('/xiaoheiwo/css/legacy.css?v=20261227c');
 
-    /* 能力补齐脚本：
-     *   动态插入的 <script src> 是异步加载的，可能晚于页面业务脚本执行 →
-     *   那时 fetch 还没补上，角色页的 fetch() 又会报错。
-     *   因此：解析期（readyState === 'loading'）用 document.write 同步插入，
-     *   它会阻塞后续解析直到脚本加载并执行完，保证能力先于业务脚本就绪。 */
+    /* 能力补齐脚本 */
     if (!w.__legacyPolyfilled) {
         var POLYFILL_SRC = '/xiaoheiwo/js/legacy-polyfill.js?v=20261226f';
         if (doc.readyState === 'loading') {
@@ -140,14 +104,7 @@
     }
 
     /* ---------- 5) 老设备：首屏关键兜底 + 纯 CSS 交互平替 + 资源瘦身 ---------- */
-    /* 5.1 首屏关键样式内联。
-     *   legacy.css 是异步注入的外链，网络慢或被拦时老设备就没有任何兜底样式，
-     *   页面会按现代样式塌掉（汉堡菜单 .active 用 display:flex，iOS 6 不认 → 点了没反应）。
-     *   这里把「能不能用」的关键规则直接内联进 <head>，随 HTML 一起到达。
-     *   同时掐掉首屏两个流量/渲染大户：
-     *     - 88KB 背景大图 background.jpg → 改纯色
-     *     - 125KB 自定义字体 woff2（iOS 6 不认 font-display:swap，
-     *       字体没到位前文字不显示，最长白屏 3 秒） */
+    /* 1 首屏关键样式内联 */
     var KEY_CSS = [
         'html.legacy-device body{background-image:none!important;}',
         'html.legacy-device body:not(.dark-theme):not(.dark-page){background-color:#e9e7e0!important;}',
@@ -173,9 +130,7 @@
         'html.legacy-device .container,html.legacy-device .card,html.legacy-device .content{background:#fff!important;background-image:none!important;border:1px solid #d4d0c8;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.07);}',
         'html.legacy-device .page-title,html.legacy-device .rh-section-title{border-bottom:2px solid #c3d9b8;letter-spacing:2px;}',
         'html.legacy-device .page-title::after,html.legacy-device .rh-section-title::after{display:none;}',
-        /* 音乐播放器：540KB 背景大图在老设备上直接不下载（省首屏流量），
-           控制条改成左右各留 8px 的整宽直角面板 —— 现代版靠 transform:translateX(-50%)
-           居中，iOS 6 只认 -webkit-transform，这条失效后控制条会跑到视口外面。 */
+        /* 音乐播放器 */
         'html.legacy-device body.dark-player .bg-image{background-image:none!important;background-color:#141a22!important;}',
         'html.legacy-device body.dark-player .reflect-source{position:fixed!important;left:8px!important;right:8px!important;bottom:8px!important;width:auto!important;max-width:none!important;-webkit-transform:none!important;transform:none!important;}',
         'html.legacy-device body.dark-player .controls-bar{display:block!important;font-size:16px!important;border-radius:4px!important;}',
@@ -206,10 +161,7 @@
         /* 忽略 */
     }
 
-    /* 5.2 音频断流：老设备不下载那首 930KB 的背景音乐。
-     *   首页 <audio> 的 <source src> 在页面解析时就会触发下载，所以页面里已改成 data-src；
-     *   这里再全局拦一道 HTMLMediaElement.src 的赋值（script.js 的 bgMusic.src = bgmList[i]），
-     *   一律换成 2KB 静音文件。老设备设置面板里的音乐项已隐藏，不会出现「点了没声音」。 */
+    /* 2 音频断流 */
     try {
         var mediaProto = w.HTMLMediaElement ? w.HTMLMediaElement.prototype : null;
         var mediaDesc = mediaProto ? Object.getOwnPropertyDescriptor(mediaProto, 'src') : null;
@@ -230,10 +182,7 @@
         /* 忽略 */
     }
 
-    /* 5.3 纯 CSS 交互平替：汉堡菜单与设置面板改由 checkbox 驱动，完全不依赖 JS 事件绑定。
-     *   iOS 6 原生支持 <input type=checkbox> + :checked + <label for>，
-     *   所以哪怕 script.es5.js 因任何原因没跑起来，菜单和设置面板照样能开。
-     *   label 覆盖在原按钮上（位置用 getBoundingClientRect 实测），点击 label 即切换 checkbox。 */
+    /* 3 纯 CSS 交互平替 */
     function placeLabel(label, target) {
         if (!label || !target) return;
         var r = target.getBoundingClientRect();
@@ -274,10 +223,7 @@
             sbtn.parentNode.insertBefore(lb2, sbtn);
         }
 
-        /* 设置面板的关闭按钮：老设备面板由 CSS 驱动开合，原 onclick 只会加/去 .active，
-           去不掉勾选状态 → 面板关不掉。这里用 label 顶替，点它即取消勾选。
-           label 直接放进面板里用 absolute 定位 —— 面板展开前是 translateY(100%)，
-           此时量不到它在视口内的位置，用 JS 测量会定位到屏幕外。 */
+        /* 设置面板的关闭按钮 */
         var closeBtn = panel ? panel.querySelector('.close-btn') : null;
         if (panel && !doc.getElementById('lg-set-close')) {
             var lb3 = doc.createElement('label');

@@ -346,10 +346,7 @@
 
                 renderList(CA_DEFAULT_CHARS.map(normalizeItem));
 
-                /* 老设备懒加载：老内核不认 loading="lazy"，一次性拉全部缩略图会卡住。
-                   改为 data-src + 滚动触发，图片进入视口附近才真正请求。
-                   注意：每次 renderList 都会重建卡片 DOM，所以这里必须「每次都重新扫描」，
-                   否则后加载的档案数据渲染出的新图片永远停留在占位图。 */
+                /* 老设备懒加载 */
                 function initLazyLoad() {
                     if (!window.__legacyDevice) return;
                     var lazyTick = false;

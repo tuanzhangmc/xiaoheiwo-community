@@ -14,9 +14,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     register: '/api/yaoLing/register',
     sendCode: '/api/yaoLing/sendCode',
     sendResetCode: '/api/yaoLing/password/sendResetCode',
-    resetPassword: '/api/yaoLing/password/reset'
+    resetPassword: '/api/yaoLing/password/reset',
+    siteLogin: '/api/yaoLing/siteLogin',
+    identitySites: '/api/yaoLing/identity-sites'
   };
   var passUser = null;
+  var identitySites = [];
   var initialized = false;
   var codeTimer = null;
   var codeCountdown = 0;
@@ -126,13 +129,53 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     placeUserArea();
   }
   function modalHtml() {
-    return '' + '<div id="paModal" class="modal" style="display:none;">' + '  <div class="modal-content">' + '    <div class="modal-header"><h2>小黑窝通行证</h2><span class="close" onclick="PassAuth.close()">&times;</span></div>' + '    <div class="modal-body">' + '      <div class="auth-tabs">' + '        <button class="auth-tab active" data-pa-tab="login" onclick="PassAuth.tab(\'login\')">登录</button>' + '        <button class="auth-tab" data-pa-tab="register" onclick="PassAuth.tab(\'register\')">注册</button>' + '        <button class="auth-tab" data-pa-tab="forgot" onclick="PassAuth.tab(\'forgot\')">找回密码</button>' + '      </div>' + '      <form id="paLoginForm" class="auth-form active" onsubmit="PassAuth.submitLogin(event)">' + '        <div class="form-group"><label>账号</label><input type="text" id="paLoginUsername" placeholder="通行证账号"></div>' + '        <div class="form-group"><label>密码</label><input type="password" id="paLoginPassword" placeholder="密码"></div>' + '        <button type="submit" class="btn btn-primary">登录</button>' + '      </form>' + '      <form id="paRegisterForm" class="auth-form" onsubmit="PassAuth.submitRegister(event)">' + '        <div class="form-group"><label>账号</label><input type="text" id="paRegUsername" placeholder="2 个字符以上"></div>' + '        <div class="form-group"><label>昵称</label><input type="text" id="paRegNickname" placeholder="显示名称"></div>' + '        <div class="form-group"><label>密码</label><input type="password" id="paRegPassword" placeholder="至少 6 位"></div>' + '        <div class="form-group"><label>确认密码</label><input type="password" id="paRegPassword2" placeholder="再输入一次"></div>' + '        <div class="form-group"><label>邮箱</label><input type="email" id="paRegEmail" placeholder="用于找回密码"></div>' + '        <div class="form-group"><label>邮箱验证码</label>' + '          <div class="code-input-row"><input type="text" id="paRegCode" placeholder="6 位验证码" maxlength="6">' + '          <button type="button" class="btn btn-secondary code-btn" id="paRegCodeBtn" onclick="PassAuth.sendCode()">发送验证码</button></div>' + '        </div>' + '        <button type="submit" class="btn btn-primary">注册通行证</button>' + '      </form>' + '      <form id="paForgotForm" class="auth-form" onsubmit="PassAuth.submitReset(event)">' + '        <div id="paResetStep1">' + '          <div class="form-group"><label>通行证账号</label><input type="text" id="paResetUsername" placeholder="输入账号获取验证码"></div>' + '          <button type="button" class="btn btn-primary" onclick="PassAuth.sendResetCode()">发送验证码到绑定邮箱</button>' + '        </div>' + '        <div id="paResetStep2" style="display:none;">' + '          <div class="form-group"><label>邮箱验证码</label><input type="text" id="paResetCode" placeholder="6 位验证码" maxlength="6"></div>' + '          <div class="form-group"><label>新密码</label><input type="password" id="paResetPwd" placeholder="至少 6 位"></div>' + '          <div class="form-group"><label>确认新密码</label><input type="password" id="paResetPwd2" placeholder="再输入一次"></div>' + '          <button type="submit" class="btn btn-primary">重置密码</button>' + '        </div>' + '      </form>' + '      <p class="pa-policy-note" style="margin-top:14px;font-size:0.78rem;line-height:1.7;opacity:0.72;text-align:center;">登录或注册即表示你已阅读并同意 <a href="/xiaoheiwo/pages/privacy.html" target="_blank" style="color:inherit;text-decoration:underline;">《隐私政策》</a> 与 <a href="/xiaoheiwo/pages/terms.html" target="_blank" style="color:inherit;text-decoration:underline;">《服务条款》</a></p>' + '    </div>' + '  </div>' + '</div>';
+    return '' + '<div id="paModal" class="modal" style="display:none;">' + '  <div class="modal-content">' + '    <div class="modal-header"><h2>小黑窝通行证</h2><span class="close" onclick="PassAuth.close()">&times;</span></div>' + '    <div class="modal-body">' + '      <div class="auth-tabs">' + '        <button class="auth-tab active" data-pa-tab="login" onclick="PassAuth.tab(\'login\')">登录</button>' + '        <button class="auth-tab" data-pa-tab="register" onclick="PassAuth.tab(\'register\')">注册</button>' + '        <button class="auth-tab" data-pa-tab="forgot" onclick="PassAuth.tab(\'forgot\')">找回密码</button>' + '        <button class="auth-tab" data-pa-tab="site" id="paSiteTabBtn" style="display:none;" onclick="PassAuth.tab(\'site\')">站点账号</button>' + '      </div>' + '      <form id="paLoginForm" class="auth-form active" onsubmit="PassAuth.submitLogin(event)">' + '        <div class="form-group"><label>账号</label><input type="text" id="paLoginUsername" placeholder="通行证账号"></div>' + '        <div class="form-group"><label>密码</label><input type="password" id="paLoginPassword" placeholder="密码"></div>' + '        <button type="submit" class="btn btn-primary">登录</button>' + '      </form>' + '      <form id="paRegisterForm" class="auth-form" onsubmit="PassAuth.submitRegister(event)">' + '        <div class="form-group"><label>账号</label><input type="text" id="paRegUsername" placeholder="2 个字符以上"></div>' + '        <div class="form-group"><label>昵称</label><input type="text" id="paRegNickname" placeholder="显示名称"></div>' + '        <div class="form-group"><label>密码</label><input type="password" id="paRegPassword" placeholder="至少 6 位"></div>' + '        <div class="form-group"><label>确认密码</label><input type="password" id="paRegPassword2" placeholder="再输入一次"></div>' + '        <div class="form-group"><label>邮箱</label><input type="email" id="paRegEmail" placeholder="用于找回密码"></div>' + '        <div class="form-group"><label>邮箱验证码</label>' + '          <div class="code-input-row"><input type="text" id="paRegCode" placeholder="6 位验证码" maxlength="6">' + '          <button type="button" class="btn btn-secondary code-btn" id="paRegCodeBtn" onclick="PassAuth.sendCode()">发送验证码</button></div>' + '        </div>' + '        <button type="submit" class="btn btn-primary">注册通行证</button>' + '      </form>' + '      <form id="paForgotForm" class="auth-form" onsubmit="PassAuth.submitReset(event)">' + '        <div id="paResetStep1">' + '          <div class="form-group"><label>通行证账号</label><input type="text" id="paResetUsername" placeholder="输入账号获取验证码"></div>' + '          <button type="button" class="btn btn-primary" onclick="PassAuth.sendResetCode()">发送验证码到绑定邮箱</button>' + '        </div>' + '        <div id="paResetStep2" style="display:none;">' + '          <div class="form-group"><label>邮箱验证码</label><input type="text" id="paResetCode" placeholder="6 位验证码" maxlength="6"></div>' + '          <div class="form-group"><label>新密码</label><input type="password" id="paResetPwd" placeholder="至少 6 位"></div>' + '          <div class="form-group"><label>确认新密码</label><input type="password" id="paResetPwd2" placeholder="再输入一次"></div>' + '          <button type="submit" class="btn btn-primary">重置密码</button>' + '        </div>' + '      </form>' + '      <form id="paSiteForm" class="auth-form" onsubmit="PassAuth.submitSiteLogin(event)">' + '        <div class="form-group"><label>站点</label><select id="paSiteSelect"></select></div>' + '        <div class="form-group"><label>站点账号</label><input type="text" id="paSiteUsername" placeholder="该站点的用户名"></div>' + '        <div class="form-group"><label>站点密码</label><input type="password" id="paSitePassword" placeholder="该站点的密码"></div>' + '        <p style="margin:-2px 0 12px;font-size:0.76rem;line-height:1.7;opacity:0.72;">密码只用于向该站点校验身份，小黑窝不会保存。首次登录会为你创建一个带站点前缀的独立账号。</p>' + '        <button type="submit" class="btn btn-primary">用站点账号登录</button>' + '      </form>' + '      <p class="pa-policy-note" style="margin-top:14px;font-size:0.78rem;line-height:1.7;opacity:0.72;text-align:center;">登录或注册即表示你已阅读并同意 <a href="/xiaoheiwo/pages/privacy.html" target="_blank" style="color:inherit;text-decoration:underline;">《隐私政策》</a> 与 <a href="/xiaoheiwo/pages/terms.html" target="_blank" style="color:inherit;text-decoration:underline;">《服务条款》</a></p>' + '    </div>' + '  </div>' + '</div>';
   }
   function ensureModal() {
     if (document.getElementById('paModal')) return;
     var wrap = document.createElement('div');
     wrap.innerHTML = modalHtml();
     document.body.appendChild(wrap.firstElementChild);
+  }
+  // 反向 SSO：可用的站点账号登录来源
+  function loadIdentitySites() {
+    return apiCall(API.identitySites).then(function (res) {
+      identitySites = res && res.success && Array.isArray(res.sites) ? res.sites : [];
+      var btn = document.getElementById('paSiteTabBtn');
+      if (btn) btn.style.display = identitySites.length ? '' : 'none';
+      var sel = document.getElementById('paSiteSelect');
+      if (sel) {
+        sel.innerHTML = identitySites.map(function (s) {
+          return '<option value="' + escapeHtml(s.id) + '">' + escapeHtml(s.name) + '</option>';
+        }).join('');
+      }
+      return identitySites;
+    });
+  }
+  function submitSiteLogin(e) {
+    e.preventDefault();
+    var sel = document.getElementById('paSiteSelect');
+    var siteId = sel ? sel.value : '';
+    var username = document.getElementById('paSiteUsername').value.trim();
+    var password = document.getElementById('paSitePassword').value;
+    if (!siteId) { toast('暂无可用的站点账号登录', 'error'); return; }
+    if (!username || !password) { toast('请输入站点账号和密码', 'error'); return; }
+    toast('正在向站点校验身份...');
+    apiCall(API.siteLogin, {
+      method: 'POST',
+      body: { siteId: siteId, username: username, password: password }
+    }).then(function (res) {
+      if (res && res.success) {
+        passUser = res.user;
+        document.getElementById('paSitePassword').value = '';
+        close();
+        renderUserArea();
+        toast('登录成功，欢迎回来！', 'success');
+        window.dispatchEvent(new CustomEvent('pass:login', { detail: passUser }));
+      } else {
+        toast(res && res.error || '站点账号登录失败', 'error');
+      }
+    });
   }
   function open(tab) {
     ensureModal();
@@ -509,6 +552,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     ensureToast();
     ensureModal();
     ensureUserArea();
+    loadIdentitySites();
     refresh();
     if (mqMobileNav.addEventListener) mqMobileNav.addEventListener('change', placeUserArea);else if (mqMobileNav.addListener) mqMobileNav.addListener(placeUserArea);
 
@@ -521,6 +565,26 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       if (hamburger) hamburger.classList.remove('active');
     });
   }
+  // 站点流量埋点：同一会话同一页面只上报一次
+  function reportPageView() {
+    try {
+      var path = location.pathname || '/';
+      var key = 'xhw_pv_' + path;
+      try {
+        if (window.sessionStorage) {
+          if (sessionStorage.getItem(key)) return;
+          sessionStorage.setItem(key, '1');
+        }
+      } catch (e) {}
+      fetch('/api/yaoLing/analytics/hit', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: path })
+      })['catch'](function () {});
+    } catch (e) {}
+  }
+
   window.PassAuth = {
     open: open,
     close: close,
@@ -530,6 +594,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     sendCode: sendCode,
     sendResetCode: sendResetCode,
     submitReset: submitReset,
+    submitSiteLogin: submitSiteLogin,
+    loadIdentitySites: loadIdentitySites,
     logout: logout,
     openProfile: openProfile,
     refresh: refresh,
@@ -545,8 +611,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     open('login');
   };
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', function () {
+      init();
+      reportPageView();
+    });
   } else {
     init();
+    reportPageView();
   }
 })();

@@ -3,10 +3,7 @@ function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present,
 function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
 function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
 function _asyncToGenerator(n) { return function () { var t = this, e = arguments; return new Promise(function (r, o) { var a = n.apply(t, e); function _next(n) { asyncGeneratorStep(a, r, o, _next, _throw, "next", n); } function _throw(n) { asyncGeneratorStep(a, r, o, _next, _throw, "throw", n); } _next(void 0); }); }; }
-/* 账号中心（登录/注册/资料） · 页面主脚本（现代版）
-   本文件内容原为 xiaoheiwo/account.html 的内联脚本块，为兼容老设备内核而抽为外部文件。
-   现代设备加载本文件；老设备（iOS 6 / Android 5 等）加载同名 .es5.js 产物。
-   真源路径：/xiaoheiwo/js/account-page.js */
+/* 账号中心（登录/注册/资料） · */
 
 var API = {
   register: '/api/yaoLing/register',
@@ -24,6 +21,12 @@ var API = {
   resetPassword: '/api/yaoLing/password/reset',
   siteSubmit: '/api/yaoLing/sites/submit',
   siteList: '/api/yaoLing/sites/list',
+  ssoGrants: '/api/yaoLing/sso/grants',
+  ssoActivity: '/api/yaoLing/sso/activity',
+  ssoRevoke: '/api/yaoLing/sso/revoke',
+  oauthClients: '/api/yaoLing/oauth/clients',
+  oauthClientsRotate: '/api/yaoLing/oauth/clients/rotate',
+  oauthClientsDelete: '/api/yaoLing/oauth/clients/delete',
   docs: '/api/yaoLing/docs',
   biliBindQr: '/api/yaoLing/bili/bind/qr',
   biliBindPoll: '/api/yaoLing/bili/bind/poll',
@@ -120,6 +123,7 @@ function _initPage() {
     return _regenerator().w(function (_context3) {
       while (1) switch (_context3.n) {
         case 0:
+          initPageTab();
           _context3.n = 1;
           return apiCall(API.user);
         case 1:
@@ -132,6 +136,8 @@ function _initPage() {
           loadDocs();
           if (currentUser) loadBiliBind();
           if (currentUser) loadMcBind();
+          if (currentUser) loadSsoPanel();
+          if (currentUser) loadApps();
         case 2:
           return _context3.a(2);
       }
@@ -152,19 +158,54 @@ function renderUser() {
     document.getElementById('passEmail').textContent = maskEmail(currentUser.email || '');
     document.getElementById('passLoginCount').textContent = currentUser.loginCount || 0;
     document.getElementById('passAdminLink').style.display = currentUser.isAdmin ? '' : 'none';
-    var biliSection = document.getElementById('biliBindSection');
-    if (biliSection) biliSection.style.display = '';
-    var mcSection = document.getElementById('mcBindSection');
-    if (mcSection) mcSection.style.display = '';
   } else {
     guest.style.display = 'block';
     panel.style.display = 'none';
-    var _biliSection = document.getElementById('biliBindSection');
-    if (_biliSection) _biliSection.style.display = 'none';
-    var _mcSection = document.getElementById('mcBindSection');
-    if (_mcSection) _mcSection.style.display = 'none';
   }
+  applyVisibility();
   renderNavUser();
+}
+
+/* 页面分区：顶部两个选项（账号中心 / SSO 接入）+ 登录态共同决定显示 */
+var PAGE_TABS = {
+  account: ['pass', 'bindSection', 'halls'],
+  sso: ['settle', 'devApps', 'docs', 'ssoPanel']
+};
+var LOGIN_ONLY = ['bindSection', 'ssoPanel', 'devApps'];
+var currentPageTab = 'account';
+function applyVisibility() {
+  Object.keys(PAGE_TABS).forEach(function (tab) {
+    var onTab = tab === currentPageTab;
+    PAGE_TABS[tab].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var show = onTab;
+      if (LOGIN_ONLY.indexOf(id) !== -1 && !currentUser) show = false;
+      el.style.display = show ? '' : 'none';
+    });
+  });
+}
+function switchPageTab(tab) {
+  if (!PAGE_TABS[tab]) return;
+  currentPageTab = tab;
+  var wrap = document.getElementById('pageTabs');
+  if (wrap) wrap.setAttribute('data-active', tab);
+  document.querySelectorAll('#pageTabs .page-tab').forEach(function (btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-page') === tab);
+  });
+  applyVisibility();
+  try {
+    if (tab === 'sso') history.replaceState(null, '', '#sso');else history.replaceState(null, '', location.pathname + location.search);
+  } catch (e) {}
+}
+function initPageTab() {
+  var initial = location.hash === '#sso' ? 'sso' : 'account';
+  currentPageTab = initial;
+  var wrap = document.getElementById('pageTabs');
+  if (wrap) wrap.setAttribute('data-active', initial);
+  document.querySelectorAll('#pageTabs .page-tab').forEach(function (btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-page') === initial);
+  });
 }
 function renderNavUser() {
   var area = document.getElementById('userArea');
@@ -259,7 +300,7 @@ function submitLogin(_x3) {
 }
 function _submitLogin() {
   _submitLogin = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(e) {
-    var username, password, res;
+    var username, password, res, back;
     return _regenerator().w(function (_context5) {
       while (1) switch (_context5.n) {
         case 0:
@@ -284,18 +325,32 @@ function _submitLogin() {
           });
         case 2:
           res = _context5.v;
-          if (res && res.success) {
-            currentUser = res.user;
-            document.getElementById('loginPassword').value = '';
-            closeAuth();
-            renderUser();
-            loadSites();
-            loadMcBind();
-            showToast('登录成功，欢迎回来！', 'success');
-          } else {
-            showToast(res && res.error || '登录失败', 'error');
+          if (!(res && res.success)) {
+            _context5.n = 4;
+            break;
           }
+          currentUser = res.user;
+          document.getElementById('loginPassword').value = '';
+          closeAuth();
+          renderUser();
+          loadSites();
+          loadMcBind();
+          loadSsoPanel();
+          loadApps();
+          showToast('登录成功，欢迎回来！', 'success');
+          back = ssoRedirectTarget();
+          if (!back) {
+            _context5.n = 3;
+            break;
+          }
+          location.href = back;
+          return _context5.a(2);
         case 3:
+          _context5.n = 5;
+          break;
+        case 4:
+          showToast(res && res.error || '登录失败', 'error');
+        case 5:
           return _context5.a(2);
       }
     }, _callee5);
@@ -584,7 +639,7 @@ function _uploadAvatar() {
                 }
               }, _callee0);
             }));
-            return function (_x0) {
+            return function (_x12) {
               return _ref.apply(this, arguments);
             };
           }();
@@ -1277,14 +1332,189 @@ function _enterSettleSite() {
   }));
   return _enterSettleSite.apply(this, arguments);
 }
-function submitSettle(_x9) {
+/* 登录后回到原来要去的地址（跨站免登录跳转失败时把用户送回来处理登录） */
+function ssoRedirectTarget() {
+  try {
+    var q = new URLSearchParams(location.search);
+    var r = q.get('redirect');
+    // 只接受站内相对路径，避免被当成开放跳转用
+    if (r && r.charAt(0) === '/' && r.charAt(1) !== '/') return r;
+  } catch (e) {}
+  return '';
+}
+function loadSsoPanel() {
+  return _loadSsoPanel.apply(this, arguments);
+}
+function _loadSsoPanel() {
+  _loadSsoPanel = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21() {
+    var panel, box, res, grants;
+    return _regenerator().w(function (_context21) {
+      while (1) switch (_context21.n) {
+        case 0:
+          panel = document.getElementById('ssoPanel');
+          if (!(!panel || !currentUser)) {
+            _context21.n = 1;
+            break;
+          }
+          return _context21.a(2);
+        case 1:
+          box = document.getElementById('ssoGrants');
+          _context21.n = 2;
+          return apiCall(API.ssoGrants);
+        case 2:
+          res = _context21.v;
+          grants = res && res.success && res.grants ? res.grants : [];
+          if (!grants.length) {
+            box.innerHTML = '<p class="description" style="margin:0;">还没有用通行证登录过其他站点。</p>';
+          } else {
+            box.innerHTML = grants.map(function (g) {
+              var letter = (g.name || '?').charAt(0).toUpperCase();
+              var last = g.lastAt ? new Date(g.lastAt).toLocaleString('zh-CN') : '未知';
+              var count = g.count ? '（共 ' + g.count + ' 次）' : '';
+              return '<div class="sso-item">' + '<div class="sso-item-icon">' + escapeHtml(letter) + '</div>' + '<div class="sso-item-main">' + '<div class="sso-item-name">' + escapeHtml(g.name || g.siteId) + '</div>' + '<div class="pass-meta">最近使用：' + escapeHtml(last) + escapeHtml(count) + '</div>' + '</div>' + '<button class="btn btn-secondary sso-item-btn" onclick="revokeSso(\'' + encodeURIComponent(g.siteId) + '\')">撤销</button>' + '</div>';
+            }).join('');
+          }
+          loadSsoActivity();
+        case 3:
+          return _context21.a(2);
+      }
+    }, _callee21);
+  }));
+  return _loadSsoPanel.apply(this, arguments);
+}
+function loadSsoActivity() {
+  return _loadSsoActivity.apply(this, arguments);
+}
+function _loadSsoActivity() {
+  _loadSsoActivity = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22() {
+    var box, res, items;
+    return _regenerator().w(function (_context22) {
+      while (1) switch (_context22.n) {
+        case 0:
+          box = document.getElementById('ssoActivity');
+          if (box) {
+            _context22.n = 1;
+            break;
+          }
+          return _context22.a(2);
+        case 1:
+          _context22.n = 2;
+          return apiCall(API.ssoActivity + '?limit=10');
+        case 2:
+          res = _context22.v;
+          items = res && res.success && res.items ? res.items : [];
+          if (items.length) {
+            _context22.n = 3;
+            break;
+          }
+          box.innerHTML = '<p class="description" style="margin:0;">暂无记录</p>';
+          return _context22.a(2);
+        case 3:
+          box.innerHTML = items.map(function (it) {
+            var at = it.at ? new Date(it.at).toLocaleString('zh-CN') : '-';
+            return '<div class="sso-log">' + '<span class="sso-log-site">' + escapeHtml(it.site === 'all' ? '全部站点' : it.site || '本站') + '</span>' + '<span class="sso-log-act">' + ssoEventText(it.event) + '</span>' + '<span class="sso-log-time">' + escapeHtml(at) + '</span>' + '</div>';
+          }).join('');
+        case 4:
+          return _context22.a(2);
+      }
+    }, _callee22);
+  }));
+  return _loadSsoActivity.apply(this, arguments);
+}
+function ssoEventText(ev) {
+  var map = {
+    sso_issue: '签发站点令牌',
+    sso_ticket: '跨站免登录',
+    sso_launch: '发起免登录跳转',
+    sso_revoke: '撤销授权',
+    site_login: '用站点账号登录本站',
+    logout: '退出登录'
+  };
+  return escapeHtml(map[ev] || ev || '');
+}
+function revokeSso(_x9) {
+  return _revokeSso.apply(this, arguments);
+}
+function _revokeSso() {
+  _revokeSso = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee23(encodedSite) {
+    var siteId, res;
+    return _regenerator().w(function (_context23) {
+      while (1) switch (_context23.n) {
+        case 0:
+          siteId = decodeURIComponent(encodedSite);
+          if (confirm('撤销该站点授权？撤销后该站点需要重新登录。')) {
+            _context23.n = 1;
+            break;
+          }
+          return _context23.a(2);
+        case 1:
+          _context23.n = 2;
+          return apiCall(API.ssoRevoke, {
+            method: 'POST',
+            body: {
+              site: siteId
+            }
+          });
+        case 2:
+          res = _context23.v;
+          if (res && res.success) {
+            showToast('已撤销授权', 'success');
+            loadSsoPanel();
+          } else {
+            showToast(res && res.error || '撤销失败', 'error');
+          }
+        case 3:
+          return _context23.a(2);
+      }
+    }, _callee23);
+  }));
+  return _revokeSso.apply(this, arguments);
+}
+function revokeAllSso() {
+  return _revokeAllSso.apply(this, arguments);
+}
+function _revokeAllSso() {
+  _revokeAllSso = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee24() {
+    var res;
+    return _regenerator().w(function (_context24) {
+      while (1) switch (_context24.n) {
+        case 0:
+          if (confirm('撤销全部站点授权，并让所有站点退出当前账号？')) {
+            _context24.n = 1;
+            break;
+          }
+          return _context24.a(2);
+        case 1:
+          _context24.n = 2;
+          return apiCall(API.ssoRevoke, {
+            method: 'POST',
+            body: {
+              all: true
+            }
+          });
+        case 2:
+          res = _context24.v;
+          if (res && res.success) {
+            showToast('已撤销全部授权', 'success');
+            loadSsoPanel();
+          } else {
+            showToast(res && res.error || '操作失败', 'error');
+          }
+        case 3:
+          return _context24.a(2);
+      }
+    }, _callee24);
+  }));
+  return _revokeAllSso.apply(this, arguments);
+}
+function submitSettle(_x0) {
   return _submitSettle.apply(this, arguments);
 }
 function _submitSettle() {
-  _submitSettle = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21(e) {
+  _submitSettle = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee25(e) {
     var name, url, description, avatar, ssoCompatible, tip, res;
-    return _regenerator().w(function (_context21) {
-      while (1) switch (_context21.n) {
+    return _regenerator().w(function (_context25) {
+      while (1) switch (_context25.n) {
         case 0:
           e.preventDefault();
           name = document.getElementById('settleName').value.trim();
@@ -1294,23 +1524,23 @@ function _submitSettle() {
           ssoCompatible = document.getElementById('settleSso').checked;
           tip = document.getElementById('settleTip');
           if (!(!name || !url)) {
-            _context21.n = 1;
+            _context25.n = 1;
             break;
           }
           tip.textContent = '站点名称和网址为必填项';
           tip.className = 'form-tip error';
-          return _context21.a(2);
+          return _context25.a(2);
         case 1:
           if (/^https?:\/\/.+/.test(url)) {
-            _context21.n = 2;
+            _context25.n = 2;
             break;
           }
           tip.textContent = '请输入有效网址（以 http:// 或 https:// 开头）';
           tip.className = 'form-tip error';
-          return _context21.a(2);
+          return _context25.a(2);
         case 2:
           showToast('正在提交申请...', 'info');
-          _context21.n = 3;
+          _context25.n = 3;
           return apiCall(API.siteSubmit, {
             method: 'POST',
             body: {
@@ -1322,7 +1552,7 @@ function _submitSettle() {
             }
           });
         case 3:
-          res = _context21.v;
+          res = _context25.v;
           if (res && res.success) {
             tip.textContent = '申请已提交，等待管理员审核';
             tip.className = 'form-tip success';
@@ -1333,40 +1563,309 @@ function _submitSettle() {
             tip.className = 'form-tip error';
           }
         case 4:
-          return _context21.a(2);
+          return _context25.a(2);
       }
-    }, _callee21);
+    }, _callee25);
   }));
   return _submitSettle.apply(this, arguments);
+}
+/* 复制：优先 clipboard API，被浏览器拒绝时退回 execCommand */
+function copyText(text, done) {
+  var finish = function finish(ok) {
+    if (typeof done === 'function') done(ok);
+  };
+  var fallback = function fallback() {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      finish(!!ok);
+    } catch (e) {
+      finish(false);
+    }
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        finish(true);
+      }, fallback);
+      return;
+    }
+  } catch (e) {}
+  fallback();
+}
+function copyDocCode(btn) {
+  var wrap = btn.parentNode;
+  var pre = wrap ? wrap.querySelector('.code-block') : null;
+  if (!pre) return;
+  copyText(pre.textContent, function (ok) {
+    showToast(ok ? '已复制' : '复制失败，请手动选择', ok ? 'success' : 'error');
+  });
+}
+function copyCred(encoded) {
+  copyText(decodeURIComponent(encoded), function (ok) {
+    showToast(ok ? '已复制' : '复制失败，请手动选择', ok ? 'success' : 'error');
+  });
+}
+function docApiHtml(method, path, desc) {
+  var m = String(method || '').toLowerCase();
+  var cls = m === 'get' ? ' get' : m === 'post' ? ' post' : ' err';
+  return '<div class="doc-api"><span class="doc-method' + cls + '">' + escapeHtml(method || '') + '</span>' + '<span class="doc-path">' + escapeHtml(path || '') + '</span>' + (desc ? '<span class="doc-desc">' + escapeHtml(desc) + '</span>' : '') + '</div>';
 }
 function loadDocs() {
   return _loadDocs.apply(this, arguments);
 }
 function _loadDocs() {
-  _loadDocs = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22() {
-    var list, res, apis;
-    return _regenerator().w(function (_context22) {
-      while (1) switch (_context22.n) {
+  _loadDocs = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee26() {
+    var res, docs, meta, quick, steps, list, groups, apis, snip, s, order, html;
+    return _regenerator().w(function (_context26) {
+      while (1) switch (_context26.n) {
         case 0:
-          list = document.getElementById('docsApiList');
-          _context22.n = 1;
+          _context26.n = 1;
           return apiCall(API.docs);
         case 1:
-          res = _context22.v;
-          if (res && res.success && res.docs && res.docs.apis) {
-            apis = res.docs.apis;
-            list.innerHTML = Object.keys(apis).map(function (k) {
-              return '<div class="api-item"><code>' + escapeHtml(k) + '</code><span>' + escapeHtml(apis[k]) + '</span></div>';
-            }).join('');
-          } else {
-            list.innerHTML = '<div class="api-item">文档加载失败，请稍后再试</div>';
+          res = _context26.v;
+          docs = res && res.success && res.docs ? res.docs : null;
+          meta = document.getElementById('docsMeta');
+          if (docs) {
+            _context26.n = 2;
+            break;
           }
+          if (meta) meta.textContent = '文档加载失败，请稍后再试。';
+          return _context26.a(2);
         case 2:
-          return _context22.a(2);
+          if (meta) meta.textContent = docs.title + ' · 版本 ' + docs.version + ' · 接口根地址 ' + docs.baseUrl;
+          quick = document.getElementById('docsQuickStart');
+          if (quick) {
+            steps = docs.quickStart || docs.steps || [];
+            quick.innerHTML = steps.map(function (t) {
+              return '<li>' + escapeHtml(t) + '</li>';
+            }).join('');
+          }
+          list = document.getElementById('docsApiList');
+          if (list) {
+            groups = Array.isArray(docs.sections) ? docs.sections : [];
+            if (groups.length) {
+              list.innerHTML = groups.map(function (g) {
+                var items = (g.items || []).map(function (it) {
+                  return docApiHtml(it.method, it.path, it.desc);
+                }).join('');
+                return '<div class="doc-group"><div class="doc-group-title">' + escapeHtml(g.title) + '</div>' + items + '</div>';
+              }).join('');
+            } else {
+              apis = docs.apis || {};
+              list.innerHTML = Object.keys(apis).map(function (k) {
+                return docApiHtml('', k, apis[k]);
+              }).join('');
+            }
+          }
+          snip = document.getElementById('docsSnippets');
+          if (snip) {
+            s = docs.snippets || {};
+            order = ['authorize', 'token', 'userinfo', 'sdk'];
+            html = order.filter(function (k) {
+              return s[k];
+            }).map(function (k) {
+              return '<div class="doc-code-wrap"><button class="doc-copy" onclick="copyDocCode(this)">复制</button>' + '<div class="code-block">' + escapeHtml(s[k]) + '</div></div>';
+            }).join('');
+            snip.innerHTML = html || '<div class="doc-api"><span class="doc-desc">暂无示例</span></div>';
+          }
+        case 3:
+          return _context26.a(2);
       }
-    }, _callee22);
+    }, _callee26);
   }));
   return _loadDocs.apply(this, arguments);
+}
+/* === 开发者应用 === */
+function loadApps() {
+  return _loadApps.apply(this, arguments);
+}
+function _loadApps() {
+  _loadApps = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee27() {
+    var box, res, clients;
+    return _regenerator().w(function (_context27) {
+      while (1) switch (_context27.n) {
+        case 0:
+          box = document.getElementById('appList');
+          if (box) {
+            _context27.n = 1;
+            break;
+          }
+          return _context27.a(2);
+        case 1:
+          if (currentUser) {
+            _context27.n = 2;
+            break;
+          }
+          box.innerHTML = '<p class="description" style="margin:0;">登录后可以创建应用。</p>';
+          return _context27.a(2);
+        case 2:
+          _context27.n = 3;
+          return apiCall(API.oauthClients);
+        case 3:
+          res = _context27.v;
+          clients = res && res.success && res.clients ? res.clients : [];
+          if (clients.length) {
+            _context27.n = 4;
+            break;
+          }
+          box.innerHTML = '<p class="description" style="margin:0;">还没有创建应用。</p>';
+          return _context27.a(2);
+        case 4:
+          box.innerHTML = clients.map(function (c) {
+            var created = c.createdAt ? new Date(c.createdAt).toLocaleString('zh-CN') : '-';
+            var used = c.lastUsedAt ? new Date(c.lastUsedAt).toLocaleString('zh-CN') : '尚未使用';
+            var uris = (c.redirectUris || []).map(function (u) {
+              return '<div class="cred-row"><span class="cred-label">回调地址</span><span class="cred-value">' + escapeHtml(u) + '</span></div>';
+            }).join('');
+            return '<div class="app-card">' + '<div class="app-head"><span class="app-name">' + escapeHtml(c.name) + '</span>' + '<span class="app-meta">创建于 ' + escapeHtml(created) + ' · 最近授权 ' + escapeHtml(used) + '</span></div>' + '<div class="cred-row"><span class="cred-label">client_id</span><span class="cred-value">' + escapeHtml(c.clientId) + '</span>' + '<button class="cred-copy" onclick="copyCred(\'' + encodeURIComponent(c.clientId) + '\')">复制</button></div>' + '<div class="cred-row"><span class="cred-label">client_secret</span><span class="cred-value">' + escapeHtml(c.secret) + '</span>' + '<button class="cred-copy" onclick="copyCred(\'' + encodeURIComponent(c.secret) + '\')">复制</button></div>' + uris + '<div class="app-actions">' + '<button class="btn btn-secondary" onclick="rotateApp(\'' + encodeURIComponent(c.clientId) + '\')">重置密钥</button>' + '<button class="btn btn-secondary" onclick="deleteApp(\'' + encodeURIComponent(c.clientId) + '\')">删除应用</button>' + '</div></div>';
+          }).join('');
+        case 5:
+          return _context27.a(2);
+      }
+    }, _callee27);
+  }));
+  return _loadApps.apply(this, arguments);
+}
+function createApp(_x1) {
+  return _createApp.apply(this, arguments);
+}
+function _createApp() {
+  _createApp = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee28(e) {
+    var name, redirectUri, tip, res;
+    return _regenerator().w(function (_context28) {
+      while (1) switch (_context28.n) {
+        case 0:
+          e.preventDefault();
+          if (currentUser) {
+            _context28.n = 1;
+            break;
+          }
+          showToast('请先登录', 'error');
+          return _context28.a(2);
+        case 1:
+          name = document.getElementById('appName').value.trim();
+          redirectUri = document.getElementById('appRedirect').value.trim();
+          tip = document.getElementById('appTip');
+          if (name) {
+            _context28.n = 2;
+            break;
+          }
+          tip.className = 'form-tip error';
+          tip.textContent = '请填写应用名称';
+          return _context28.a(2);
+        case 2:
+          if (/^https?:\/\/\S+$/i.test(redirectUri)) {
+            _context28.n = 3;
+            break;
+          }
+          tip.className = 'form-tip error';
+          tip.textContent = '回调地址必须是 http:// 或 https:// 开头的完整网址';
+          return _context28.a(2);
+        case 3:
+          _context28.n = 4;
+          return apiCall(API.oauthClients, {
+            method: 'POST',
+            body: {
+              name: name,
+              redirectUris: [redirectUri]
+            }
+          });
+        case 4:
+          res = _context28.v;
+          if (res && res.success) {
+            tip.className = 'form-tip success';
+            tip.textContent = '创建成功，复制 client_id / client_secret 到站点配置即可。';
+            document.getElementById('appForm').reset();
+            loadApps();
+          } else {
+            tip.className = 'form-tip error';
+            tip.textContent = res && res.error || '创建失败';
+          }
+        case 5:
+          return _context28.a(2);
+      }
+    }, _callee28);
+  }));
+  return _createApp.apply(this, arguments);
+}
+function rotateApp(_x10) {
+  return _rotateApp.apply(this, arguments);
+}
+function _rotateApp() {
+  _rotateApp = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee29(encoded) {
+    var clientId, res;
+    return _regenerator().w(function (_context29) {
+      while (1) switch (_context29.n) {
+        case 0:
+          clientId = decodeURIComponent(encoded);
+          if (confirm('重置密钥后旧 client_secret 立即失效，确定继续？')) {
+            _context29.n = 1;
+            break;
+          }
+          return _context29.a(2);
+        case 1:
+          _context29.n = 2;
+          return apiCall(API.oauthClientsRotate, {
+            method: 'POST',
+            body: {
+              clientId: clientId
+            }
+          });
+        case 2:
+          res = _context29.v;
+          if (res && res.success) {
+            showToast('密钥已重置', 'success');
+            loadApps();
+          } else showToast(res && res.error || '重置失败', 'error');
+        case 3:
+          return _context29.a(2);
+      }
+    }, _callee29);
+  }));
+  return _rotateApp.apply(this, arguments);
+}
+function deleteApp(_x11) {
+  return _deleteApp.apply(this, arguments);
+}
+function _deleteApp() {
+  _deleteApp = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee30(encoded) {
+    var clientId, res;
+    return _regenerator().w(function (_context30) {
+      while (1) switch (_context30.n) {
+        case 0:
+          clientId = decodeURIComponent(encoded);
+          if (confirm('删除后该应用立即无法授权登录，确定删除？')) {
+            _context30.n = 1;
+            break;
+          }
+          return _context30.a(2);
+        case 1:
+          _context30.n = 2;
+          return apiCall(API.oauthClientsDelete, {
+            method: 'POST',
+            body: {
+              clientId: clientId
+            }
+          });
+        case 2:
+          res = _context30.v;
+          if (res && res.success) {
+            showToast('应用已删除', 'success');
+            loadApps();
+          } else showToast(res && res.error || '删除失败', 'error');
+        case 3:
+          return _context30.a(2);
+      }
+    }, _callee30);
+  }));
+  return _deleteApp.apply(this, arguments);
 }
 (function () {
   var menu = document.getElementById('navMenu');

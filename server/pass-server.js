@@ -49,6 +49,8 @@ if (!fs.existsSync(CHAT_AVATAR_DIR)) fs.mkdirSync(CHAT_AVATAR_DIR, { recursive: 
 
 // 入驻站点数据
 const SITES_FILE = path.join(PASS_DATA_DIR, 'yaoling-sites.json');
+// 反向 SSO：外部站点账号 → 本站通行证账号映射（key: siteId + ':' + 小写站点用户名）
+const IDENTITIES_FILE = path.join(PASS_DATA_DIR, 'yaoling-identities.json');
 
 // Minecraft 账号 ↔ 通行证绑定（服务端间调用，共享密钥鉴权）
 const MC_BINDINGS_FILE = path.join(PASS_DATA_DIR, 'yaoling-mc-bindings.json');
@@ -105,6 +107,40 @@ const OAUTH2_CLIENTS = {
 };
 const oauth2Codes = new Map();
 const oauth2AccessTokens = new Map();
+
+// === 开发者应用：通行证页面自助创建的 OAuth2 客户端 ===
+const OAUTH_CLIENTS_FILE = path.join(PASS_DATA_DIR, 'yaoling-oauth-clients.json');
+const OAUTH_CLIENT_LIMIT = 10;
+
+function getOAuthClientsMap() {
+  const raw = readJSON(OAUTH_CLIENTS_FILE, {});
+  return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+}
+function saveOAuthClientsMap(map) { return writeJSON(OAUTH_CLIENTS_FILE, map); }
+
+// 静态客户端（环境变量配置）与用户创建的应用统一查
+function findOAuth2Client(clientId) {
+  if (!clientId) return null;
+  if (OAUTH2_CLIENTS[clientId]) return OAUTH2_CLIENTS[clientId];
+  const c = getOAuthClientsMap()[clientId];
+  if (!c) return null;
+  return { name: c.name, secret: c.secret, redirectUris: Array.isArray(c.redirectUris) ? c.redirectUris : [] };
+}
+
+function normalizeRedirectUris(input) {
+  const arr = Array.isArray(input) ? input : String(input || '').split(/[\s,]+/);
+  const out = [];
+  for (const v of arr) {
+    const u = String(v || '').trim();
+    if (!u) continue;
+    if (!/^https?:\/\/\S+$/i.test(u)) return { error: '回调地址必须是 http:// 或 https:// 开头的完整网址' };
+    if (u.length > 300) return { error: '回调地址过长' };
+    if (!out.includes(u)) out.push(u);
+    if (out.length > 5) return { error: '回调地址最多 5 条' };
+  }
+  if (!out.length) return { error: '请至少填写一个回调地址' };
+  return { uris: out };
+}
 
 // 外部平台需要数字用户ID（如 Gitea），由用户名稳定派生
 function oauth2NumericId(username) {
@@ -348,6 +384,133 @@ function getAvatarUrl(user) {
 // 入驻站点列表
 function getSites() { return readJSON(SITES_FILE, []); }
 function saveSites(s) { return writeJSON(SITES_FILE, s); }
+
+// ===== SSO：跨站免登录 / 授权记录 / 资料同步 =====
+
+const SSO_TICKET_TTL = 2 * 60 * 1000;
+
+// 授权记录：user.sites 保持旧的字符串数组，user.siteGrants 记时间与次数
+function siteGrantTouch(user, siteId) {
+  if (!user || !siteId) return false;
+  const now = Date.now();
+  user.sites = Array.isArray(user.sites) ? user.sites : [];
+  const isNew = !user.sites.includes(siteId);
+  if (isNew) user.sites.push(siteId);
+  user.siteGrants = (user.siteGrants && typeof user.siteGrants === 'object') ? user.siteGrants : {};
+  const prev = user.siteGrants[siteId] || { firstAt: now, lastAt: 0, count: 0 };
+  user.siteGrants[siteId] = {
+    firstAt: prev.firstAt || now,
+    lastAt: now,
+    count: (prev.count || 0) + 1
+  };
+  return isNew;
+}
+
+// users 是磁盘快照，改完副本要整份写回
+function saveSingleUser(user) {
+  if (!user || !user.username) return false;
+  const users = getUsers();
+  users[user.username] = user;
+  return saveUsers(users);
+}
+
+function issueSiteToken(user, siteId) {
+  const site = siteId || 'unknown';
+  const siteToken = generateSiteToken(user.id, site);
+  const tokens = getTokens();
+  tokens[siteToken] = {
+    username: user.username,
+    userId: user.id,
+    site: site,
+    type: 'site',
+    createdAt: Date.now(),
+    expiresAt: Date.now() + SITE_TOKEN_TTL
+  };
+  saveTokens(tokens);
+  return siteToken;
+}
+
+// 对外身份资料（不含密码等敏感字段）
+function ssoProfile(user) {
+  return {
+    id: user.id,
+    username: user.username,
+    nickname: user.nickname || user.username,
+    avatar: getAvatarUrl(user),
+    email: user.email || null
+  };
+}
+
+// 允许跨域带 Cookie 查询的主机：本站 + 已入驻站点
+function ssoAllowedHosts() {
+  const hosts = new Set(['xiaoheiwo.cn', 'www.xiaoheiwo.cn', '127.0.0.1', 'localhost']);
+  for (const s of getSites()) {
+    try { hosts.add(new URL(s.url).host.toLowerCase()); } catch (e) { }
+  }
+  return hosts;
+}
+
+// 带凭证的跨域请求不能回 *, 必须回显 Origin
+function ssoCors(req, res) {
+  const origin = String(req.headers.origin || '');
+  if (!origin) return;
+  let host = '';
+  try { host = new URL(origin).host.toLowerCase(); } catch (e) { return; }
+  if (!ssoAllowedHosts().has(host)) return;
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Vary', 'Origin');
+}
+
+// 资料变更 → 推送给配了 profileWebhook 的站点
+function pushProfileToSites(user, changed) {
+  if (!user) return;
+  const sites = getSites().filter(s => s && s.approved && s.profileWebhook);
+  if (!sites.length) return;
+  const body = JSON.stringify({
+    event: 'profile.update',
+    changed: changed || [],
+    ts: Date.now(),
+    user: ssoProfile(user)
+  });
+  for (const s of sites) {
+    const secret = String(s.profileSecret || s.identitySecret || '');
+    if (!secret) continue;
+    const signature = crypto.createHmac('sha256', secret).update(body).digest('hex');
+    (async () => {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 6000);
+        const r = await fetch(String(s.profileWebhook), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Yaoling-Site': String(s.id),
+            'X-Yaoling-Event': 'profile.update',
+            'X-Yaoling-Signature': signature
+          },
+          body,
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        auditLog('sso_profile_push', { id: user.id, username: user.username, site: s.id, status: r.status });
+      } catch (e) {
+        auditLog('sso_profile_push', { id: user.id, username: user.username, site: s.id, error: String(e.message || e).slice(0, 120) });
+        console.error('[SSO] 资料推送失败:', s.id, e.message);
+      }
+    })();
+  }
+}
+
+// 对外展示的站点信息：去掉反向 SSO 的密钥与校验地址
+function publicSite(s) {
+  const out = Object.assign({}, s);
+  delete out.identitySecret;
+  delete out.identityVerifyUrl;
+  return out;
+}
 
 // 验证码邮件
 async function sendVerificationEmail(email, code, purpose) {
@@ -1143,6 +1306,856 @@ async function handleBiliStream(req, res, url) {
   }
 }
 
+// ===== 高级面板：站点流量统计 / 账号备份兜底 / 日志扫描找回 =====
+const ADV_BACKUP_DIR = path.join(PASS_DATA_DIR, 'user-backups');
+const ADV_ARCHIVE_DIR = path.join(PASS_DATA_DIR, 'user-archives');
+const ANALYTICS_FILE = path.join(PASS_DATA_DIR, 'analytics-daily.json');
+const AUDIT_FILE = path.join(PASS_DATA_DIR, 'auth-audit.log');
+const AUDIT_MAX_SIZE = 8 * 1024 * 1024;
+const ANALYTICS_KEEP_DAYS = 400;
+[ADV_BACKUP_DIR, ADV_ARCHIVE_DIR].forEach(function (d) {
+  try { if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true }); } catch (e) { }
+});
+
+// 取访客真实 IP（Apache 反代优先取 X-Forwarded-For）
+function clientIp(req) {
+  var xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  var raw = xff || String(req.headers['x-real-ip'] || '') || String((req.socket && req.socket.remoteAddress) || '');
+  return raw.replace(/^::ffff:/, '') || 'unknown';
+}
+
+function dayKeyOf(ts) {
+  var d = new Date(ts);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+// --- 流量统计：按日聚合，内存缓存 + 节流落盘 ---
+let analyticsMem = null;
+let analyticsTimer = null;
+
+function getAnalytics() {
+  if (!analyticsMem) analyticsMem = readJSON(ANALYTICS_FILE, {}) || {};
+  return analyticsMem;
+}
+
+function flushAnalytics() {
+  if (!analyticsMem) return;
+  writeJSON(ANALYTICS_FILE, analyticsMem);
+}
+
+function scheduleAnalyticsFlush() {
+  if (analyticsTimer) return;
+  analyticsTimer = setTimeout(function () {
+    analyticsTimer = null;
+    flushAnalytics();
+  }, 3000);
+  if (analyticsTimer.unref) analyticsTimer.unref();
+}
+
+function pruneAnalytics(data) {
+  var keys = Object.keys(data).sort();
+  if (keys.length <= ANALYTICS_KEEP_DAYS) return;
+  var drop = keys.slice(0, keys.length - ANALYTICS_KEEP_DAYS);
+  drop.forEach(function (k) { delete data[k]; });
+}
+
+function recordHit(ip, username, pagePath) {
+  var data = getAnalytics();
+  var key = dayKeyOf(Date.now());
+  var d = data[key];
+  if (!d) d = data[key] = { pv: 0, authedPv: 0, ips: {}, guestIps: {}, users: {}, pages: {} };
+  if (!d.ips) d.ips = {};
+  if (!d.guestIps) d.guestIps = {};
+  if (!d.users) d.users = {};
+  if (!d.pages) d.pages = {};
+  if (!d.visitors) d.visitors = {};
+  var now = Date.now();
+  d.pv = (d.pv || 0) + 1;
+  d.ips[ip] = (d.ips[ip] || 0) + 1;
+  if (username) {
+    d.authedPv += 1;
+    d.users[username] = (d.users[username] || 0) + 1;
+  } else {
+    d.guestIps[ip] = (d.guestIps[ip] || 0) + 1;
+  }
+  // 访客明细：一个 IP 一条，带登录用户名、首次/最近时间、访问页面
+  var v = d.visitors[ip];
+  if (!v) {
+    if (Object.keys(d.visitors).length < 5000) {
+      v = d.visitors[ip] = { pv: 0, first: now, last: now, user: '', pages: {} };
+    }
+  }
+  if (v) {
+    v.pv += 1;
+    v.last = now;
+    if (username) v.user = username;
+    if (!v.pages) v.pages = {};
+    if (Object.keys(v.pages).length < 50 || v.pages[pagePath]) {
+      v.pages[pagePath] = (v.pages[pagePath] || 0) + 1;
+    }
+  }
+  // 单日页面分布上限，避免被刷爆
+  if (Object.keys(d.pages).length < 300 || d.pages[pagePath]) {
+    d.pages[pagePath] = (d.pages[pagePath] || 0) + 1;
+  }
+  pruneAnalytics(data);
+  scheduleAnalyticsFlush();
+}
+
+function emptyBucket(key) {
+  return { key: key, pv: 0, authedPv: 0, guestPv: 0, uv: 0, users: 0, guestUv: 0, ips: {}, guestIps: {}, names: {}, pages: {} };
+}
+
+function mergeDay(bucket, day) {
+  if (!day) return bucket;
+  bucket.pv += day.pv || 0;
+  bucket.authedPv += day.authedPv || 0;
+  var ips = day.ips || {};
+  Object.keys(ips).forEach(function (ip) { bucket.ips[ip] = (bucket.ips[ip] || 0) + ips[ip]; });
+  var users = day.users || {};
+  Object.keys(users).forEach(function (n) { bucket.names[n] = (bucket.names[n] || 0) + users[n]; });
+  var guestIps = day.guestIps || {};
+  Object.keys(guestIps).forEach(function (ip) { bucket.guestIps[ip] = (bucket.guestIps[ip] || 0) + guestIps[ip]; });
+  bucket.pages = bucket.pages || {};
+  var pages = day.pages || {};
+  Object.keys(pages).forEach(function (p) { bucket.pages[p] = (bucket.pages[p] || 0) + pages[p]; });
+  return bucket;
+}
+
+function finishBucket(b) {
+  b.uv = Object.keys(b.ips).length;
+  b.users = Object.keys(b.names).length;
+  b.guestUv = Object.keys(b.guestIps || {}).length;
+  b.guestPv = Math.max(0, b.pv - b.authedPv);
+  var topNames = Object.keys(b.names).map(function (n) { return { username: n, pv: b.names[n] }; })
+    .sort(function (x, y) { return y.pv - x.pv; }).slice(0, 10);
+  var topPages = Object.keys(b.pages || {}).map(function (p) { return { path: p, pv: b.pages[p] }; })
+    .sort(function (x, y) { return y.pv - x.pv; }).slice(0, 10);
+  var ipList = Object.keys(b.ips).map(function (ip) { return { ip: ip, pv: b.ips[ip] }; })
+    .sort(function (x, y) { return y.pv - x.pv; }).slice(0, 300);
+  var guestIpList = Object.keys(b.guestIps || {}).map(function (ip) { return { ip: ip, pv: b.guestIps[ip] }; })
+    .sort(function (x, y) { return y.pv - x.pv; }).slice(0, 300);
+  return {
+    key: b.key, pv: b.pv, uv: b.uv, authedPv: b.authedPv, guestPv: b.guestPv,
+    users: b.users, guestUv: b.guestUv,
+    topUsers: topNames, topPages: topPages,
+    ipList: ipList, guestIpList: guestIpList,
+    topIps: ipList.slice(0, 10)
+  };
+}
+
+// --- 审计日志：注册/登录/资料变更/删除，都可被"扫描找回"复用 ---
+function auditLog(event, data) {
+  try {
+    try {
+      var st = fs.statSync(AUDIT_FILE);
+      if (st.size > AUDIT_MAX_SIZE) fs.renameSync(AUDIT_FILE, AUDIT_FILE + '.1');
+    } catch (e) { }
+    var line = JSON.stringify(Object.assign({ ts: Date.now(), event: event }, data || {}));
+    fs.appendFileSync(AUDIT_FILE, line + '\n', 'utf-8');
+  } catch (e) {
+    console.error('[Pass] 审计日志写入失败:', e.message);
+  }
+}
+
+// --- 用户备份：注册时落盘一份完整快照（去掉密码）---
+function sanitizeUser(u) {
+  var out = Object.assign({}, u);
+  delete out.password;
+  delete out.passwordHash;
+  delete out.passwordHashed;
+  delete out.token;
+  return out;
+}
+
+function safeFilePart(s) {
+  return String(s || 'x').replace(/[^\w\u4e00-\u9fa5-]/g, '_').slice(0, 40);
+}
+
+function backupUser(user, kind) {
+  if (!user || !user.username) return null;
+  try {
+    var deleted = kind === 'deleted';
+    var dir = deleted ? ADV_ARCHIVE_DIR : ADV_BACKUP_DIR;
+    var ts = Date.now();
+    var name = (deleted ? 'deleted-' : '') + safeFilePart(user.id) + '_' + safeFilePart(user.username) + '_' + ts + '.json';
+    var snap = sanitizeUser(user);
+    // 头像一起备份：把头像文件复制进备份目录，头像源文件丢了也能还原
+    var av = String(snap.avatar || '');
+    if (av && av.charAt(0) === '/') {
+      var src = path.join(CHAT_AVATAR_DIR, path.basename(av));
+      try {
+        if (fs.existsSync(src)) {
+          var avDir = path.join(dir, 'avatars');
+          if (!fs.existsSync(avDir)) fs.mkdirSync(avDir, { recursive: true });
+          var avName = safeFilePart(snap.id) + '_' + ts + path.extname(src).toLowerCase();
+          fs.copyFileSync(src, path.join(avDir, avName));
+          snap.avatarBackup = avName;
+        }
+      } catch (e2) { }
+    }
+    var payload = { savedAt: ts, kind: kind || 'register', user: snap };
+    fs.writeFileSync(path.join(dir, name), JSON.stringify(payload, null, 2), 'utf-8');
+    return name;
+  } catch (e) {
+    console.error('[Pass] 用户备份失败:', e.message);
+    return null;
+  }
+}
+
+function listSnapshotFiles(kind) {
+  var dir = kind === 'deleted' ? ADV_ARCHIVE_DIR : ADV_BACKUP_DIR;
+  try {
+    return fs.readdirSync(dir).filter(function (f) { return /\.json$/.test(f); })
+      .map(function (f) { return { file: f, mtime: fs.statSync(path.join(dir, f)).mtimeMs }; })
+      .sort(function (a, b) { return b.mtime - a.mtime; });
+  } catch (e) { return []; }
+}
+
+function readSnapshot(kind, file) {
+  var dir = kind === 'deleted' ? ADV_ARCHIVE_DIR : ADV_BACKUP_DIR;
+  var base = path.basename(String(file || ''));
+  if (!base || !/\.json$/.test(base)) return null;
+  try {
+    var raw = JSON.parse(fs.readFileSync(path.join(dir, base), 'utf-8'));
+    if (!raw || !raw.user) return null;
+    return raw;
+  } catch (e) { return null; }
+}
+
+function snapshotItem(kind, file, snap, users) {
+  var u = snap.user || {};
+  var exists = !!(u.username && findUserByUsername(users, u.username));
+  return {
+    source: kind,
+    file: file,
+    savedAt: snap.savedAt || 0,
+    id: u.id || '',
+    username: u.username || '',
+    nickname: u.nickname || '',
+    email: u.email || '',
+    avatar: getAvatarUrl(u) || '',
+    createdAt: u.createdAt || 0,
+    loginCount: u.loginCount || 0,
+    exists: exists
+  };
+}
+
+function readAuditLines(limit) {
+  try {
+    if (!fs.existsSync(AUDIT_FILE)) return [];
+    var raw = fs.readFileSync(AUDIT_FILE, 'utf-8');
+    var lines = raw.split('\n').filter(Boolean);
+    if (lines.length > (limit || 30000)) lines = lines.slice(-(limit || 30000));
+    var out = [];
+    lines.forEach(function (l) {
+      try { out.push(JSON.parse(l)); } catch (e) { }
+    });
+    return out;
+  } catch (e) { return []; }
+}
+
+function maskEmail(email) {
+  var e = String(email || '');
+  var at = e.indexOf('@');
+  if (at <= 0) return e;
+  var name = e.slice(0, at);
+  var shown = name.length <= 2 ? name.charAt(0) + '*' : name.slice(0, 2) + '*'.repeat(Math.min(6, name.length - 2));
+  return shown + e.slice(at);
+}
+
+function randomTempPassword() {
+  var chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  var bytes = crypto.randomBytes(10);
+  var out = '';
+  for (var i = 0; i < bytes.length; i++) out += chars.charAt(bytes[i] % chars.length);
+  return out;
+}
+
+async function sendRecoveryMail(email, info) {
+  var to = String(email || '').trim();
+  if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { sent: false, reason: '无可用邮箱' };
+  var title = info.title || '小黑窝通行证账号恢复通知';
+  var rows = [
+    ['登录账号', info.username || ''],
+    ['昵称', info.nickname || ''],
+    [info.tempPassword ? '临时密码' : '密码', info.tempPassword || '沿用原密码'],
+    ['恢复方式', info.method || ''],
+    ['恢复时间', new Date().toLocaleString('zh-CN')]
+  ].map(function (r) {
+    return '<tr><td style="padding:6px 12px;color:#666;border-bottom:1px solid #eee;">' + escapeHtml(r[0]) + '</td><td style="padding:6px 12px;border-bottom:1px solid #eee;"><strong>' + escapeHtml(r[1]) + '</strong></td></tr>';
+  }).join('');
+  var html = '<div style="font-family:-apple-system,Segoe UI,Microsoft YaHei,sans-serif;max-width:520px;margin:0 auto;padding:20px;">' +
+    '<h3 style="color:#3f6b36;margin:0 0 12px;">' + escapeHtml(title) + '</h3>' +
+    '<p style="color:#444;font-size:14px;line-height:1.7;">你的小黑窝通行证已由管理员恢复，' + (info.tempPassword ? '请用下面的临时密码登录，登录后尽快在「账号设置」里修改密码。' : '可以继续使用原来的密码登录。') + '</p>' +
+    '<table style="border-collapse:collapse;width:100%;font-size:14px;margin:14px 0;">' + rows + '</table>' +
+    '<p style="font-size:13px;color:#888;">如果这不是你本人的账号，请忽略本邮件。</p>' +
+    '</div>';
+  try {
+    await transporter.sendMail({
+      from: '妖灵社区通行证 <' + emailConfig.auth.user + '>',
+      to: to,
+      subject: title,
+      html: html
+    });
+    return { sent: true };
+  } catch (e) {
+    console.error('[Pass] 恢复邮件发送失败:', e.message);
+    return { sent: false, reason: e.message };
+  }
+}
+
+// 用快照还原账号：头像/昵称/邮箱/ID/创建时间全还原，密码生成临时密码
+function restoreFromSnapshot(snap, opts) {
+  var users = getUsers();
+  var s = (snap && snap.user) || null;
+  if (!s || !s.username) return { ok: false, message: '快照数据不完整' };
+  var found = findUserByUsername(users, s.username);
+  if (found) return { ok: false, message: '账号仍存在，无需恢复' };
+  var tempPassword = randomTempPassword();
+  var id = s.id;
+  var idTaken = !id || Object.values(users).some(function (u) { return u.id === id; });
+  if (idTaken) id = nextUserId(users);
+  var avatar = s.avatar || '';
+  if (avatar && avatar.charAt(0) === '/') {
+    var abs = path.join(CHAT_AVATAR_DIR, path.basename(avatar));
+    if (!fs.existsSync(abs) && s.avatarBackup) {
+      // 头像源文件已丢：用备份里那份头像恢复
+      try {
+        var srcAv = path.join(ADV_BACKUP_DIR, 'avatars', path.basename(s.avatarBackup));
+        if (!fs.existsSync(srcAv)) srcAv = path.join(ADV_ARCHIVE_DIR, 'avatars', path.basename(s.avatarBackup));
+        if (fs.existsSync(srcAv)) {
+          var newName = safeFilePart(id) + '_' + Date.now() + path.extname(srcAv).toLowerCase();
+          fs.copyFileSync(srcAv, path.join(CHAT_AVATAR_DIR, newName));
+          avatar = '/uploads/avatars/' + newName;
+        } else {
+          avatar = '';
+        }
+      } catch (e) {
+        avatar = '';
+      }
+    } else if (!fs.existsSync(abs)) {
+      avatar = '';
+    }
+  }
+  var user = {
+    id: id,
+    username: s.username,
+    nickname: s.nickname || s.username,
+    email: (opts && opts.email) || s.email || '',
+    avatar: avatar,
+    createdAt: s.createdAt || Date.now(),
+    joinedAt: s.joinedAt || s.createdAt || Date.now(),
+    loginCount: s.loginCount || 0,
+    lastLoginAt: s.lastLoginAt || 0,
+    sites: s.sites || [],
+    restoredAt: Date.now(),
+    restoredFrom: (opts && opts.from) || 'backup'
+  };
+  setUserPassword(user, tempPassword);
+  users[user.username] = user;
+  saveUsers(users);
+  auditLog('restore', { username: user.username, nickname: user.nickname, email: user.email, id: user.id, from: user.restoredFrom });
+  return { ok: true, user: user, tempPassword: tempPassword };
+}
+
+// 由扫描到的资料额外重建账号
+function rebuildAccount(item) {
+  var users = getUsers();
+  var username = String(item && item.username || '').trim();
+  if (!username) return { ok: false, message: '缺少用户名' };
+  if (!/^[a-zA-Z0-9_\u4e00-\u9fa5]+$/.test(username)) return { ok: false, message: '用户名含不支持的字符' };
+  if (findUserByUsername(users, username)) return { ok: false, message: '账号已存在' };
+  var tempPassword = randomTempPassword();
+  var user = {
+    id: nextUserId(users),
+    username: username,
+    nickname: String(item.nickname || username).slice(0, 20),
+    email: String(item.email || '').trim(),
+    avatar: '',
+    createdAt: Number(item.createdAt) || Date.now(),
+    joinedAt: Number(item.createdAt) || Date.now(),
+    loginCount: 0,
+    sites: [],
+    restoredAt: Date.now(),
+    restoredFrom: 'rebuild'
+  };
+  setUserPassword(user, tempPassword);
+  users[user.username] = user;
+  saveUsers(users);
+  auditLog('rebuild', { username: user.username, nickname: user.nickname, email: user.email, id: user.id });
+  return { ok: true, user: user, tempPassword: tempPassword };
+}
+
+// 从 MySQL 用户表原样还原（含原密码）
+async function restoreFromDatabase(username) {
+  var rows = await db.query('SELECT id, data FROM chat_users');
+  if (!rows) return { ok: false, message: '数据库不可用，无法比对' };
+  var target = String(username || '').trim().toLowerCase();
+  if (!target) return { ok: false, message: '缺少用户名' };
+  var found = null;
+  for (var i = 0; i < rows.length; i++) {
+    try {
+      var u = JSON.parse(rows[i].data);
+      if (u && String(u.username || '').toLowerCase() === target) { found = u; break; }
+    } catch (e) { }
+  }
+  if (!found) return { ok: false, message: '数据库里没有该账号' };
+  var users = getUsers();
+  if (findUserByUsername(users, found.username)) return { ok: false, message: '账号已存在，无需还原' };
+  var user = Object.assign({}, found);
+  var idTaken = !user.id || Object.values(users).some(function (x) { return x.id === user.id; });
+  if (idTaken) user.id = nextUserId(users);
+  if (user.avatar && String(user.avatar).charAt(0) === '/') {
+    var abs = path.join(CHAT_AVATAR_DIR, path.basename(String(user.avatar)));
+    if (!fs.existsSync(abs)) user.avatar = '';
+  }
+  if (!user.password && !user.passwordHash && !user.passwordHashed) {
+    // 数据库里也没有密码字段，只能发临时密码
+    var temp = randomTempPassword();
+    setUserPassword(user, temp);
+    user.restoredAt = Date.now();
+    user.restoredFrom = 'database';
+    users[user.username] = user;
+    saveUsers(users);
+    auditLog('restore', { username: user.username, nickname: user.nickname, email: user.email || '', id: user.id, from: 'database-temp' });
+    return { ok: true, user: user, tempPassword: temp };
+  }
+  user.restoredAt = Date.now();
+  user.restoredFrom = 'database';
+  users[user.username] = user;
+  saveUsers(users);
+  auditLog('restore', { username: user.username, nickname: user.nickname, email: user.email || '', id: user.id, from: 'database' });
+  return { ok: true, user: user, tempPassword: '' };
+}
+
+// === API: 前端页面访问上报 ===
+async function handleAnalyticsHit(req, res) {
+  try {
+    var body = await readBody(req, 4096);
+    var pagePath = String(body.path || '').slice(0, 200) || '/';
+    var auth = verifyAuth(req);
+    recordHit(clientIp(req), auth ? auth.user.username : '', pagePath);
+    sendJSON(res, 200, { success: true });
+  } catch (e) {
+    console.error('[Pass] 流量埋点失败:', e.message);
+    sendJSON(res, 200, { success: false });
+  }
+}
+
+// 单日访客明细：一个 IP 一行；按用户聚合一份
+function buildDayDetail(dayKey, day) {
+  var vmap = (day && day.visitors) || {};
+  var visitors = [];
+  var byUser = {};
+  Object.keys(vmap).forEach(function (ip) {
+    var v = vmap[ip] || {};
+    var pages = Object.keys(v.pages || {}).map(function (pt) { return { path: pt, pv: v.pages[pt] }; })
+      .sort(function (a, b) { return b.pv - a.pv; }).slice(0, 3);
+    visitors.push({ ip: ip, pv: v.pv || 0, user: v.user || '', first: v.first || 0, last: v.last || 0, pages: pages });
+    if (v.user) {
+      var u = byUser[v.user];
+      if (!u) u = byUser[v.user] = { username: v.user, pv: 0, ips: {}, first: v.first || 0, last: 0 };
+      u.pv += v.pv || 0;
+      u.ips[ip] = v.pv || 0;
+      if (!u.first || (v.first && v.first < u.first)) u.first = v.first;
+      if ((v.last || 0) > u.last) u.last = v.last;
+    }
+  });
+  visitors.sort(function (a, b) { return b.last - a.last; });
+  var users = Object.keys(byUser).map(function (k) {
+    var u = byUser[k];
+    var ips = Object.keys(u.ips).sort(function (a, b) { return u.ips[b] - u.ips[a]; });
+    return { username: k, pv: u.pv, ipCount: ips.length, first: u.first, last: u.last, ips: ips.slice(0, 5) };
+  }).sort(function (a, b) { return b.last - a.last; });
+  var guestIps = visitors.filter(function (v) { return !v.user; }).length;
+  return {
+    date: dayKey,
+    tracked: Object.keys(vmap).length > 0,
+    visitorCount: visitors.length,
+    userCount: users.length,
+    guestIpCount: guestIps,
+    visitors: visitors.slice(0, 500),
+    users: users.slice(0, 200)
+  };
+}
+
+// === API: 管理员流量统计（年/月/日）===
+function handleAdminAnalytics(req, res, url) {
+  var admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  var period = url.searchParams.get('period') || 'day';
+  var anchor = String(url.searchParams.get('date') || '');
+  var data = getAnalytics();
+  var today = new Date();
+  var buckets = [];
+  var usedKeys = [];
+
+  if (period === 'year') {
+    var years = {};
+    Object.keys(data).forEach(function (k) {
+      var y = k.slice(0, 4);
+      if (!years[y]) years[y] = emptyBucket(y);
+      mergeDay(years[y], data[k]);
+    });
+    if (!Object.keys(years).length) years[String(today.getFullYear())] = emptyBucket(String(today.getFullYear()));
+    buckets = Object.keys(years).sort().map(function (y) { return finishBucket(years[y]); });
+    usedKeys = Object.keys(data);
+  } else if (period === 'month') {
+    var year = /^\d{4}$/.test(anchor) ? anchor : String(today.getFullYear());
+    for (var m = 1; m <= 12; m++) {
+      var mk = year + '-' + String(m).padStart(2, '0');
+      var mb = emptyBucket(mk);
+      Object.keys(data).forEach(function (k) {
+        if (k.slice(0, 7) === mk) mergeDay(mb, data[k]);
+      });
+      buckets.push(finishBucket(mb));
+    }
+    usedKeys = Object.keys(data).filter(function (k) { return k.slice(0, 4) === year; });
+  } else {
+    // 日视图：只统计单天，默认今天，date=YYYY-MM-DD 切换
+    var oneDay = /^\d{4}-\d{2}-\d{2}$/.test(anchor) ? anchor : dayKeyOf(Date.now());
+    var dayBucket = emptyBucket(oneDay);
+    mergeDay(dayBucket, data[oneDay]);
+    buckets.push(finishBucket(dayBucket));
+    usedKeys = [oneDay];
+  }
+
+  // 汇总只统计当前所选范围（日=当天、月=当年、年=全部）
+  var total = emptyBucket('total');
+  usedKeys.forEach(function (k) { if (data[k]) mergeDay(total, data[k]); });
+  var totalOut = finishBucket(total);
+  var days = usedKeys.filter(function (k) { return !!data[k]; }).length;
+  sendJSON(res, 200, {
+    success: true,
+    period: period,
+    buckets: buckets,
+    totals: { pv: totalOut.pv, uv: totalOut.uv, users: totalOut.users, guestPv: totalOut.guestPv, guestUv: totalOut.guestUv, authedPv: totalOut.authedPv, days: days },
+    topPages: totalOut.topPages,
+    topUsers: totalOut.topUsers,
+    topIps: totalOut.topIps,
+    detail: period === 'day' ? buildDayDetail(usedKeys[0], data[usedKeys[0]]) : null,
+    since: Object.keys(data).sort()[0] || ''
+  });
+}
+
+// === API: 管理员查看备份 / 注销归档列表 ===
+function handleAdminRecoveryList(req, res, url) {
+  var admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  var kind = url.searchParams.get('type') === 'deleted' ? 'deleted' : 'backup';
+  var q = String(url.searchParams.get('q') || '').trim().toLowerCase();
+  var limit = Math.min(500, parseInt(url.searchParams.get('limit') || '200', 10) || 200);
+  var users = getUsers();
+  var items = [];
+  var files = listSnapshotFiles(kind);
+  for (var i = 0; i < files.length && items.length < limit; i++) {
+    var snap = readSnapshot(kind, files[i].file);
+    if (!snap) continue;
+    var it = snapshotItem(kind, files[i].file, snap, users);
+    if (q) {
+      var hay = (it.username + ' ' + it.nickname + ' ' + it.email + ' ' + it.id).toLowerCase();
+      if (hay.indexOf(q) < 0) continue;
+    }
+    items.push(it);
+  }
+  sendJSON(res, 200, { success: true, type: kind, total: files.length, items: items });
+}
+
+// 汇总找回候选：注册备份 / 注销归档 / 审计日志 / MySQL 用户表（数据回退的兜底）
+async function collectRecoveryCandidates(q, onlyMissing) {
+  var keyword = String(q || '').trim().toLowerCase();
+  var users = getUsers();
+  var map = {};
+  var stats = { backupFiles: 0, deletedFiles: 0, logLines: 0, dbUsers: 0 };
+
+  function ensure(username) {
+    var k = String(username || '').toLowerCase();
+    if (!map[k]) {
+      map[k] = { username: username, nickname: '', email: '', id: '', createdAt: 0, avatar: '', sources: [], backupFile: '', deletedFile: '', logCount: 0, logs: [], inDb: false, lastEvent: '' };
+    }
+    return map[k];
+  }
+
+  function match(text) {
+    if (!keyword) return true;
+    return String(text || '').toLowerCase().indexOf(keyword) >= 0;
+  }
+
+  ['deleted', 'backup'].forEach(function (kind) {
+    var files = listSnapshotFiles(kind);
+    if (kind === 'deleted') stats.deletedFiles = files.length; else stats.backupFiles = files.length;
+    var limit = Math.min(files.length, 3000);
+    for (var i = 0; i < limit; i++) {
+      var snap = readSnapshot(kind, files[i].file);
+      if (!snap) continue;
+      var it = snapshotItem(kind, files[i].file, snap, users);
+      if (!match(it.username + ' ' + it.nickname + ' ' + it.email + ' ' + it.id)) continue;
+      var c = ensure(it.username);
+      if (!c.nickname) c.nickname = it.nickname;
+      if (!c.email) c.email = it.email;
+      if (!c.id) c.id = it.id;
+      if (!c.createdAt) c.createdAt = it.createdAt;
+      if (!c.avatar) c.avatar = it.avatar;
+      if (kind === 'deleted') c.deletedFile = it.file;
+      else c.backupFile = it.file;
+      if (c.sources.indexOf(kind) < 0) c.sources.push(kind);
+    }
+  });
+
+  var lines = readAuditLines(40000);
+  stats.logLines = lines.length;
+  lines.forEach(function (l) {
+    // 没有账号信息的日志（如备份/删除操作）不参与找回
+    if (!l.username && !l.email) return;
+    if (!match((l.username || '') + ' ' + (l.nickname || '') + ' ' + (l.email || '') + ' ' + (l.id || ''))) return;
+    var c = ensure(l.username || l.email || '未知');
+    if (!c.username || c.username === '未知') c.username = l.username || l.email || '未知';
+    if (!c.nickname && l.nickname) c.nickname = l.nickname;
+    if (!c.email && l.email) c.email = l.email;
+    if (!c.id && l.id) c.id = l.id;
+    if (!c.createdAt && l.event === 'register') c.createdAt = l.ts;
+    c.logCount++;
+    if (c.logs.length < 12) {
+      c.logs.push({ ts: l.ts, event: l.event, nickname: l.nickname || '', email: l.email || '', ip: l.ip || '' });
+    }
+    if (c.sources.indexOf('log') < 0) c.sources.push('log');
+    c.lastEvent = l.event;
+  });
+
+  // MySQL：库里还有、当前用户库里已经没有的账号，可直接原样还原（连原密码都在）
+  var dbRows = await db.query('SELECT id, data FROM chat_users');
+  if (dbRows) {
+    stats.dbUsers = dbRows.length;
+    dbRows.forEach(function (row) {
+      var u = null;
+      try { u = JSON.parse(row.data); } catch (e) { return; }
+      if (!u || !u.username) return;
+      if (!match(u.username + ' ' + (u.nickname || '') + ' ' + (u.email || '') + ' ' + (u.id || ''))) return;
+      var c = ensure(u.username);
+      if (!c.nickname) c.nickname = u.nickname || '';
+      if (!c.email) c.email = u.email || '';
+      if (!c.id) c.id = u.id || '';
+      if (!c.createdAt) c.createdAt = u.createdAt || 0;
+      c.inDb = true;
+      if (c.sources.indexOf('mysql') < 0) c.sources.push('mysql');
+    });
+  }
+
+  var items = Object.keys(map).map(function (k) { return map[k]; });
+  items.forEach(function (c) {
+    c.exists = !!findUserByUsername(users, c.username);
+    c.emailMasked = maskEmail(c.email);
+  });
+  // 主动注销过的账号不算"缺失"（它们归"误注销恢复"标签，按归档还原）
+  if (onlyMissing) items = items.filter(function (c) { return !c.exists && c.lastEvent !== 'delete'; });
+  items.sort(function (a, b) {
+    if (a.exists !== b.exists) return a.exists ? 1 : -1;
+    if (!!a.backupFile !== !!b.backupFile) return a.backupFile ? -1 : 1;
+    if (a.inDb !== b.inDb) return a.inDb ? -1 : 1;
+    return (b.logCount || 0) - (a.logCount || 0);
+  });
+  return { items: items, stats: stats };
+}
+
+// === API: 按关键词扫描找回 ===
+async function handleAdminRecoveryScan(req, res, url) {
+  var admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  var q = String(url.searchParams.get('q') || '').trim();
+  if (!q) return sendJSON(res, 400, { success: false, error: '请输入要查找的用户名 / 昵称 / 邮箱' });
+  var r = await collectRecoveryCandidates(q, false);
+  sendJSON(res, 200, { success: true, keyword: q, scannedLogs: r.stats.logLines, stats: r.stats, items: r.items.slice(0, 100) });
+}
+
+// === API: 自动比对缺失账号（无需知道用户名/邮箱）===
+async function handleAdminRecoveryMissing(req, res) {
+  var admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  var r = await collectRecoveryCandidates('', true);
+  var users = getUsers();
+  sendJSON(res, 200, {
+    success: true,
+    auto: true,
+    keyword: '自动比对缺失账号',
+    scannedLogs: r.stats.logLines,
+    stats: {
+      users: Object.keys(users).length,
+      backupFiles: r.stats.backupFiles,
+      deletedFiles: r.stats.deletedFiles,
+      dbUsers: r.stats.dbUsers,
+      missing: r.items.length
+    },
+    items: r.items.slice(0, 300)
+  });
+}
+
+// === API: 从备份 / 注销归档恢复（还原全部资料，密码除外）===
+async function handleAdminRecoveryRestore(req, res) {
+  var admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  try {
+    var body = await readBody(req);
+    var items = Array.isArray(body.items) ? body.items : [];
+    var sendMail = body.sendMail !== false;
+    if (!items.length) return sendJSON(res, 400, { success: false, error: '请先勾选要恢复的账号' });
+    var results = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i] || {};
+      var r;
+      var methodName = '备份还原';
+      if (it.source === 'mysql') {
+        methodName = '数据库还原';
+        r = await restoreFromDatabase(it.username);
+      } else {
+        var kind = it.source === 'deleted' ? 'deleted' : 'backup';
+        var snap = readSnapshot(kind, it.file);
+        if (!snap) {
+          results.push({ ok: false, username: it.username || '', message: '备份文件不存在或已损坏' });
+          continue;
+        }
+        methodName = kind === 'deleted' ? '注销归档还原' : '备份还原';
+        r = restoreFromSnapshot(snap, { email: it.email, from: kind === 'deleted' ? 'deleted-archive' : 'backup' });
+      }
+      if (!r.ok) {
+        results.push({ ok: false, username: it.username || '', message: r.message });
+        continue;
+      }
+      var mail = { sent: false, reason: '未发送' };
+      if (sendMail) mail = await sendRecoveryMail(it.email || r.user.email, {
+        title: '小黑窝通行证恢复通知',
+        username: r.user.username,
+        nickname: r.user.nickname,
+        tempPassword: r.tempPassword,
+        method: methodName
+      });
+      results.push({
+        ok: true,
+        username: r.user.username,
+        nickname: r.user.nickname,
+        email: maskEmail(it.email || r.user.email),
+        tempPassword: r.tempPassword,
+        mailSent: !!mail.sent,
+        mailError: mail.reason || ''
+      });
+    }
+    sendJSON(res, 200, { success: true, results: results });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
+// === API: 用扫描结果额外重建账号 ===
+async function handleAdminRecoveryRebuild(req, res) {
+  var admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  try {
+    var body = await readBody(req);
+    var items = Array.isArray(body.items) ? body.items : [];
+    var sendMail = body.sendMail !== false;
+    if (!items.length) return sendJSON(res, 400, { success: false, error: '请先勾选要重建的账号' });
+    var results = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i] || {};
+      var r = rebuildAccount(it);
+      if (!r.ok) {
+        results.push({ ok: false, username: it.username || '', message: r.message });
+        continue;
+      }
+      var mail = { sent: false, reason: '未发送' };
+      if (sendMail) mail = await sendRecoveryMail(it.email || r.user.email, {
+        title: '小黑窝通行证账号重建通知',
+        username: r.user.username,
+        nickname: r.user.nickname,
+        tempPassword: r.tempPassword,
+        method: '日志扫描重建'
+      });
+      results.push({
+        ok: true,
+        username: r.user.username,
+        nickname: r.user.nickname,
+        email: maskEmail(it.email || r.user.email),
+        tempPassword: r.tempPassword,
+        mailSent: !!mail.sent,
+        mailError: mail.reason || ''
+      });
+    }
+    sendJSON(res, 200, { success: true, results: results });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
+// === API: 手动备份账号（含头像；不传 usernames 就是全部账号）===
+async function handleAdminBackupCreate(req, res) {
+  var admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  try {
+    var body = await readBody(req);
+    var names = Array.isArray(body.usernames) ? body.usernames.filter(Boolean) : [];
+    var users = getUsers();
+    var list = [];
+    if (names.length) {
+      names.forEach(function (n) {
+        var found = findUserByUsername(users, n);
+        if (found) list.push(found.user);
+      });
+    } else {
+      list = Object.values(users);
+    }
+    var created = 0;
+    list.forEach(function (u) {
+      if (backupUser(u, 'manual')) created++;
+    });
+    auditLog('backup-create', { by: admin.user.username, count: created, scope: names.length ? 'selected' : 'all' });
+    sendJSON(res, 200, { success: true, total: list.length, created: created, scope: names.length ? 'selected' : 'all' });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
+// === API: 删除备份文件（连备份里的头像副本一起删）===
+async function handleAdminBackupDelete(req, res) {
+  var admin = verifyAdmin(req);
+  if (!admin) return sendJSON(res, 403, { success: false, error: '无管理员权限' });
+  try {
+    var body = await readBody(req);
+    var files = Array.isArray(body.files) ? body.files : [];
+    var deleted = 0;
+    files.forEach(function (f) {
+      var base = path.basename(String(f || ''));
+      if (!/\.json$/.test(base)) return;
+      var snap = readSnapshot('backup', base);
+      try {
+        var full = path.join(ADV_BACKUP_DIR, base);
+        if (fs.existsSync(full)) {
+          fs.unlinkSync(full);
+          deleted++;
+          var avName = snap && snap.user && snap.user.avatarBackup;
+          if (avName) {
+            var avPath = path.join(ADV_BACKUP_DIR, 'avatars', path.basename(String(avName)));
+            try { if (fs.existsSync(avPath)) fs.unlinkSync(avPath); } catch (e2) { }
+          }
+        }
+      } catch (e3) { }
+    });
+    auditLog('backup-delete', { by: admin.user.username, count: deleted });
+    sendJSON(res, 200, { success: true, deleted: deleted });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
+// 进程退出前尽量把流量数据落盘
+process.on('SIGTERM', function () {
+  try { flushAnalytics(); } catch (e) { }
+  process.exit(0);
+});
+process.on('SIGINT', function () {
+  try { flushAnalytics(); } catch (e) { }
+  process.exit(0);
+});
+
 biliLoadLoginSessions();
 biliLoadBindings();
 
@@ -1151,10 +2164,15 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
-  if (req.method === 'OPTIONS') { res.writeHead(200); res.end(); return; }
-
   const url = new URL(req.url, 'http://localhost');
   const pathname = url.pathname;
+
+  if (req.method === 'OPTIONS') {
+    if (pathname.indexOf('/api/yaoLing/sso/') === 0) ssoCors(req, res);
+    res.writeHead(200);
+    res.end();
+    return;
+  }
 
   try {
     // 通行证API
@@ -1173,11 +2191,38 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/yaoLing/verify/siteToken' && req.method === 'POST') {
       return handleVerifySiteToken(req, res);
     }
+    // 反向 SSO：外部站点账号登录本站
+    if (pathname === '/api/yaoLing/identity-sites' && req.method === 'GET') {
+      return handleIdentitySites(req, res);
+    }
+    if (pathname === '/api/yaoLing/siteLogin' && req.method === 'POST') {
+      return handleSiteLogin(req, res);
+    }
     if (pathname === '/api/yaoLing/user' && req.method === 'GET') {
       return handleGetUser(req, res);
     }
     if (pathname === '/api/yaoLing/sites' && req.method === 'GET') {
       return handleGetSites(req, res);
+    }
+
+    // === SSO 跨站：状态 / 免登录跳转 / 资料 / 授权 / 登录记录 ===
+    if (pathname === '/api/yaoLing/sso/status' && req.method === 'GET') {
+      return handleSsoStatus(req, res);
+    }
+    if (pathname === '/api/yaoLing/sso/launch' && req.method === 'GET') {
+      return handleSsoLaunch(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/sso/me' && req.method === 'GET') {
+      return handleSsoMe(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/sso/grants' && req.method === 'GET') {
+      return handleSsoGrants(req, res);
+    }
+    if (pathname === '/api/yaoLing/sso/activity' && req.method === 'GET') {
+      return handleSsoActivity(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/sso/revoke' && req.method === 'POST') {
+      return handleSsoRevoke(req, res);
     }
 
     // === 验证码 API ===
@@ -1320,6 +2365,35 @@ const server = http.createServer(async (req, res) => {
       return handleAdminUserDelete(req, res, pathname.split('/').pop());
     }
 
+    // === 高级面板：流量统计与账号找回 ===
+    if (pathname === '/api/yaoLing/analytics/hit' && req.method === 'POST') {
+      return handleAnalyticsHit(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/analytics' && req.method === 'GET') {
+      return handleAdminAnalytics(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/admin/recovery/list' && req.method === 'GET') {
+      return handleAdminRecoveryList(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/admin/recovery/scan' && req.method === 'GET') {
+      return handleAdminRecoveryScan(req, res, url);
+    }
+    if (pathname === '/api/yaoLing/admin/recovery/missing' && req.method === 'GET') {
+      return handleAdminRecoveryMissing(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/recovery/restore' && req.method === 'POST') {
+      return handleAdminRecoveryRestore(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/recovery/rebuild' && req.method === 'POST') {
+      return handleAdminRecoveryRebuild(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/recovery/backup' && req.method === 'POST') {
+      return handleAdminBackupCreate(req, res);
+    }
+    if (pathname === '/api/yaoLing/admin/recovery/backup/delete' && req.method === 'POST') {
+      return handleAdminBackupDelete(req, res);
+    }
+
     // === 外部 OAuth API ===
     if (pathname === '/api/yaoLing/oauth/authorize' && req.method === 'POST') {
       return handleOAuthAuthorize(req, res);
@@ -1343,6 +2417,21 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/api/yaoLing/oauth2/token' && req.method === 'POST') {
       return handleOAuth2Token(req, res);
+    }
+    if (pathname === '/api/yaoLing/oauth/clients' && req.method === 'GET') {
+      return handleMyOAuthClients(req, res);
+    }
+    if (pathname === '/api/yaoLing/oauth/clients' && req.method === 'POST') {
+      return handleCreateOAuthClient(req, res);
+    }
+    if (pathname === '/api/yaoLing/oauth/clients/update' && req.method === 'POST') {
+      return handleUpdateOAuthClient(req, res);
+    }
+    if (pathname === '/api/yaoLing/oauth/clients/rotate' && req.method === 'POST') {
+      return handleRotateOAuthClient(req, res);
+    }
+    if (pathname === '/api/yaoLing/oauth/clients/delete' && req.method === 'POST') {
+      return handleDeleteOAuthClient(req, res);
     }
     if (pathname === '/api/yaoLing/oauth2/userinfo' && req.method === 'GET') {
       return handleOAuth2Userinfo(req, res);
@@ -1841,6 +2930,8 @@ async function handleRegister(req, res) {
       sites: []
     };
     saveUsers(users);
+    backupUser(users[username], 'register');
+    auditLog('register', { id, username, nickname, email, ip: clientIp(req) });
     console.log('[Pass] 新通行证注册:', id, '用户名:', username);
     sendJSON(res, 201, { success: true, id, username, nickname });
   } catch (e) {
@@ -1891,6 +2982,7 @@ async function handleLogin(req, res) {
     saveUsers(users);
     // 设置Cookie
     setCookie(res, 'yaoling_token', token, { maxAge: Math.floor(PASS_TOKEN_TTL / 1000), sameSite: 'lax' });
+    auditLog('login', { id: user.id, username: canonicalUsername, nickname: user.nickname, email: user.email || '', ip: clientIp(req) });
     console.log('[Pass] 通行证登录:', canonicalUsername, 'ID:', user.id);
     sendJSON(res, 200, {
       success: true,
@@ -1912,13 +3004,28 @@ async function handleLogin(req, res) {
 // === API: 退出 ===
 function handleLogout(req, res) {
   const token = getCookie(req, 'yaoling_token');
+  const tokens = getTokens();
+  let username = '';
   if (token) {
-    const tokens = getTokens();
+    const entry = tokens[token];
+    if (entry) username = entry.username;
     delete tokens[token];
-    saveTokens(tokens);
   }
+  // 单点退出：同一用户在各站点的令牌一并作废，外站下次校验即失效
+  let killed = 0;
+  if (username) {
+    for (const k in tokens) {
+      const t = tokens[k];
+      if (t && t.username === username && (t.type === 'site' || t.type === 'sso')) {
+        delete tokens[k];
+        killed += 1;
+      }
+    }
+  }
+  saveTokens(tokens);
   setCookie(res, 'yaoling_token', '', { maxAge: 0 });
-  sendJSON(res, 200, { success: true });
+  if (username) auditLog('logout', { username, sites: killed, ip: clientIp(req) });
+  sendJSON(res, 200, { success: true, sites: killed });
 }
 
 // === API: 获取当前用户 ===
@@ -1949,6 +3056,44 @@ async function handleVerify(req, res) {
     const body = await readBody(req);
     const { ticket, site, userId } = body;
 
+    // 方案T: 跨站跳转票据（sso/launch 签发，一次性，2 分钟有效）
+    if (body.ticket) {
+      const tokens = getTokens();
+      const entry = tokens[body.ticket];
+      const siteId = String(body.site || (entry && entry.site) || '').trim();
+      if (!entry || entry.type !== 'sso' || entry.expiresAt < Date.now()) {
+        if (entry) { delete tokens[body.ticket]; saveTokens(tokens); }
+        return sendJSON(res, 401, { success: false, error: '跨站票据无效或已过期' });
+      }
+      delete tokens[body.ticket];
+      saveTokens(tokens);
+      const users = getUsers();
+      const found = findUserByUsername(users, entry.username);
+      const user = found ? found.user : null;
+      if (!user) {
+        return sendJSON(res, 401, { success: false, error: '用户不存在' });
+      }
+      // 票据绑定了站点，不能被其它站点复用
+      if (entry.site && entry.site !== 'unknown' && siteId && entry.site !== siteId) {
+        return sendJSON(res, 403, { success: false, error: '票据与站点不匹配' });
+      }
+      const targetSite = siteId || entry.site;
+      const siteToken = issueSiteToken(user, targetSite);
+      siteGrantTouch(user, targetSite);
+      saveSingleUser(user);
+      auditLog('sso_ticket', { id: user.id, username: user.username, site: targetSite, ip: clientIp(req) });
+      return sendJSON(res, 200, {
+        success: true,
+        siteToken,
+        userId: user.id,
+        username: user.username,
+        nickname: user.nickname,
+        avatar: getAvatarUrl(user),
+        site: targetSite,
+        message: '跨站免登录'
+      });
+    }
+
     // 方案A: 用通行证令牌直接验证（前端已登录的情况）
     if (body.token) {
       const tokens = getTokens();
@@ -1961,28 +3106,12 @@ async function handleVerify(req, res) {
       if (!user) {
         return sendJSON(res, 401, { success: false, error: '用户不存在' });
       }
-      // 站点签发站点
-      const siteToken = generateSiteToken(user.id, site || 'unknown');
-      const siteTokens = getTokens();
-      siteTokens[siteToken] = {
-        username: user.username,
-        userId: user.id,
-        site: site || 'unknown',
-        type: 'site',
-        createdAt: Date.now(),
-        expiresAt: Date.now() + SITE_TOKEN_TTL
-      };
-      saveTokens(siteTokens);
-      // 用户授权站点
+      const siteToken = issueSiteToken(user, site);
       if (site) {
-        user.sites = Array.isArray(user.sites) ? user.sites : [];
-        if (!user.sites.includes(site)) {
-          user.sites.push(site);
-          const users2 = getUsers();
-          users2[user.username] = user;
-          saveUsers(users2);
-        }
+        siteGrantTouch(user, site);
+        saveSingleUser(user);
       }
+      auditLog('sso_issue', { id: user.id, username: user.username, site: site || '', via: 'token', ip: clientIp(req) });
       console.log('[SSO] 验证通过: 用户', user.username, '→ 站点:', site);
       return sendJSON(res, 200, {
         success: true,
@@ -2000,26 +3129,12 @@ async function handleVerify(req, res) {
     const cookieAuth = verifyAuth(req);
     if (cookieAuth) {
       const { user } = cookieAuth;
-      const siteToken = generateSiteToken(user.id, site || 'unknown');
-      const siteTokens = getTokens();
-      siteTokens[siteToken] = {
-        username: user.username,
-        userId: user.id,
-        site: site || 'unknown',
-        type: 'site',
-        createdAt: Date.now(),
-        expiresAt: Date.now() + SITE_TOKEN_TTL
-      };
-      saveTokens(siteTokens);
+      const siteToken = issueSiteToken(user, site);
       if (site) {
-        user.sites = Array.isArray(user.sites) ? user.sites : [];
-        if (!user.sites.includes(site)) {
-          user.sites.push(site);
-          const users2 = getUsers();
-          users2[user.username] = user;
-          saveUsers(users2);
-        }
+        siteGrantTouch(user, site);
+        saveSingleUser(user);
       }
+      auditLog('sso_issue', { id: user.id, username: user.username, site: site || '', via: 'cookie', ip: clientIp(req) });
       return sendJSON(res, 200, {
         success: true,
         siteToken,
@@ -2074,6 +3189,390 @@ async function handleVerifySiteToken(req, res) {
   }
 }
 
+
+// GET /api/yaoLing/sso/status —— 合作站点查询当前是否已登录本站通行证
+function handleSsoStatus(req, res) {
+  ssoCors(req, res);
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 200, { success: true, loggedIn: false });
+  const u = auth.user;
+  sendJSON(res, 200, {
+    success: true,
+    loggedIn: true,
+    user: { id: u.id, username: u.username, nickname: u.nickname || u.username, avatar: getAvatarUrl(u) }
+  });
+}
+
+// GET /api/yaoLing/sso/launch?site=&redirect= —— 已登录直接带票据跳回合作站点
+function handleSsoLaunch(req, res, url) {
+  ssoCors(req, res);
+  const site = String(url.searchParams.get('site') || '').trim();
+  const redirect = String(url.searchParams.get('redirect') || '').trim();
+  if (!/^https?:\/\//i.test(redirect)) {
+    return sendJSON(res, 400, { success: false, error: '缺少有效的 redirect 参数' });
+  }
+  let host = '';
+  try { host = new URL(redirect).host.toLowerCase(); } catch (e) { }
+  if (!host || !ssoAllowedHosts().has(host)) {
+    return sendJSON(res, 403, { success: false, error: '回跳地址不在已入驻站点范围内' });
+  }
+  const auth = verifyAuth(req);
+  if (!auth) {
+    const back = '/api/yaoLing/sso/launch?site=' + encodeURIComponent(site) + '&redirect=' + encodeURIComponent(redirect);
+    return redirect302(res, '/xiaoheiwo/account.html?redirect=' + encodeURIComponent(back) + '#pass');
+  }
+  const user = auth.user;
+  const ticket = 't_' + crypto.randomBytes(16).toString('hex');
+  const tokens = getTokens();
+  tokens[ticket] = {
+    username: user.username,
+    userId: user.id,
+    site: site || 'unknown',
+    type: 'sso',
+    createdAt: Date.now(),
+    expiresAt: Date.now() + SSO_TICKET_TTL
+  };
+  saveTokens(tokens);
+  auditLog('sso_launch', { id: user.id, username: user.username, site: site, ip: clientIp(req) });
+  const sep = redirect.indexOf('?') === -1 ? '?' : '&';
+  redirect302(res, redirect + sep + 'sso_ticket=' + encodeURIComponent(ticket) + '&sso_site=' + encodeURIComponent(site));
+}
+
+// GET /api/yaoLing/sso/me?siteToken= —— 外站拉取最新资料（不消费令牌，有效期同站点令牌）
+function handleSsoMe(req, res, url) {
+  ssoCors(req, res);
+  const siteToken = String(url.searchParams.get('siteToken') || '');
+  if (!siteToken) return sendJSON(res, 400, { success: false, error: '缺少 siteToken 参数' });
+  const tokens = getTokens();
+  const entry = tokens[siteToken];
+  if (!entry || entry.type !== 'site' || entry.expiresAt < Date.now()) {
+    return sendJSON(res, 401, { success: false, error: 'siteToken 无效或已过期' });
+  }
+  const users = getUsers();
+  const user = users[entry.username];
+  if (!user) return sendJSON(res, 401, { success: false, error: '用户不存在' });
+  sendJSON(res, 200, { success: true, site: entry.site, user: ssoProfile(user) });
+}
+
+// GET /api/yaoLing/sso/grants —— 已授权站点（含首次授权/最近使用时间）
+function handleSsoGrants(req, res) {
+  ssoCors(req, res);
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录' });
+  const user = auth.user;
+  // 内置站点 + 已入驻站点：授权记录里可能存的是站点名（旧前端）也可能是站点 id
+  const known = [
+    { id: 'xiaoheiwo', name: '小黑窝', url: '/xiaoheiwo/index.html' },
+    { id: 'chat', name: '聊天室', url: '/xiaoheiwo/chat/index.html' },
+    { id: 'fan', name: '同人创作', url: '/xiaoheiwo/fan/index.html' },
+    { id: 'film', name: '小黑影城', url: '/xiaoheiwo/film/index.html' }
+  ].concat(getSites());
+  const grants = (Array.isArray(user.sites) ? user.sites : []).map(id => {
+    const s = known.find(x => x && (x.id === id || x.name === id)) || null;
+    const g = (user.siteGrants && user.siteGrants[id]) || {};
+    // 既查不到站点配置、又没有 SSO 使用记录的历史脏数据直接不展示
+    if (!s && !g.lastAt) return null;
+    return {
+      siteId: id,
+      name: (s && s.name) || id,
+      url: (s && s.url) || '',
+      avatar: (s && s.avatar) || '',
+      firstAt: g.firstAt || null,
+      lastAt: g.lastAt || null,
+      count: g.count || 0
+    };
+  }).filter(Boolean).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+  sendJSON(res, 200, { success: true, grants });
+}
+
+// GET /api/yaoLing/sso/activity —— 最近的 SSO 登录记录（读审计日志）
+function handleSsoActivity(req, res, url) {
+  ssoCors(req, res);
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录' });
+  const username = auth.user.username;
+  const limit = Math.min(50, Math.max(1, parseInt(url.searchParams.get('limit') || '10', 10) || 10));
+  const events = readAuditLines(5000).filter(l => l && l.username === username
+    && ['sso_issue', 'sso_ticket', 'sso_launch', 'sso_revoke', 'site_login', 'logout'].includes(l.event));
+  const items = events.slice(-limit).reverse().map(l => ({
+    event: l.event,
+    site: l.site || '',
+    via: l.via || '',
+    ip: l.ip || '',
+    at: l.ts || null
+  }));
+  sendJSON(res, 200, { success: true, items });
+}
+
+// POST /api/yaoLing/sso/revoke —— 撤销单个站点授权（site）或全部（all）
+async function handleSsoRevoke(req, res) {
+  ssoCors(req, res);
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录' });
+  let body = {};
+  try { body = await readBody(req); } catch (e) { body = {}; }
+  const siteId = String(body.site || '').trim();
+  const all = body.all === true || body.all === 'true';
+  if (!all && !siteId) return sendJSON(res, 400, { success: false, error: '缺少站点参数' });
+  const users = getUsers();
+  const user = users[auth.user.username];
+  if (!user) return sendJSON(res, 404, { success: false, error: '用户不存在' });
+  const before = Array.isArray(user.sites) ? user.sites.slice() : [];
+  const targets = all ? before : [siteId];
+  user.sites = before.filter(x => targets.indexOf(x) === -1);
+  if (user.siteGrants && typeof user.siteGrants === 'object') {
+    for (const t of targets) delete user.siteGrants[t];
+  }
+  users[user.username] = user;
+  saveUsers(users);
+  // 同时作废该用户在这些站点上的站点令牌
+  const tokens = getTokens();
+  let killed = 0;
+  for (const k in tokens) {
+    const t = tokens[k];
+    if (!t || t.username !== user.username || t.type !== 'site') continue;
+    if (all || targets.indexOf(t.site) !== -1) { delete tokens[k]; killed += 1; }
+  }
+  saveTokens(tokens);
+  auditLog('sso_revoke', { id: user.id, username: user.username, site: all ? 'all' : siteId, tokens: killed, ip: clientIp(req) });
+  sendJSON(res, 200, { success: true, revoked: all ? before.length : 1, tokens: killed });
+}
+
+// === 反向 SSO：外部站点自有账号登录小黑窝 ===
+// 站点在后台登记「校验接口 + 共享密钥」后，本站代用户向其发起带签名的密码校验，
+// 校验通过即为该站点账号建立/复用独立的通行证账号（前缀区分，不合并同名本地账号）。
+function getIdentities() { return readJSON(IDENTITIES_FILE, {}); }
+function saveIdentities(m) { return writeJSON(IDENTITIES_FILE, m); }
+
+function identityKey(siteId, sourceUsername) {
+  return String(siteId) + ':' + String(sourceUsername || '').trim().toLowerCase();
+}
+
+// 站点用户名里只保留可做本站用户名的字符
+function sanitizeAccountPart(v) {
+  const s = String(v || '').replace(/[^a-zA-Z0-9_\u4e00-\u9fa5]/g, '');
+  return s.slice(0, 16) || 'user';
+}
+
+// 已开通反向登录的站点（已审核 + 开关打开 + 配好接口和密钥）
+function identitySites() {
+  return getSites().filter(s => s && s.approved && s.identityLogin && s.identityVerifyUrl && s.identitySecret);
+}
+
+// 反向登录失败次数限流：同一 IP 10 分钟最多 10 次失败
+const siteLoginFails = new Map();
+function siteLoginBlocked(ip) {
+  const rec = siteLoginFails.get(ip);
+  if (!rec) return false;
+  if (rec.resetAt < Date.now()) { siteLoginFails.delete(ip); return false; }
+  return rec.count >= 10;
+}
+function noteSiteLoginFail(ip) {
+  const now = Date.now();
+  let rec = siteLoginFails.get(ip);
+  if (!rec || rec.resetAt < now) rec = { count: 0, resetAt: now + 10 * 60 * 1000 };
+  rec.count += 1;
+  siteLoginFails.set(ip, rec);
+  if (siteLoginFails.size > 2000) {
+    for (const [k, v] of siteLoginFails) { if (v.resetAt < now) siteLoginFails.delete(k); }
+  }
+}
+
+// === API: 可用的反向登录站点列表（登录弹窗用） ===
+function handleIdentitySites(req, res) {
+  sendJSON(res, 200, {
+    success: true,
+    sites: identitySites().map(s => ({
+      id: s.id,
+      name: s.name,
+      url: s.url || '',
+      avatar: s.avatar || ''
+    }))
+  });
+}
+
+// === API: 外部站点账号登录本站 ===
+async function handleSiteLogin(req, res) {
+  try {
+    const ip = clientIp(req);
+    if (siteLoginBlocked(ip)) {
+      return sendJSON(res, 429, { success: false, error: '尝试次数过多，请 10 分钟后再试' });
+    }
+    const body = await readBody(req);
+    const siteId = String(body.siteId || '').trim();
+    const sourceUsername = String(body.username || '').trim();
+    const password = String(body.password || '');
+    if (!siteId || !sourceUsername || !password) {
+      return sendJSON(res, 400, { success: false, error: '请输入站点账号和密码' });
+    }
+    const site = identitySites().find(s => s.id === siteId);
+    if (!site) {
+      return sendJSON(res, 404, { success: false, error: '该站点未开通账号登录' });
+    }
+    const verifyUrl = String(site.identityVerifyUrl);
+    if (!/^https:\/\//i.test(verifyUrl) && !/^http:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/i.test(verifyUrl)) {
+      return sendJSON(res, 400, { success: false, error: '站点校验接口必须使用 HTTPS' });
+    }
+
+    // 签名：HMAC-SHA256(secret, siteId + "\n" + 小写用户名 + "\n" + timestamp + "\n" + nonce)
+    const timestamp = String(Date.now());
+    const nonce = crypto.randomBytes(12).toString('hex');
+    const signBase = [site.id, sourceUsername.toLowerCase(), timestamp, nonce].join('\n');
+    const signature = crypto.createHmac('sha256', site.identitySecret).update(signBase).digest('hex');
+
+    let payload = null;
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      const r = await fetch(verifyUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Yaoling-Site': site.id,
+          'X-Yaoling-Timestamp': timestamp,
+          'X-Yaoling-Nonce': nonce,
+          'X-Yaoling-Signature': signature
+        },
+        body: JSON.stringify({
+          site: site.id, username: sourceUsername, password,
+          timestamp, nonce, signature
+        }),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      payload = await r.json().catch(() => null);
+    } catch (e) {
+      console.error('[SiteLogin] 站点校验请求失败:', site.id, e.message);
+      return sendJSON(res, 502, { success: false, error: '站点认证服务无响应，请稍后再试' });
+    }
+
+    const info = payload && payload.success ? (payload.user || payload) : null;
+    if (!info) {
+      noteSiteLoginFail(ip);
+      return sendJSON(res, 401, {
+        success: false,
+        error: (payload && (payload.error || payload.message)) || '站点账号或密码错误'
+      });
+    }
+    const returnedName = String(info.username || info.account || '').trim();
+    if (!returnedName || returnedName.toLowerCase() !== sourceUsername.toLowerCase()) {
+      noteSiteLoginFail(ip);
+      return sendJSON(res, 401, { success: false, error: '站点返回的身份与登录账号不一致' });
+    }
+
+    const users = getUsers();
+    const identities = getIdentities();
+    const key = identityKey(site.id, sourceUsername);
+    let localUsername = identities[key] || '';
+    let user = localUsername ? users[localUsername] : null;
+
+    // 兼容历史上手工建立的外部账号记录
+    if (!user) {
+      const matched = Object.values(users).find(u => u && u.externalIdentity
+        && u.externalIdentity.siteId === site.id
+        && String(u.externalIdentity.username || '').toLowerCase() === sourceUsername.toLowerCase());
+      if (matched) { user = matched; localUsername = matched.username; }
+    }
+
+    const nickname = String(info.nickname || info.name || sourceUsername).trim().slice(0, 20) || sourceUsername;
+    const avatarUrl = String(info.avatar || info.avatar_url || '');
+
+    if (!user) {
+      // 首次登录：按站点前缀建独立账号，避免与本站同名账号混淆/冒用
+      const prefix = String(site.identityPrefix || 'site').trim().toLowerCase();
+      const base = (prefix + '_' + sanitizeAccountPart(sourceUsername)).slice(0, 24);
+      let candidate = base;
+      let n = 1;
+      const taken = (name) => !!users[name] || Object.values(identities).includes(name);
+      while (taken(candidate)) {
+        n += 1;
+        if (n > 99) return sendJSON(res, 500, { success: false, error: '账号创建失败，请联系管理员' });
+        candidate = base.slice(0, 20) + '_' + n;
+      }
+      user = {
+        id: nextUserId(users),
+        username: candidate,
+        nickname,
+        password: '',
+        passwordHashed: false,
+        avatar: /^https?:\/\//i.test(avatarUrl) ? avatarUrl : '',
+        signature: site.name + ' 账号',
+        email: '',
+        createdAt: Date.now(),
+        joinedAt: Date.now(),
+        loginCount: 0,
+        sites: [],
+        nicknameCustomized: false,
+        externalIdentity: {
+          siteId: site.id,
+          siteName: site.name,
+          username: sourceUsername,
+          uid: String(info.uid || info.id || '')
+        }
+      };
+      users[candidate] = user;
+      localUsername = candidate;
+      console.log('[SiteLogin] 新建外部站点账号:', site.id, sourceUsername, '→', candidate);
+    } else {
+      // 老账号：只同步用户没自定义过的昵称/头像
+      if (!user.nicknameCustomized && nickname) user.nickname = nickname;
+      if (!user.avatarCustomized && /^https?:\/\//i.test(avatarUrl)) user.avatar = avatarUrl;
+      user.externalIdentity = {
+        siteId: site.id,
+        siteName: site.name,
+        username: sourceUsername,
+        uid: String(info.uid || info.id || (user.externalIdentity && user.externalIdentity.uid) || '')
+      };
+    }
+
+    if (isBanned(user)) {
+      return sendJSON(res, 403, { success: false, error: '该账号已被封禁，请联系管理员' });
+    }
+
+    user.loginCount = (user.loginCount || 0) + 1;
+    user.lastLoginAt = Date.now();
+    users[localUsername] = user;
+    identities[key] = localUsername;
+    saveUsers(users);
+    saveIdentities(identities);
+
+    const token = generateToken();
+    const tokens = getTokens();
+    tokens[token] = {
+      username: localUsername,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + PASS_TOKEN_TTL,
+      type: 'pass'
+    };
+    for (const t in tokens) {
+      if (tokens[t].expiresAt < Date.now()) delete tokens[t];
+    }
+    saveTokens(tokens);
+    setCookie(res, 'yaoling_token', token, { maxAge: Math.floor(PASS_TOKEN_TTL / 1000), sameSite: 'lax' });
+    siteLoginFails.delete(ip);
+    // 本站以该站账号身份登录，等价于该站点的一次 SSO 登录
+    siteGrantTouch(user, site.id);
+    saveSingleUser(user);
+    auditLog('site_login', { id: user.id, username: localUsername, site: site.id, via: 'site_account', ip: ip });
+    console.log('[SiteLogin] 站点账号登录成功:', site.id, sourceUsername, '→', localUsername);
+    sendJSON(res, 200, {
+      success: true,
+      token,
+      identitySite: site.id,
+      user: {
+        id: user.id, username: user.username, nickname: user.nickname,
+        email: user.email, loginCount: user.loginCount,
+        sites: user.sites || [],
+        avatar: getAvatarUrl(user),
+        createdAt: user.createdAt,
+        isAdmin: isAdmin(user)
+      }
+    });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
 // === API: 获取允许的站点列表 ===
 function handleGetSites(req, res) {
   const settledSites = getSites();
@@ -2086,7 +3585,7 @@ function handleGetSites(req, res) {
   sendJSON(res, 200, {
     success: true,
     sites: builtInSites,
-    settledSites: settledSites.filter(s => s.approved)
+    settledSites: settledSites.filter(s => s.approved).map(publicSite)
   });
 }
 
@@ -2195,6 +3694,8 @@ async function handleUploadAvatar(req, res) {
     const users = getUsers();
     users[auth.user.username].avatar = '/uploads/avatars/' + filename;
     saveUsers(users);
+    auditLog('avatar', { id: auth.user.id, username: auth.user.username, nickname: auth.user.nickname, email: auth.user.email || '', ip: clientIp(req) });
+    pushProfileToSites(users[auth.user.username], ['avatar']);
     console.log('[Pass] 头像上传:', auth.user.username, filename);
     sendJSON(res, 200, { success: true, avatar: getAvatarUrl(users[auth.user.username]) });
   } catch (e) {
@@ -2239,7 +3740,7 @@ function handleSiteList(req, res) {
   const sites = getSites();
   sendJSON(res, 200, {
     success: true,
-    sites: sites.filter(s => s.approved)
+    sites: sites.filter(s => s.approved).map(publicSite)
   });
 }
 
@@ -2356,6 +3857,8 @@ async function handleUpdateNickname(req, res) {
     user.nickname = nickname;
     users[auth.user.username] = user;
     saveUsers(users);
+    auditLog('nickname', { id: user.id, username: user.username, nickname: nickname, email: user.email || '', ip: clientIp(req) });
+    pushProfileToSites(user, ['nickname']);
     console.log('[Pass] 用户修改昵称:', auth.user.username, '->', nickname);
     sendJSON(res, 200, {
       success: true,
@@ -2556,6 +4059,8 @@ async function handleUpdateEmail(req, res) {
     entry.used = true;
     user.email = newEmail;
     saveUsers(users);
+    auditLog('email', { id: user.id, username: user.username, nickname: user.nickname, email: newEmail, ip: clientIp(req) });
+    pushProfileToSites(user, ['email']);
     console.log('[Pass] 改绑邮箱:', user.username, '->', newEmail);
     sendJSON(res, 200, { success: true, message: '邮箱已更新', email: newEmail });
   } catch (e) {
@@ -3541,6 +5046,43 @@ async function handleAdminSiteUpdate(req, res, siteId) {
     if (body.avatar !== undefined) sites[idx].avatar = body.avatar;
     if (body.ssoCompatible !== undefined) sites[idx].ssoCompatible = !!body.ssoCompatible;
     if (body.approved !== undefined) sites[idx].approved = !!body.approved;
+
+    // === 反向 SSO（站点自有账号登录本站）配置 ===
+    if (body.identityPrefix !== undefined) {
+      const prefix = String(body.identityPrefix || '').trim().toLowerCase();
+      if (prefix && !/^[a-z0-9_]{2,12}$/.test(prefix)) {
+        return sendJSON(res, 400, { success: false, error: '账号前缀只能用 2-12 位小写字母、数字或下划线' });
+      }
+      if (prefix && sites.some((s, i) => i !== idx && s.identityLogin && String(s.identityPrefix || '').toLowerCase() === prefix)) {
+        return sendJSON(res, 409, { success: false, error: '该账号前缀已被其他已开通站点占用' });
+      }
+      sites[idx].identityPrefix = prefix;
+    }
+    if (body.identityVerifyUrl !== undefined) {
+      const v = String(body.identityVerifyUrl || '').trim();
+      if (v && !/^https?:\/\/.+/i.test(v)) {
+        return sendJSON(res, 400, { success: false, error: '请输入有效的校验接口地址（以 http:// 或 https:// 开头）' });
+      }
+      sites[idx].identityVerifyUrl = v;
+    }
+    if (body.identitySecret !== undefined) {
+      sites[idx].identitySecret = String(body.identitySecret || '').trim();
+    }
+    if (body.identityLogin !== undefined) {
+      const on = !!body.identityLogin;
+      if (on) {
+        if (!sites[idx].identityVerifyUrl) {
+          return sendJSON(res, 400, { success: false, error: '开通前请填写站点校验接口地址' });
+        }
+        if (!sites[idx].identitySecret) {
+          sites[idx].identitySecret = crypto.randomBytes(24).toString('hex');
+        }
+        if (!sites[idx].identityPrefix) {
+          return sendJSON(res, 400, { success: false, error: '开通前请设置账号前缀' });
+        }
+      }
+      sites[idx].identityLogin = on;
+    }
     sites[idx].updatedAt = Date.now();
     sites[idx].updatedBy = admin.user.username;
     saveSites(sites);
@@ -3733,11 +5275,135 @@ function handleAdminUserDelete(req, res, usernameRaw) {
   if (!user) {
     return sendJSON(res, 404, { success: false, error: '账号不存在' });
   }
+  backupUser(user, 'deleted');
   delete users[username];
   saveUsers(users);
   clearUserTokens(username);
+  auditLog('delete', { id: user.id, username: username, nickname: user.nickname, email: user.email || '', by: admin.user.username, ip: clientIp(req) });
   console.log('[Pass] 管理员删除账号:', username);
   sendJSON(res, 200, { success: true, message: '账号已删除' });
+}
+
+// === API: 开发者应用（OAuth2 客户端）管理 ===
+function handleMyOAuthClients(req, res) {
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录' });
+  const map = getOAuthClientsMap();
+  const clients = Object.keys(map)
+    .filter(id => map[id] && map[id].owner === auth.user.username)
+    .map(id => ({
+      clientId: id,
+      name: map[id].name || id,
+      secret: map[id].secret,
+      redirectUris: Array.isArray(map[id].redirectUris) ? map[id].redirectUris : [],
+      createdAt: map[id].createdAt || null,
+      lastUsedAt: map[id].lastUsedAt || null
+    }))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const redirectBase = 'https://xiaoheiwo.cn/api/yaoLing/oauth2/authorize';
+  sendJSON(res, 200, { success: true, clients, limit: OAUTH_CLIENT_LIMIT, authorizeUrl: redirectBase });
+}
+
+async function handleCreateOAuthClient(req, res) {
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录' });
+  try {
+    const body = await readBody(req);
+    const name = String(body.name || '').trim();
+    if (!name) return sendJSON(res, 400, { success: false, error: '请填写应用名称' });
+    if (name.length > 30) return sendJSON(res, 400, { success: false, error: '应用名称不能超过 30 个字符' });
+    const normalized = normalizeRedirectUris(body.redirectUris);
+    if (normalized.error) return sendJSON(res, 400, { success: false, error: normalized.error });
+
+    const map = getOAuthClientsMap();
+    const mine = Object.keys(map).filter(id => map[id] && map[id].owner === auth.user.username);
+    if (mine.length >= OAUTH_CLIENT_LIMIT) {
+      return sendJSON(res, 400, { success: false, error: '最多创建 ' + OAUTH_CLIENT_LIMIT + ' 个应用' });
+    }
+    const clientId = 'oc_' + crypto.randomBytes(8).toString('hex');
+    const secret = 'sec_' + crypto.randomBytes(24).toString('hex');
+    map[clientId] = {
+      clientId,
+      name,
+      secret,
+      redirectUris: normalized.uris,
+      owner: auth.user.username,
+      createdAt: Date.now(),
+      lastUsedAt: 0
+    };
+    saveOAuthClientsMap(map);
+    auditLog('oauth_client_create', { id: auth.user.id, username: auth.user.username, clientId, name, ip: clientIp(req) });
+    sendJSON(res, 201, { success: true, client: { clientId, name, secret, redirectUris: normalized.uris, createdAt: map[clientId].createdAt } });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
+async function handleUpdateOAuthClient(req, res) {
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录' });
+  try {
+    const body = await readBody(req);
+    const clientId = String(body.clientId || '').trim();
+    const map = getOAuthClientsMap();
+    const app = map[clientId];
+    if (!app || app.owner !== auth.user.username) {
+      return sendJSON(res, 404, { success: false, error: '应用不存在' });
+    }
+    const name = String(body.name || app.name).trim();
+    if (!name) return sendJSON(res, 400, { success: false, error: '请填写应用名称' });
+    if (name.length > 30) return sendJSON(res, 400, { success: false, error: '应用名称不能超过 30 个字符' });
+    const normalized = normalizeRedirectUris(body.redirectUris === undefined ? app.redirectUris : body.redirectUris);
+    if (normalized.error) return sendJSON(res, 400, { success: false, error: normalized.error });
+    app.name = name;
+    app.redirectUris = normalized.uris;
+    map[clientId] = app;
+    saveOAuthClientsMap(map);
+    sendJSON(res, 200, { success: true, client: { clientId, name: app.name, secret: app.secret, redirectUris: app.redirectUris } });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
+async function handleRotateOAuthClient(req, res) {
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录' });
+  try {
+    const body = await readBody(req);
+    const clientId = String(body.clientId || '').trim();
+    const map = getOAuthClientsMap();
+    const app = map[clientId];
+    if (!app || app.owner !== auth.user.username) {
+      return sendJSON(res, 404, { success: false, error: '应用不存在' });
+    }
+    app.secret = 'sec_' + crypto.randomBytes(24).toString('hex');
+    map[clientId] = app;
+    saveOAuthClientsMap(map);
+    auditLog('oauth_client_rotate', { id: auth.user.id, username: auth.user.username, clientId, ip: clientIp(req) });
+    sendJSON(res, 200, { success: true, secret: app.secret });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
+}
+
+async function handleDeleteOAuthClient(req, res) {
+  const auth = verifyAuth(req);
+  if (!auth) return sendJSON(res, 401, { success: false, error: '请先登录' });
+  try {
+    const body = await readBody(req);
+    const clientId = String(body.clientId || '').trim();
+    const map = getOAuthClientsMap();
+    const app = map[clientId];
+    if (!app || app.owner !== auth.user.username) {
+      return sendJSON(res, 404, { success: false, error: '应用不存在' });
+    }
+    delete map[clientId];
+    saveOAuthClientsMap(map);
+    auditLog('oauth_client_delete', { id: auth.user.id, username: auth.user.username, clientId, ip: clientIp(req) });
+    sendJSON(res, 200, { success: true });
+  } catch (e) {
+    sendJSON(res, 500, { success: false, error: e.message });
+  }
 }
 
 // === API: OAuth 授权 ===
@@ -3749,7 +5415,8 @@ async function handleOAuthAuthorize(req, res) {
   try {
     const body = await readBody(req);
     const { clientId, redirectUri } = body;
-    if (!clientId || !OAUTH_CLIENTS[clientId]) {
+    const app = OAUTH_CLIENTS[clientId] || findOAuth2Client(clientId);
+    if (!clientId || !app) {
       return sendJSON(res, 400, { success: false, error: '无效的客户端ID' });
     }
     const code = crypto.randomBytes(16).toString('hex');
@@ -3774,7 +5441,8 @@ async function handleOAuthToken(req, res) {
     if (!code || !clientId || !clientSecret) {
       return sendJSON(res, 400, { success: false, error: '缺少必要参数' });
     }
-    if (!OAUTH_CLIENTS[clientId] || OAUTH_CLIENTS[clientId].secret !== clientSecret) {
+    const app = OAUTH_CLIENTS[clientId] || findOAuth2Client(clientId);
+    if (!app || app.secret !== clientSecret) {
       return sendJSON(res, 401, { success: false, error: '客户端凭证无效' });
     }
     const entry = oauthCodes.get(code);
@@ -3839,7 +5507,7 @@ function handleOAuth2Authorize(req, res, url) {
   const clientId = params.get('client_id');
   const redirectUri = params.get('redirect_uri');
   const state = params.get('state') || '';
-  const client = OAUTH2_CLIENTS[clientId];
+  const client = findOAuth2Client(clientId);
   const deny = (msg) => {
     console.log('[OAuth2] 拒绝:', clientId, msg);
     if (redirectUri) {
@@ -3848,7 +5516,8 @@ function handleOAuth2Authorize(req, res, url) {
       sendJSON(res, 400, { success: false, error: msg });
     }
   };
-  if (!client || !client.redirectUris.includes(redirectUri)) return deny('redirect_uri 不在白名单');
+  if (!client) return deny('应用不存在或已被删除');
+  if (!client.redirectUris.includes(redirectUri)) return deny('redirect_uri 不在白名单');
   if (params.get('response_type') !== 'code') return deny('仅支持授权码模式');
   const auth = verifyAuth(req);
   if (!auth) {
@@ -3862,6 +5531,11 @@ function handleOAuth2Authorize(req, res, url) {
     redirectUri,
     expiresAt: Date.now() + 10 * 60 * 1000
   });
+  // 记录应用最近使用时间（仅用户自建应用有记录）
+  try {
+    const map = getOAuthClientsMap();
+    if (map[clientId]) { map[clientId].lastUsedAt = Date.now(); saveOAuthClientsMap(map); }
+  } catch (e) { }
   console.log('[OAuth2] 授权码签发:', auth.user.username, '→', clientId);
   redirect302(res, redirectUri + (redirectUri.includes('?') ? '&' : '?') + 'code=' + code + '&state=' + encodeURIComponent(state));
 }
@@ -3922,7 +5596,7 @@ async function handleOAuth2Token(req, res) {
   try {
     const body = await readForm(req);
     const { grant_type, code, redirect_uri, client_id, client_secret } = body;
-    const client = OAUTH2_CLIENTS[client_id];
+    const client = findOAuth2Client(client_id);
     if (!client || client.secret !== client_secret) return sendJSON(res, 401, { error: 'invalid_client' });
     if (grant_type !== 'authorization_code') return sendJSON(res, 400, { error: 'unsupported_grant_type' });
     const entry = oauth2Codes.get(code);
@@ -3972,16 +5646,76 @@ function handleDocs(req, res) {
   sendJSON(res, 200, {
     success: true,
     docs: {
-      title: '妖灵社区通行证 SSO 接入说明',
-      version: '1.1',
+      title: '小黑窝通行证 · 接入文档',
+      version: '2.0',
       baseUrl: 'https://xiaoheiwo.cn/api/yaoLing',
+      quickStart: [
+        '在下方「开发者应用」创建应用，拿到 client_id 与 client_secret，并登记回调地址',
+        '站点登录页放一个「用小黑窝通行证登录」按钮，跳到 /api/yaoLing/oauth2/authorize（带 client_id、redirect_uri、response_type=code、state）',
+        '用户登录并确认后，浏览器带 code 回到你的回调地址',
+        '后端用 code 换 access_token，再调 /api/yaoLing/oauth2/userinfo 拿资料，建立本站会话',
+        '不想让用户点按钮就走免登录跳转 /api/yaoLing/sso/launch，已登录时直接带票跳回'
+      ],
+      sections: [
+        {
+          title: 'OAuth2 授权登录',
+          items: [
+            { method: 'GET', path: '/oauth2/authorize', desc: '浏览器跳转，开始授权。参数 client_id、redirect_uri、response_type=code、state' },
+            { method: 'POST', path: '/oauth2/token', desc: '用授权码换令牌。表单参数 grant_type=authorization_code、code、redirect_uri、client_id、client_secret' },
+            { method: 'GET', path: '/oauth2/userinfo', desc: '取用户资料。请求头 Authorization: Bearer <access_token>，返回 id、login、name、email、avatar_url' }
+          ]
+        },
+        {
+          title: '免登录跳转（可选）',
+          items: [
+            { method: 'GET', path: '/sso/launch?site=&redirect=', desc: '站点直达：已登录 302 带 sso_ticket 回跳，未登录先登录再自动继续' },
+            { method: 'POST', path: '/verify', desc: '用 sso_ticket 换 siteToken（一次性，2 分钟有效）' },
+            { method: 'POST', path: '/verify/siteToken', desc: '站点后端校验 siteToken 并取用户资料（一次性，30 分钟有效）' },
+            { method: 'GET', path: '/sso/me?siteToken=', desc: '用 siteToken 拉最新资料（不消费令牌，30 分钟内可重复调用）' }
+          ]
+        },
+        {
+          title: '账号与资料',
+          items: [
+            { method: 'GET', path: '/user', desc: '取当前登录用户（含头像、邮箱掩码、授权站点）' },
+            { method: 'POST', path: '/login', desc: '账号密码登录，参数 username、password' },
+            { method: 'POST', path: '/logout', desc: '退出登录，同时作废该账号所有站点令牌' },
+            { method: 'GET', path: '/sso/status', desc: '查询登录态，返回 loggedIn 与 user，支持带 Cookie 跨域' }
+          ]
+        },
+        {
+          title: '开发者应用管理（需登录）',
+          items: [
+            { method: 'GET', path: '/oauth/clients', desc: '列出我创建的 OAuth2 应用' },
+            { method: 'POST', path: '/oauth/clients', desc: '创建应用，参数 name、redirectUris（最多 5 条）' },
+            { method: 'POST', path: '/oauth/clients/update', desc: '修改名称与回调地址' },
+            { method: 'POST', path: '/oauth/clients/rotate', desc: '重置 client_secret' },
+            { method: 'POST', path: '/oauth/clients/delete', desc: '删除应用，立即失效' }
+          ]
+        },
+        {
+          title: '错误码',
+          items: [
+            { method: 'ERR', path: 'invalid_client', desc: 'client_id 或 client_secret 不正确，或应用已被删除' },
+            { method: 'ERR', path: 'redirect_uri', desc: '回调地址不在应用登记的白名单里' },
+            { method: 'ERR', path: 'invalid_grant', desc: '授权码无效、已过期或已被使用' },
+            { method: 'ERR', path: 'invalid_token', desc: 'access_token 无效或已过期（有效期 24 小时）' }
+          ]
+        }
+      ],
+      snippets: {
+        authorize: 'GET https://xiaoheiwo.cn/api/yaoLing/oauth2/authorize?client_id=oc_xxxxxxxx&redirect_uri=https%3A%2F%2Fyour.site%2Fcallback&response_type=code&state=abc123',
+        token: 'POST https://xiaoheiwo.cn/api/yaoLing/oauth2/token\nContent-Type: application/x-www-form-urlencoded\n\ngrant_type=authorization_code&code=CODE&redirect_uri=https://your.site/callback&client_id=oc_xxxxxxxx&client_secret=sec_xxxxxxxx',
+        userinfo: 'GET https://xiaoheiwo.cn/api/yaoLing/oauth2/userinfo\nAuthorization: Bearer ACCESS_TOKEN\n\n// return\n{\n  "id": 123456789,\n  "login": "example",\n  "name": "example",\n  "email": "user@example.com",\n  "avatar_url": "https://xiaoheiwo.cn/api/yaoLing/avatar/YaoLing-00001"\n}',
+        sdk: '<script src="https://xiaoheiwo.cn/xiaoheiwo/js/sso-client.js"><\/script>\n<script>\nYaolingSSO.init({\n  site: "oc_xxxxxxxx",\n  onLogin: function (user) { /* 建本站会话 */ },\n  onLogout: function () { /* 单点退出 */ },\n  onProfile: function (user) { /* 昵称头像更新 */ }\n});\nYaolingSSO.login();\n<\/script>'
+      },
       steps: [
-        '1. 第三方站点引导用户跳转到妖灵社区登录页',
-        '2. 用户在妖灵社区注册/登录通行证',
-        '3. 妖灵社区前端调用 verify 接口生成 siteToken',
-        '4. 前端将 siteToken 通过 URL 参数 yaoling_sso 传递给第三方站点',
-        '5. 第三方站点后端调用 verify/siteToken 接口验证 siteToken 获取用户信息',
-        '6. siteToken 一次性有效（30分钟过期），验证后立即失效'
+        '第三方站点引导用户跳转到妖灵社区登录页',
+        '用户在妖灵社区注册/登录通行证',
+        '妖灵社区前端调用 verify 接口生成 siteToken',
+        '前端将 siteToken 通过 URL 参数 yaoling_sso 传递给第三方站点',
+        '第三方站点后端调用 verify/siteToken 接口验证 siteToken 获取用户信息',
+        'siteToken 一次性有效（30分钟过期），验证后立即失效'
       ],
       apis: {
         'POST https://xiaoheiwo.cn/api/yaoLing/sendCode': '发送注册验证码（参数: email）',
@@ -3997,10 +5731,41 @@ function handleDocs(req, res) {
         'POST https://xiaoheiwo.cn/api/yaoLing/oauth/token': 'OAuth换取Token（参数: code, clientId, clientSecret）',
         'POST https://xiaoheiwo.cn/api/yaoLing/oauth/userinfo': 'OAuth获取用户信息（参数: accessToken）',
         'POST https://xiaoheiwo.cn/api/yaoLing/sites/submit': '提交入驻申请（参数: url, name, description, avatar, ssoCompatible）',
-        'GET  https://xiaoheiwo.cn/api/yaoLing/sites/list': '获取已入驻站点列表'
+        'GET  https://xiaoheiwo.cn/api/yaoLing/sites/list': '获取已入驻站点列表',
+        'GET  https://xiaoheiwo.cn/api/yaoLing/identity-sites': '获取已开通反向登录的站点列表',
+        'POST https://xiaoheiwo.cn/api/yaoLing/siteLogin': '外部站点账号登录本站（参数: siteId, username, password）',
+        'GET  https://xiaoheiwo.cn/api/yaoLing/sso/status': '查询当前是否已登录通行证（返回 loggedIn、user，支持带 Cookie 跨域）',
+        'GET  https://xiaoheiwo.cn/api/yaoLing/sso/launch?site=&redirect=': '跨站免登录：已登录直接带 sso_ticket 跳回站点，未登录先去登录再跳回',
+        'POST https://xiaoheiwo.cn/api/yaoLing/verify': '用 sso_ticket 换 siteToken（参数: ticket, site）',
+        'GET  https://xiaoheiwo.cn/api/yaoLing/sso/me?siteToken=': '站点拉取最新资料（昵称/头像/邮箱，不消费令牌）',
+        'GET  https://xiaoheiwo.cn/api/yaoLing/sso/grants': '查看当前账号已授权的站点与最近使用时间（需登录）',
+        'GET  https://xiaoheiwo.cn/api/yaoLing/sso/activity': '查看最近 SSO 登录记录（需登录）',
+        'POST https://xiaoheiwo.cn/api/yaoLing/sso/revoke': '撤销授权（参数: site 或 all=true，需登录）'
       },
       ssoFlow: '用户跳转妖灵社区 → 登录通行证 → 妖灵前端调用 verify 生成 siteToken → 跳转第三方站点?yaoling_sso=xxx → 第三方后端调用 verify/siteToken 验证 → 获取用户信息完成登录',
+      reverseSso: {
+        title: '反向 SSO：站点自有账号登录小黑窝',
+        flow: '用户在小黑窝登录弹窗选择站点并输入站点账号密码 → 小黑窝服务端按共享密钥签名调用站点校验接口 → 站点校验通过返回用户资料 → 小黑窝为该站点账号建立/复用独立通行证账号并登录',
+        partnerApi: 'POST <站点校验接口> Content-Type: application/json',
+        requestHeaders: {
+          'X-Yaoling-Site': '站点 ID（后台登记后由小黑窝提供）',
+          'X-Yaoling-Timestamp': '毫秒时间戳',
+          'X-Yaoling-Nonce': '一次性随机串',
+          'X-Yaoling-Signature': 'HMAC-SHA256(共享密钥, siteId + "\n" + 小写用户名 + "\n" + timestamp + "\n" + nonce) 的十六进制小写'
+        },
+        requestBody: { site: '站点 ID', username: '站点用户名', password: '用户密码', timestamp: '同请求头', nonce: '同请求头', signature: '同请求头' },
+        responseBody: { success: true, user: { username: '必须是请求里的用户名', nickname: '昵称', avatar: 'https://...', uid: '站点内用户 ID' } },
+        notes: [
+          '站点必须先校验签名与时间戳（建议 ±5 分钟）并拒绝重放 nonce，再校验账号密码。',
+          '校验失败返回 { success: false, error: "提示文案" }，小黑窝会把 error 原样提示给用户。',
+          '导入账号使用「站点前缀_站点用户名」作为本站用户名，与本站同名账号彼此独立，不会互相登录。',
+          '密码仅用于本次校验转发，小黑窝不落库；校验接口必须为 HTTPS。'
+        ]
+      },
       avatarSync: '通行证头像通过 /api/yaoLing/avatar/:userId 获取，SSO登录时 avatar 字段同步返回',
+      autoLogin: '跨站免登录：站点跳转 /api/yaoLing/sso/launch?site=<站点ID>&redirect=<站点回跳地址>，已登录会 302 带 sso_ticket 回到站点，站点用它 POST /verify 换 siteToken 即完成登录；未登录会先跳通行证登录页并在登录后自动继续。也可直接引入 /xiaoheiwo/js/sso-client.js 调用 YaolingSSO.init({site, onLogin, onLogout})。',
+      profileSync: '资料同步：后台给站点配置 profileWebhook 后，用户改昵称/头像/邮箱会 POST 事件 {event:"profile.update", changed, user}，请求头 X-Yaoling-Signature 为 HMAC-SHA256(共享密钥, 原始 body)；站点也可用 siteToken 调 sso/me 主动拉取。',
+      singleLogout: '单点退出：本站退出会同时作废该账号的全部站点令牌，站点轮询 sso/status 得到 loggedIn=false 时应清理本地登录态。',
       siteTokenNote: 'siteToken 为一次性票据，有效期30分钟，验证后立即失效。第三方站点应在用户首次到达时立即验证并建立本站登录态。'
     }
   });

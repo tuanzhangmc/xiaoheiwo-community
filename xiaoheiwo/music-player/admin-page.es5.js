@@ -8,10 +8,7 @@ function _iterableToArray(r) { var e = "undefined" != typeof Symbol && r[Symbol.
 function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
 function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
 function _asyncToGenerator(n) { return function () { var t = this, e = arguments; return new Promise(function (r, o) { var a = n.apply(t, e); function _next(n) { asyncGeneratorStep(a, r, o, _next, _throw, "next", n); } function _throw(n) { asyncGeneratorStep(a, r, o, _next, _throw, "throw", n); } _next(void 0); }); }; }
-/* 音乐管理后台 · 页面主脚本（现代版）
-   本文件内容原为 xiaoheiwo/music-player/admin.html 的内联脚本块，为兼容老设备内核而抽为外部文件。
-   现代设备加载本文件；老设备（iOS 6 / Android 5 等）加载同名 .es5.js 产物。
-   真源路径：/xiaoheiwo/music-player/admin-page.js */
+/* 音乐管理后台 · 页面主脚本（现 */
 
 (function () {
   'use strict';

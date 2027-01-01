@@ -1,33 +1,3 @@
-/*!
- * 小黑窝社区 · 老设备能力补齐（legacy-polyfill）
- *
- * 目标：让 iOS 6.1.3（Safari 6）、Android 5（Chrome 37）等老内核能正常浏览本站的
- *       「静态内容页」（首页 / 角色档案 / 关于 / 故事 / 系列等），重在保功能与流畅性。
- *
- * 补齐范围（Safari 6 / Chrome 37 确认缺失、且 polyfill 后行为一致的能力）：
- *   - fetch            → XMLHttpRequest 实现（含 Response.json / .text / .ok / .status）
- *   - Promise          → 极简 A+ 风格实现（支持 then/catch/all/race/resolve/reject）
- *   - Object.assign
- *   - Array.from
- *   - Array.prototype.includes / indexOf 之外的现代查找
- *   - String.prototype.includes / startsWith / endsWith / repeat / trimStart
- *   - Object.entries / Object.values
- *   - Number.isNaN / isFinite
- *   - Math.trunc
- *   - NodeList.prototype.forEach / HTMLCollection.prototype.forEach（Safari 10 才支持）
- *   - Element.matches（webkit 前缀已带，此处补标准名）
- *   - Element.closest（Safari 9 才支持；站点全局点击处理依赖它，缺失会抛 TypeError）
- *   - requestAnimationFrame（老 Safari 有 vendor 前缀版本）
- *   - CSS.escape（用属性转义实现）
- *
- * 不补齐（语法级无法 polyfill）：
- *   - ES6 语法本身（let/const/箭头函数/class/模板字符串/async-await）
- *     → 聊天室主程序与插件加载器是全量 ES6，老设备不加载它们（见 legacy-guard 的分流逻辑）
- *   - CSS 变量 / flex / grid / WebP / WOFF2 → 由 legacy.css 与图片兜底方案处理
- *
- * 约束：本文件必须完全使用 ES5 语法（var / function / 字符串拼接），
- *       因为它会在 iOS 6 这类内核上被解析执行。
- */
 (function () {
     'use strict';
 
@@ -49,10 +19,7 @@
     if (typeof w.Promise === 'undefined') {
         var PENDING = 0, FULFILLED = 1, REJECTED = 2;
 
-        /* 注意：schedule / flush / handle 必须定义在 LegacyPromise 构造函数「之外」，
-         * 因为原型方法 then() 也要调用它们；若定义在构造函数内部，
-         * then() 会抛 ReferenceError，且该异常会被构造函数自身的 try/catch 吞掉，
-         * 结果是 promise 被静默置为 rejected —— .then 回调永不触发且无任何报错。 */
+        /* schedule / flush */
         function schedule(fn) {
             if (typeof setTimeout === 'function') {
                 setTimeout(fn, 0);
@@ -276,7 +243,6 @@
         };
     });
 
-    /* ---------- 4. Array.from ---------- */
     def(Array, 'from', function () {
         return function (source, mapFn, thisArg) {
             var out = [];
@@ -298,7 +264,6 @@
         };
     });
 
-    /* ---------- 5. 数组/字符串的现代方法 ---------- */
     def(Array.prototype, 'includes', function () {
         return function (search, fromIndex) {
             if (this.length === 0) return false;
@@ -392,7 +357,6 @@
         };
     });
 
-    /* ---------- 7. Number / Math ---------- */
     def(Number, 'isNaN', function () {
         return function (v) { return typeof v === 'number' && isNaN(v); };
     });
@@ -422,9 +386,7 @@
         w.Element.prototype.matches = w.Element.prototype.msMatchesSelector ||
             w.Element.prototype.webkitMatchesSelector || function () { return false; };
     }
-    /* closest：Safari 9 才支持，iOS 6 没有。
-       站点 script.js 的全局点击处理用了 e.target.closest(...)，缺它会直接抛 TypeError，
-       导致该点击监听器整段失效（点汉堡菜单这类全局交互会没反应）。 */
+    /* closest */
     if (w.Element && !w.Element.prototype.closest) {
         w.Element.prototype.closest = function (selector) {
             var el = this;
@@ -460,7 +422,6 @@
         }
     }
 
-    /* ---------- 11. CSS.escape ---------- */
     if (w.CSS && !w.CSS.escape && doc.createElement) {
         w.CSS.escape = function (value) {
             if (typeof value !== 'string') return '';

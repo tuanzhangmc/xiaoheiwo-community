@@ -1,20 +1,4 @@
-/*!
- * 小黑窝社区 · 老设备样式兜底（legacy.css）
- *
- * 用途：iOS 6 / Android 5 等老内核不支持 CSS 变量（var(--*) 一旦出现在声明里，
- *       整条声明会被丢弃），也不支持 unprefixed flex / flex gap / position:sticky /
- *       backdrop-filter / aspect-ratio。本表把关键规则用字面量重写一遍，让页面
- *       在老设备上「能看、能点」，而不是塌成一片空白。
- *
- * 加载方式：由 legacy-polyfill.js 检测到老设备后动态注入本表（现代设备不受影响，
- *       不必为老设备多下载一份 CSS）。
- *
- * 约束：不得使用 CSS 变量、flex、grid、gap、sticky、clamp()、aspect-ratio、
- *       backdrop-filter —— 这些在老设备上会整条失效。
- *       布局一律用 block / inline-block / table / float 老写法。
- */
 
-/* ============ 1. 基础重置与排版 ============ */
 
 html.legacy-device body {
     -webkit-text-size-adjust: 100%;
@@ -78,11 +62,7 @@ html.legacy-device .navbar {
     z-index: 1000;
 }
 
-/* 导航沿用移动端「汉堡菜单」形态：
-   现代移动端 .nav-menu 默认 display:none，点汉堡才 .active 展开。
-   老设备不能用 table 把菜单强行摊开 —— 那会让导航变得很高并压住正文，
-   也会把 320px 宽的屏幕撑出横向滚动。
-   这里保留收起/展开行为，只把 flex 布局换成块级。 */
+/* 导航沿用移动端「汉堡菜单」形态 */
 
 html.legacy-device .nav-container {
     display: block;
@@ -222,9 +202,7 @@ html.legacy-device .rh-bubble-mark {
     margin-bottom: 8px;
 }
 
-/* 关键修复：.rh-reveal 初始 opacity:0，靠 JS 加 .is-in 才显现。
-   iOS 6 没有 IntersectionObserver，降级分支又依赖 NodeList.forEach（Safari 10 才支持），
-   导致 is-in 永远加不上 → 整页文字永久透明。这里强制显现。 */
+/* 关键修复 */
 
 html.legacy-device .rh-reveal {
     opacity: 1;
@@ -303,7 +281,6 @@ html.legacy-device .rh-paper::after {
     display: none;
 }
 
-/* ============ 5. 老设备禁用的高耗能效果 ============ */
 
 /* backdrop-filter 在老设备上不生效，但 blur 会持续占 GPU，这里统一关掉 */
 
@@ -407,13 +384,7 @@ html.legacy-device .rh-section-title {
 
 /* ============ 9. 浮层定位兜底（修横向溢出） ============ */
 
-/* 背景：老内核上这些浮层的定位声明不可靠 ——
-   1) .settings-panel 用 `top/left: 50%` + `transform: translate(-50%,-50%)` 居中，
-      而标准 transform 在 iOS 6 Safari 不被识别（只认 -webkit-transform）→ 面板不居中；
-   2) 窄屏媒体查询里用 `vw` 单位定宽，iOS 6 同样不认 → 整条 width 声明被丢弃；
-   3) 结果：面板与右下角浮动按钮跑到视口外，把文档撑宽近 600px，
-      移动端横向可拖动、页面看起来像被撕开。
-   这里全部改成「百分比 + 像素」的确定值，不依赖 transform / vw。 */
+/* 老内核上这些浮层的定位声明不可靠 */
 
 html.legacy-device html, html.legacy-device body {
     overflow-x: hidden;
@@ -486,17 +457,6 @@ html.legacy-device .floating-btn, html.legacy-device .to-top-btn, html.legacy-de
     right: 10px;
 }
 
-/* ============ 7. 公告弹窗：全屏遮罩 → 底部通知条 ============
- * announce.js 注入的公告弹窗在现代设备上是「全屏遮罩 + 居中卡片」：
- *   .lxh-announce-mask{position:fixed;inset:0;z-index:20000;display:flex;...}
- * 这套样式在老设备上有三处要命：
- *   1) inset 不被识别（iOS 6 没有 inset 简写）→ 遮罩定位失控；
- *   2) display:flex 不被识别 → 卡片内部布局塌掉；
- *   3) max-height:88vh 不被识别 → 卡片不被限高，「我知道了」按钮会被正文顶到视口外，
- *      公告一旦关不掉，这块 z-index:20000 的遮罩会吃掉整站所有点击 —— 表现为
- *      「汉堡菜单点不开」「页面按不动」。
- * 因此老设备上把它降级成屏幕底部的通知条：不覆盖页面、不锁滚动、按钮始终可见可点。
- * 规则特异性必须高于 announce.js 运行时注入的那份样式。 */
 
 html.legacy-device .lxh-announce-mask {
     position: fixed;
@@ -618,12 +578,6 @@ html.legacy-device body.lxh-announce-lock {
     overflow: auto !important;
 }
 
-/* ============ 8. 纯 CSS 交互平替 + 首屏瘦身 ============
- * 汉堡菜单与设置面板改由 <input type=checkbox> + :checked 驱动，零 JS 依赖：
- * iOS 6 原生支持 checkbox / :checked / <label for>，
- * 所以哪怕 script.es5.js 因任何原因没跑起来，这两个面板照样能开合。
- * 关键规则同时内联在 legacy-bootstrap 里（随 HTML 到达，不依赖本文件加载成功），
- * 这里再写一份完整版，保证外部 CSS 正常加载时效果一致。 */
 
 html.legacy-device .lg-toggle {
     position: absolute;
@@ -716,21 +670,7 @@ html.legacy-device .logo {
     font-family: 'PingFang SC', 'Microsoft YaHei', 'Heiti SC', Arial, sans-serif !important;
 }
 
-/* ============ 10. 2012 年设计观念皮肤（仅老设备）============
- * 设计参照 2012 年前后那一代 Web 站点的视觉语言：
- *   · 顶栏：深色实底 + 细亮色分隔线，取代现代的毛玻璃 + 大圆角 + 悬浮阴影
- *   · 按钮：轻微垂直渐变 + 1px 实边框 + 4px 小圆角（当年最典型的按钮质感）
- *   · 卡片：直角或 4px 微圆角 + 1px 灰边框 + 极浅阴影，靠边框而非阴影分层
- *   · 导航：大号文字 + 方形 hover 底色，不用胶囊圆角
- *   · 排版：正文行高放宽、标题加字间距，区块之间用实线分隔而非留白阴影
- *   · 色彩：饱和度略低的中性绿 + 米白纸面，替代现代的高透明毛玻璃
- * 只在 html.legacy-device 下生效，现代设备完全不受影响。
- *
- * 约束：不得使用 CSS 变量 / flex / grid / gap / clamp() / aspect-ratio /
- *       backdrop-filter —— 这些在老设备上整条失效。
- *       布局一律用 block / inline-block / float / table 老写法。 */
 
-/* ---- 10.1 页面底色与纸面 ---- */
 html.legacy-device body {
     background-image: none !important;
     color: #333333;
@@ -777,7 +717,6 @@ html.legacy-device body.dark-theme .container {
     border-color: #3d3d3d;
 }
 
-/* ---- 10.2 顶栏：深色实底导航条 ---- */
 html.legacy-device .navbar {
     background: #3f6b36;
     background-image: -webkit-linear-gradient(top, #4c7f41, #3a6331) !important;
@@ -965,7 +904,6 @@ html.legacy-device body.dark-theme .rh-paper {
     border-color: #454238;
 }
 
-/* ---- 10.5 标题 / 副标题 / 分隔线 ---- */
 html.legacy-device .title {
     font-size: 2.1rem;
     font-weight: bold;
@@ -1017,7 +955,6 @@ html.legacy-device .divider {
     margin: 24px 0;
 }
 
-/* ---- 10.6 列表项 / 标签 ---- */
 html.legacy-device .list-item {
     display: block;
     overflow: hidden;
@@ -1036,7 +973,6 @@ html.legacy-device .tag {
     margin: 3px;
 }
 
-/* ---- 10.7 首页气泡块 ---- */
 html.legacy-device .rh-bubble {
     background: #ffffff;
     border: 1px solid #d4d0c8;
@@ -1086,7 +1022,6 @@ html.legacy-device .auth-tabs {
     padding: 3px;
 }
 
-/* ---- 10.9 页脚 ---- */
 html.legacy-device .footer {
     color: #8a8378;
     font-size: 0.8rem;
@@ -1123,7 +1058,6 @@ html.legacy-device body.dark-theme select {
     color: #d6d6d6;
 }
 
-/* ---- 10.11 角色档案页卡片 ---- */
 html.legacy-device .ca-card {
     background: #ffffff;
     border: 1px solid #d4d0c8;
@@ -1198,15 +1132,6 @@ html.legacy-device body.dark-theme .modal-header h2 {
     color: #9fc994;
 }
 
-/* ============ 11. 2012 皮肤 · 自成骨架的小站页面 ============
- * 主站骨架（.navbar / .container / .btn / .card / .page-title）已在第 10 段覆盖；
- * 这一段补齐几个「各自为政」、没共用主站骨架的页面：
- *   · 主站管理后台 admin.html                 → .admin-header 顶栏
- *   · 音乐播放器后台 music-player/admin.html  → header.top 顶栏
- *   · 影视站维护页 film/2index.html            → 深色居中页
- *   · 聊天室入口 chatroom/index.html          → 浅色说明页
- * 这些页面用 body 上的标记类区分：.dark-page / .dark-center / .dark-player / .light-plain。
- */
 
 /* ---- 11.1 管理后台顶栏：深绿实底 + 3px 实色底边线 ---- */
 html.legacy-device .admin-header {
@@ -1267,7 +1192,6 @@ html.legacy-device .admin-header .btn-back {
     text-decoration: none;
 }
 
-/* ---- 11.2 音乐播放器后台顶栏 ---- */
 html.legacy-device header.top {
     display: block;
     padding: 10px 14px;
@@ -1392,13 +1316,6 @@ html.legacy-device body.light-plain footer {
     margin-top: 40px;
 }
 
-/* ============ 12. 音乐播放器：老设备改为「静态流式 + 直角控制条」============
- * 现代版把封面 / 歌词 / 控制栏摆在一个 16:9 舞台上，靠三样老设备都不认的东西撑着：
- *   ① aspect-ratio（舞台高度）   ② flex（竖排）   ③ transform: translateX(-50%)（控制条居中）
- * iOS 6 上这三条全部失效 → 控制条跑到视口右侧外面、歌词被 JS 写的行内 transform 顶出画面。
- * 这里改成最朴素的纵向流式布局：不依赖 aspect-ratio / flex / transform，
- * 视觉沿用 2012 年的「深底 + 1px 描边 + 直角面板 + 实心小方按钮」。
- */
 
 html.legacy-device body.dark-player {
     overflow: auto;
@@ -1705,11 +1622,6 @@ html.legacy-device body.dark-player .bili-toggle {
     box-shadow: none !important;
 }
 
-/* ============ 13. 文档区长代码块：老设备强制换行 ============
- * 账号页 / 开发者参考页里有「POST /api/yaoLing/verify/siteToken」这类长串，
- * 现代端靠 flex 布局把 code 当块级元素、配合 word-break 显示；
- * 老设备 flex 失效后长串会顶破 320px 视口，把整页撑宽、右侧被裁掉。
- * 这里显式给 code 换行 + 让代码块自己横向滚动。 */
 html.legacy-device .code-block {
     display: block;
     max-width: 100%;
@@ -1734,14 +1646,7 @@ html.legacy-device .description code {
     white-space: normal !important;
 }
 
-/* ============ 14. 老设备功能缺陷定点修复（9 项）============
- * 只作用于 html.legacy-device，现代设备完全不受影响。
- * 全部使用老内核认识的 block / inline-block / float / 实色边框 / 绝对定位，
- * 不使用 var() / grid / flex / gap / calc() / 100vh / transform / backdrop-filter。 */
 
-/* ---- 14.1 小黑窝页（pages/xiaoheiwo.html）：分站跳转卡片明显可见 ----
- * 现代版是深色毛玻璃上的半透明白卡 + 白色标题；落到老设备米白纸面上
- * 卡片与标题全变成「白底白字」，加上 grid / flex / 无前缀渐变失效 → 完全看不出是卡片。 */
 html.legacy-device .game-grid {
     display: block !important;
     padding: 12px 12px 24px !important;
@@ -1827,9 +1732,6 @@ html.legacy-device .game-card-link svg {
     vertical-align: middle !important;
 }
 
-/* ---- 14.2 通行证登录按钮（汉堡导航内）：松开 flex 约束，露出可点实心按钮 ----
- * 现代手机端把 .pa-login-btn 放进 .nav-user-item .user-area（display:flex）。
- * iOS 6 不认无前缀 flex，按钮塌成 0×0，展开菜单后也点不到。 */
 html.legacy-device .nav-user-item,
 html.legacy-device .nav-user-item .user-area {
     display: block !important;
@@ -1918,9 +1820,7 @@ html.legacy-device .sponsor-info p {
     color: #333333 !important;
 }
 
-/* 开发团队与贡献者弹窗：靠 display:flex + flex:1 撑出滚动区。
- * iOS 6 上 flex 失效，.dev-modal-body 会撑满全部 2000+px，被外层 overflow:hidden 裁掉，
- * 于是「列表无法滑动」。改成绝对定位的定高滚动容器。 */
+/* 开发团队与贡献者弹窗 */
 html.legacy-device .dev-modal {
     display: block !important;
     width: 100% !important;

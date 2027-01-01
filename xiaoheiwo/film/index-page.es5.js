@@ -2,15 +2,9 @@ function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present,
 function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
 function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
 function _asyncToGenerator(n) { return function () { var t = this, e = arguments; return new Promise(function (r, o) { var a = n.apply(t, e); function _next(n) { asyncGeneratorStep(a, r, o, _next, _throw, "next", n); } function _throw(n) { asyncGeneratorStep(a, r, o, _next, _throw, "throw", n); } _next(void 0); }); }; }
-/* 影视站列表页 · 页面主脚本（现代版）
-   本文件内容原为 xiaoheiwo/film/index.html 的内联脚本块，为兼容老设备内核而抽为外部文件。
-   现代设备加载本文件；老设备（iOS 6 / Android 5 等）加载同名 .es5.js 产物。
-   真源路径：/xiaoheiwo/film/index-page.js */
+/* 影视站列表页 · 页面主脚本（现 */
 
-/* 老设备（iOS 6 / Android 5 等）不加载 1MB 级的大封面图：
-   影视站每个封面是 700KB~1.1MB 的 PNG，一页 6 张就是 4MB，
-   老设备首屏根本扛不住 —— 统一换成 14KB 的 /video/mr.png 占位图。
-   现代设备（window.__legacyDevice 为 false）行为完全不变。 */
+/* 老设备（iOS 6 / Andr */
 var legacyPoster = window.__legacyDevice ? '/video/mr.png' : '';
 var searchInput = document.getElementById('searchInput');
 var videoTitle = document.getElementById('videoTitle');

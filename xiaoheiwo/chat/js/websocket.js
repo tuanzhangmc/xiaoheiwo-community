@@ -248,9 +248,7 @@ const WebSocketManager = {
         this.bindNetworkHooks();
     },
 
-    // 网络恢复 / 页面回到前台时立刻补一次重连。
-    // 手机锁屏、切 WiFi→4G、系统休眠后，浏览器往往已经把 socket 掐了，
-    // 只靠定时重试会让用户白等；这里看到「回到前台且没连着」就马上重来。
+    // 网络恢复 / 页面回到前台时立刻
     bindNetworkHooks() {
         if (this._networkHooksBound || typeof window === 'undefined') return;
         this._networkHooksBound = true;

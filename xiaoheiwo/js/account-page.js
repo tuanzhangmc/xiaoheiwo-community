@@ -1,7 +1,4 @@
-/* 账号中心（登录/注册/资料） · 页面主脚本（现代版）
-   本文件内容原为 xiaoheiwo/account.html 的内联脚本块，为兼容老设备内核而抽为外部文件。
-   现代设备加载本文件；老设备（iOS 6 / Android 5 等）加载同名 .es5.js 产物。
-   真源路径：/xiaoheiwo/js/account-page.js */
+/* 账号中心（登录/注册/资料） · */
 
     const API = {
         register: '/api/yaoLing/register',
@@ -19,6 +16,12 @@
         resetPassword: '/api/yaoLing/password/reset',
         siteSubmit: '/api/yaoLing/sites/submit',
         siteList: '/api/yaoLing/sites/list',
+        ssoGrants: '/api/yaoLing/sso/grants',
+        ssoActivity: '/api/yaoLing/sso/activity',
+        ssoRevoke: '/api/yaoLing/sso/revoke',
+        oauthClients: '/api/yaoLing/oauth/clients',
+        oauthClientsRotate: '/api/yaoLing/oauth/clients/rotate',
+        oauthClientsDelete: '/api/yaoLing/oauth/clients/delete',
         docs: '/api/yaoLing/docs',
         biliBindQr: '/api/yaoLing/bili/bind/qr',
         biliBindPoll: '/api/yaoLing/bili/bind/poll',
@@ -84,6 +87,7 @@
 
 
     async function initPage() {
+        initPageTab();
         const res = await apiCall(API.user);
         if (res && res.success && res.user) {
             currentUser = res.user;
@@ -93,6 +97,8 @@
         loadDocs();
         if (currentUser) loadBiliBind();
         if (currentUser) loadMcBind();
+        if (currentUser) loadSsoPanel();
+        if (currentUser) loadApps();
     }
 
     function renderUser() {
@@ -110,19 +116,58 @@
             document.getElementById('passLoginCount').textContent = currentUser.loginCount || 0;
 
             document.getElementById('passAdminLink').style.display = currentUser.isAdmin ? '' : 'none';
-            const biliSection = document.getElementById('biliBindSection');
-            if (biliSection) biliSection.style.display = '';
-            const mcSection = document.getElementById('mcBindSection');
-            if (mcSection) mcSection.style.display = '';
         } else {
             guest.style.display = 'block';
             panel.style.display = 'none';
-            const biliSection = document.getElementById('biliBindSection');
-            if (biliSection) biliSection.style.display = 'none';
-            const mcSection = document.getElementById('mcBindSection');
-            if (mcSection) mcSection.style.display = 'none';
         }
+        applyVisibility();
         renderNavUser();
+    }
+
+    /* 页面分区：顶部两个选项（账号中心 / SSO 接入）+ 登录态共同决定显示 */
+    const PAGE_TABS = {
+        account: ['pass', 'bindSection', 'halls'],
+        sso: ['settle', 'devApps', 'docs', 'ssoPanel']
+    };
+    const LOGIN_ONLY = ['bindSection', 'ssoPanel', 'devApps'];
+    let currentPageTab = 'account';
+
+    function applyVisibility() {
+        Object.keys(PAGE_TABS).forEach(function (tab) {
+            const onTab = tab === currentPageTab;
+            PAGE_TABS[tab].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                let show = onTab;
+                if (LOGIN_ONLY.indexOf(id) !== -1 && !currentUser) show = false;
+                el.style.display = show ? '' : 'none';
+            });
+        });
+    }
+
+    function switchPageTab(tab) {
+        if (!PAGE_TABS[tab]) return;
+        currentPageTab = tab;
+        const wrap = document.getElementById('pageTabs');
+        if (wrap) wrap.setAttribute('data-active', tab);
+        document.querySelectorAll('#pageTabs .page-tab').forEach(function (btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-page') === tab);
+        });
+        applyVisibility();
+        try {
+            if (tab === 'sso') history.replaceState(null, '', '#sso');
+            else history.replaceState(null, '', location.pathname + location.search);
+        } catch (e) { }
+    }
+
+    function initPageTab() {
+        const initial = location.hash === '#sso' ? 'sso' : 'account';
+        currentPageTab = initial;
+        const wrap = document.getElementById('pageTabs');
+        if (wrap) wrap.setAttribute('data-active', initial);
+        document.querySelectorAll('#pageTabs .page-tab').forEach(function (btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-page') === initial);
+        });
     }
 
     function renderNavUser() {
@@ -203,7 +248,11 @@
             renderUser();
             loadSites();
             loadMcBind();
+            loadSsoPanel();
+            loadApps();
             showToast('登录成功，欢迎回来！', 'success');
+            const back = ssoRedirectTarget();
+            if (back) { location.href = back; return; }
         } else {
             showToast((res && res.error) || '登录失败', 'error');
         }
@@ -657,6 +706,97 @@
         }
     }
 
+    /* 登录后回到原来要去的地址（跨站免登录跳转失败时把用户送回来处理登录） */
+    function ssoRedirectTarget() {
+        try {
+            const q = new URLSearchParams(location.search);
+            const r = q.get('redirect');
+            // 只接受站内相对路径，避免被当成开放跳转用
+            if (r && r.charAt(0) === '/' && r.charAt(1) !== '/') return r;
+        } catch (e) { }
+        return '';
+    }
+
+    async function loadSsoPanel() {
+        const panel = document.getElementById('ssoPanel');
+        if (!panel || !currentUser) return;
+        const box = document.getElementById('ssoGrants');
+        const res = await apiCall(API.ssoGrants);
+        const grants = (res && res.success && res.grants) ? res.grants : [];
+        if (!grants.length) {
+            box.innerHTML = '<p class="description" style="margin:0;">还没有用通行证登录过其他站点。</p>';
+        } else {
+            box.innerHTML = grants.map(g => {
+                const letter = (g.name || '?').charAt(0).toUpperCase();
+                const last = g.lastAt ? new Date(g.lastAt).toLocaleString('zh-CN') : '未知';
+                const count = g.count ? '（共 ' + g.count + ' 次）' : '';
+                return '<div class="sso-item">'
+                    + '<div class="sso-item-icon">' + escapeHtml(letter) + '</div>'
+                    + '<div class="sso-item-main">'
+                    + '<div class="sso-item-name">' + escapeHtml(g.name || g.siteId) + '</div>'
+                    + '<div class="pass-meta">最近使用：' + escapeHtml(last) + escapeHtml(count) + '</div>'
+                    + '</div>'
+                    + '<button class="btn btn-secondary sso-item-btn" onclick="revokeSso(\'' + encodeURIComponent(g.siteId) + '\')">撤销</button>'
+                    + '</div>';
+            }).join('');
+        }
+        loadSsoActivity();
+    }
+
+    async function loadSsoActivity() {
+        const box = document.getElementById('ssoActivity');
+        if (!box) return;
+        const res = await apiCall(API.ssoActivity + '?limit=10');
+        const items = (res && res.success && res.items) ? res.items : [];
+        if (!items.length) {
+            box.innerHTML = '<p class="description" style="margin:0;">暂无记录</p>';
+            return;
+        }
+        box.innerHTML = items.map(it => {
+            const at = it.at ? new Date(it.at).toLocaleString('zh-CN') : '-';
+            return '<div class="sso-log">'
+                + '<span class="sso-log-site">' + escapeHtml(it.site === 'all' ? '全部站点' : (it.site || '本站')) + '</span>'
+                + '<span class="sso-log-act">' + ssoEventText(it.event) + '</span>'
+                + '<span class="sso-log-time">' + escapeHtml(at) + '</span>'
+                + '</div>';
+        }).join('');
+    }
+
+    function ssoEventText(ev) {
+        const map = {
+            sso_issue: '签发站点令牌',
+            sso_ticket: '跨站免登录',
+            sso_launch: '发起免登录跳转',
+            sso_revoke: '撤销授权',
+            site_login: '用站点账号登录本站',
+            logout: '退出登录'
+        };
+        return escapeHtml(map[ev] || ev || '');
+    }
+
+    async function revokeSso(encodedSite) {
+        const siteId = decodeURIComponent(encodedSite);
+        if (!confirm('撤销该站点授权？撤销后该站点需要重新登录。')) return;
+        const res = await apiCall(API.ssoRevoke, { method: 'POST', body: { site: siteId } });
+        if (res && res.success) {
+            showToast('已撤销授权', 'success');
+            loadSsoPanel();
+        } else {
+            showToast((res && res.error) || '撤销失败', 'error');
+        }
+    }
+
+    async function revokeAllSso() {
+        if (!confirm('撤销全部站点授权，并让所有站点退出当前账号？')) return;
+        const res = await apiCall(API.ssoRevoke, { method: 'POST', body: { all: true } });
+        if (res && res.success) {
+            showToast('已撤销全部授权', 'success');
+            loadSsoPanel();
+        } else {
+            showToast((res && res.error) || '操作失败', 'error');
+        }
+    }
+
     async function submitSettle(e) {
         e.preventDefault();
         const name = document.getElementById('settleName').value.trim();
@@ -691,17 +831,170 @@
         }
     }
 
+    /* 复制：优先 clipboard API，被浏览器拒绝时退回 execCommand */
+    function copyText(text, done) {
+        const finish = function (ok) { if (typeof done === 'function') done(ok); };
+        const fallback = function () {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                finish(!!ok);
+            } catch (e) { finish(false); }
+        };
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function () { finish(true); }, fallback);
+                return;
+            }
+        } catch (e) { }
+        fallback();
+    }
+
+    function copyDocCode(btn) {
+        const wrap = btn.parentNode;
+        const pre = wrap ? wrap.querySelector('.code-block') : null;
+        if (!pre) return;
+        copyText(pre.textContent, function (ok) {
+            showToast(ok ? '已复制' : '复制失败，请手动选择', ok ? 'success' : 'error');
+        });
+    }
+
+    function copyCred(encoded) {
+        copyText(decodeURIComponent(encoded), function (ok) {
+            showToast(ok ? '已复制' : '复制失败，请手动选择', ok ? 'success' : 'error');
+        });
+    }
+
+    function docApiHtml(method, path, desc) {
+        const m = String(method || '').toLowerCase();
+        const cls = m === 'get' ? ' get' : (m === 'post' ? ' post' : ' err');
+        return '<div class="doc-api"><span class="doc-method' + cls + '">' + escapeHtml(method || '') + '</span>'
+            + '<span class="doc-path">' + escapeHtml(path || '') + '</span>'
+            + (desc ? '<span class="doc-desc">' + escapeHtml(desc) + '</span>' : '')
+            + '</div>';
+    }
+
     async function loadDocs() {
-        const list = document.getElementById('docsApiList');
         const res = await apiCall(API.docs);
-        if (res && res.success && res.docs && res.docs.apis) {
-            const apis = res.docs.apis;
-            list.innerHTML = Object.keys(apis).map(k =>
-                '<div class="api-item"><code>' + escapeHtml(k) + '</code><span>' + escapeHtml(apis[k]) + '</span></div>'
-            ).join('');
-        } else {
-            list.innerHTML = '<div class="api-item">文档加载失败，请稍后再试</div>';
+        const docs = (res && res.success && res.docs) ? res.docs : null;
+        const meta = document.getElementById('docsMeta');
+        if (!docs) {
+            if (meta) meta.textContent = '文档加载失败，请稍后再试。';
+            return;
         }
+        if (meta) meta.textContent = docs.title + ' · 版本 ' + docs.version + ' · 接口根地址 ' + docs.baseUrl;
+
+        const quick = document.getElementById('docsQuickStart');
+        if (quick) {
+            const steps = docs.quickStart || docs.steps || [];
+            quick.innerHTML = steps.map(t => '<li>' + escapeHtml(t) + '</li>').join('');
+        }
+
+        const list = document.getElementById('docsApiList');
+        if (list) {
+            const groups = Array.isArray(docs.sections) ? docs.sections : [];
+            if (groups.length) {
+                list.innerHTML = groups.map(g => {
+                    const items = (g.items || []).map(it => docApiHtml(it.method, it.path, it.desc)).join('');
+                    return '<div class="doc-group"><div class="doc-group-title">' + escapeHtml(g.title) + '</div>' + items + '</div>';
+                }).join('');
+            } else {
+                const apis = docs.apis || {};
+                list.innerHTML = Object.keys(apis).map(k => docApiHtml('', k, apis[k])).join('');
+            }
+        }
+
+        const snip = document.getElementById('docsSnippets');
+        if (snip) {
+            const s = docs.snippets || {};
+            const order = ['authorize', 'token', 'userinfo', 'sdk'];
+            const html = order.filter(k => s[k]).map(k =>
+                '<div class="doc-code-wrap"><button class="doc-copy" onclick="copyDocCode(this)">复制</button>'
+                + '<div class="code-block">' + escapeHtml(s[k]) + '</div></div>'
+            ).join('');
+            snip.innerHTML = html || '<div class="doc-api"><span class="doc-desc">暂无示例</span></div>';
+        }
+    }
+
+    /* === 开发者应用 === */
+    async function loadApps() {
+        const box = document.getElementById('appList');
+        if (!box) return;
+        if (!currentUser) {
+            box.innerHTML = '<p class="description" style="margin:0;">登录后可以创建应用。</p>';
+            return;
+        }
+        const res = await apiCall(API.oauthClients);
+        const clients = (res && res.success && res.clients) ? res.clients : [];
+        if (!clients.length) {
+            box.innerHTML = '<p class="description" style="margin:0;">还没有创建应用。</p>';
+            return;
+        }
+        box.innerHTML = clients.map(c => {
+            const created = c.createdAt ? new Date(c.createdAt).toLocaleString('zh-CN') : '-';
+            const used = c.lastUsedAt ? new Date(c.lastUsedAt).toLocaleString('zh-CN') : '尚未使用';
+            const uris = (c.redirectUris || []).map(u =>
+                '<div class="cred-row"><span class="cred-label">回调地址</span><span class="cred-value">' + escapeHtml(u) + '</span></div>'
+            ).join('');
+            return '<div class="app-card">'
+                + '<div class="app-head"><span class="app-name">' + escapeHtml(c.name) + '</span>'
+                + '<span class="app-meta">创建于 ' + escapeHtml(created) + ' · 最近授权 ' + escapeHtml(used) + '</span></div>'
+                + '<div class="cred-row"><span class="cred-label">client_id</span><span class="cred-value">' + escapeHtml(c.clientId) + '</span>'
+                + '<button class="cred-copy" onclick="copyCred(\'' + encodeURIComponent(c.clientId) + '\')">复制</button></div>'
+                + '<div class="cred-row"><span class="cred-label">client_secret</span><span class="cred-value">' + escapeHtml(c.secret) + '</span>'
+                + '<button class="cred-copy" onclick="copyCred(\'' + encodeURIComponent(c.secret) + '\')">复制</button></div>'
+                + uris
+                + '<div class="app-actions">'
+                + '<button class="btn btn-secondary" onclick="rotateApp(\'' + encodeURIComponent(c.clientId) + '\')">重置密钥</button>'
+                + '<button class="btn btn-secondary" onclick="deleteApp(\'' + encodeURIComponent(c.clientId) + '\')">删除应用</button>'
+                + '</div></div>';
+        }).join('');
+    }
+
+    async function createApp(e) {
+        e.preventDefault();
+        if (!currentUser) { showToast('请先登录', 'error'); return; }
+        const name = document.getElementById('appName').value.trim();
+        const redirectUri = document.getElementById('appRedirect').value.trim();
+        const tip = document.getElementById('appTip');
+        if (!name) { tip.className = 'form-tip error'; tip.textContent = '请填写应用名称'; return; }
+        if (!/^https?:\/\/\S+$/i.test(redirectUri)) {
+            tip.className = 'form-tip error';
+            tip.textContent = '回调地址必须是 http:// 或 https:// 开头的完整网址';
+            return;
+        }
+        const res = await apiCall(API.oauthClients, { method: 'POST', body: { name: name, redirectUris: [redirectUri] } });
+        if (res && res.success) {
+            tip.className = 'form-tip success';
+            tip.textContent = '创建成功，复制 client_id / client_secret 到站点配置即可。';
+            document.getElementById('appForm').reset();
+            loadApps();
+        } else {
+            tip.className = 'form-tip error';
+            tip.textContent = (res && res.error) || '创建失败';
+        }
+    }
+
+    async function rotateApp(encoded) {
+        const clientId = decodeURIComponent(encoded);
+        if (!confirm('重置密钥后旧 client_secret 立即失效，确定继续？')) return;
+        const res = await apiCall(API.oauthClientsRotate, { method: 'POST', body: { clientId: clientId } });
+        if (res && res.success) { showToast('密钥已重置', 'success'); loadApps(); }
+        else showToast((res && res.error) || '重置失败', 'error');
+    }
+
+    async function deleteApp(encoded) {
+        const clientId = decodeURIComponent(encoded);
+        if (!confirm('删除后该应用立即无法授权登录，确定删除？')) return;
+        const res = await apiCall(API.oauthClientsDelete, { method: 'POST', body: { clientId: clientId } });
+        if (res && res.success) { showToast('应用已删除', 'success'); loadApps(); }
+        else showToast((res && res.error) || '删除失败', 'error');
     }
 
     (function () {

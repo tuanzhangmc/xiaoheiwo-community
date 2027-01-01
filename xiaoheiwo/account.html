@@ -4,18 +4,13 @@
     <script src="/xiaoheiwo/funnyboon.js?v=20261219d"></script>
     <meta charset="UTF-8"><!-- legacy-bootstrap:start -->
 <script>
-/* 小黑窝社区 · 老设备适配引导（legacy-bootstrap）
-   检测到 iOS 6 / Android 5 等老内核时：注入 legacy-polyfill.js（补齐 fetch/Promise 等）
-   与 legacy.css（CSS 变量/布局/动画兜底），让静态内容页照常可用。
-   现代设备不做任何事。必须在页面业务脚本之前执行。
-   真源：/xiaoheiwo/js/legacy-bootstrap.js */
+/* 小黑窝社区 · 老设备适配引导 */
 (function () {
     'use strict';
 
     var doc = document;
     var w = window;
 
-    /* ---------- 1) 判定是否老内核 ---------- */
     var legacy = false;
     var ua = navigator.userAgent || '';
 
@@ -56,24 +51,7 @@
     w.__legacyDevice = legacy;
     w.__legacyHasCssVar = !noCssVar;
 
-    /* ---------- 2) 公共脚本加载器（现代/老设备都要用，必须定义在 legacy 分支之前） ----------
-     * 站点公共脚本（script.js / pass-auth.js / sso-auto-login.js）是 ES6 源码，
-     * iOS 6 Safari 遇到 const/let/箭头函数等语法会「整块放弃执行」，
-     * 页面内容、公告、音乐、登录全部失效 —— 这是无法用 polyfill 解决的。
-     * 因此用 Babel 转出语义等价的 ES5 产物（js/*.es5.js）：
-     *   老设备 → 只加载 ES5 产物（连 ES6 版本都不请求，避免 SyntaxError）；
-     *   现代设备 → 照旧加载原现代文件。
-     *
-     * 用法（写在原 script 标签的位置，保持执行顺序不变）：
-     *   window.__lxhScript && window.__lxhScript(
-     *       '/xiaoheiwo/script.js?v=20261219d',
-     *       '/xiaoheiwo/js/script.es5.js?v=20261227a');
-     *
-     * 第三个参数 deferOnLegacy=true 时：老设备把该脚本推迟到 window.onload 之后再插入，
-     * 不再阻塞首屏解析（登录态相关脚本不急用），现代设备忽略该参数、照旧同步加载。
-     *
-     * 注意：必须用 document.write 同步插入，动态 appendChild 的脚本是异步获取的，
-     * 可能晚于页面后续 inline 脚本执行，导致顺序错乱。 */
+    /* 2) 公共脚本加载器（现代/老设 */
     w.__lxhScript = function (modern, legacyUrl, deferOnLegacy) {
         if (legacy && deferOnLegacy) {
             var attach = function () {
@@ -109,7 +87,6 @@
     var root = doc.documentElement;
     root.className = root.className ? (root.className + ' legacy-device') : 'legacy-device';
 
-    /* ---------- 4) 注入能力补齐 + 样式兜底 ---------- */
     function addCss(href) {
         var l = doc.createElement('link');
         l.rel = 'stylesheet';
@@ -120,11 +97,7 @@
     // 样式表立即注入（不阻塞等待）
     addCss('/xiaoheiwo/css/legacy.css?v=20261227c');
 
-    /* 能力补齐脚本：
-     *   动态插入的 <script src> 是异步加载的，可能晚于页面业务脚本执行 →
-     *   那时 fetch 还没补上，角色页的 fetch() 又会报错。
-     *   因此：解析期（readyState === 'loading'）用 document.write 同步插入，
-     *   它会阻塞后续解析直到脚本加载并执行完，保证能力先于业务脚本就绪。 */
+    /* 能力补齐脚本 */
     if (!w.__legacyPolyfilled) {
         var POLYFILL_SRC = '/xiaoheiwo/js/legacy-polyfill.js?v=20261226f';
         if (doc.readyState === 'loading') {
@@ -138,14 +111,7 @@
     }
 
     /* ---------- 5) 老设备：首屏关键兜底 + 纯 CSS 交互平替 + 资源瘦身 ---------- */
-    /* 5.1 首屏关键样式内联。
-     *   legacy.css 是异步注入的外链，网络慢或被拦时老设备就没有任何兜底样式，
-     *   页面会按现代样式塌掉（汉堡菜单 .active 用 display:flex，iOS 6 不认 → 点了没反应）。
-     *   这里把「能不能用」的关键规则直接内联进 <head>，随 HTML 一起到达。
-     *   同时掐掉首屏两个流量/渲染大户：
-     *     - 88KB 背景大图 background.jpg → 改纯色
-     *     - 125KB 自定义字体 woff2（iOS 6 不认 font-display:swap，
-     *       字体没到位前文字不显示，最长白屏 3 秒） */
+    /* 1 首屏关键样式内联 */
     var KEY_CSS = [
         'html.legacy-device body{background-image:none!important;}',
         'html.legacy-device body:not(.dark-theme):not(.dark-page){background-color:#e9e7e0!important;}',
@@ -171,9 +137,7 @@
         'html.legacy-device .container,html.legacy-device .card,html.legacy-device .content{background:#fff!important;background-image:none!important;border:1px solid #d4d0c8;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.07);}',
         'html.legacy-device .page-title,html.legacy-device .rh-section-title{border-bottom:2px solid #c3d9b8;letter-spacing:2px;}',
         'html.legacy-device .page-title::after,html.legacy-device .rh-section-title::after{display:none;}',
-        /* 音乐播放器：540KB 背景大图在老设备上直接不下载（省首屏流量），
-           控制条改成左右各留 8px 的整宽直角面板 —— 现代版靠 transform:translateX(-50%)
-           居中，iOS 6 只认 -webkit-transform，这条失效后控制条会跑到视口外面。 */
+        /* 音乐播放器 */
         'html.legacy-device body.dark-player .bg-image{background-image:none!important;background-color:#141a22!important;}',
         'html.legacy-device body.dark-player .reflect-source{position:fixed!important;left:8px!important;right:8px!important;bottom:8px!important;width:auto!important;max-width:none!important;-webkit-transform:none!important;transform:none!important;}',
         'html.legacy-device body.dark-player .controls-bar{display:block!important;font-size:16px!important;border-radius:4px!important;}',
@@ -204,10 +168,7 @@
         /* 忽略 */
     }
 
-    /* 5.2 音频断流：老设备不下载那首 930KB 的背景音乐。
-     *   首页 <audio> 的 <source src> 在页面解析时就会触发下载，所以页面里已改成 data-src；
-     *   这里再全局拦一道 HTMLMediaElement.src 的赋值（script.js 的 bgMusic.src = bgmList[i]），
-     *   一律换成 2KB 静音文件。老设备设置面板里的音乐项已隐藏，不会出现「点了没声音」。 */
+    /* 2 音频断流 */
     try {
         var mediaProto = w.HTMLMediaElement ? w.HTMLMediaElement.prototype : null;
         var mediaDesc = mediaProto ? Object.getOwnPropertyDescriptor(mediaProto, 'src') : null;
@@ -228,10 +189,7 @@
         /* 忽略 */
     }
 
-    /* 5.3 纯 CSS 交互平替：汉堡菜单与设置面板改由 checkbox 驱动，完全不依赖 JS 事件绑定。
-     *   iOS 6 原生支持 <input type=checkbox> + :checked + <label for>，
-     *   所以哪怕 script.es5.js 因任何原因没跑起来，菜单和设置面板照样能开。
-     *   label 覆盖在原按钮上（位置用 getBoundingClientRect 实测），点击 label 即切换 checkbox。 */
+    /* 3 纯 CSS 交互平替 */
     function placeLabel(label, target) {
         if (!label || !target) return;
         var r = target.getBoundingClientRect();
@@ -272,10 +230,7 @@
             sbtn.parentNode.insertBefore(lb2, sbtn);
         }
 
-        /* 设置面板的关闭按钮：老设备面板由 CSS 驱动开合，原 onclick 只会加/去 .active，
-           去不掉勾选状态 → 面板关不掉。这里用 label 顶替，点它即取消勾选。
-           label 直接放进面板里用 absolute 定位 —— 面板展开前是 translateY(100%)，
-           此时量不到它在视口内的位置，用 JS 测量会定位到屏幕外。 */
+        /* 设置面板的关闭按钮 */
         var closeBtn = panel ? panel.querySelector('.close-btn') : null;
         if (panel && !doc.getElementById('lg-set-close')) {
             var lb3 = doc.createElement('label');
@@ -351,10 +306,7 @@
 <!-- legacy-bootstrap:end -->
 <!-- legacy-guard:start -->
 <script>
-/* 小黑窝社区 · 老设备内核拦截（legacy-guard）
-   老内核（iOS 6 / Android 5 等）跑不动本站的 ES6 语法、Promise/fetch 与 CSS 变量，
-   插件加载器与聊天主程序均无法执行 —— 检测到即跳转提示页说明不支持此功能。
-   本段为 ES5 语法（老内核要能解析）；真源：/xiaoheiwo/js/legacy-guard.js */
+/* 小黑窝社区 · 老设备内核拦截 */
 (function () {
     'use strict';
 
@@ -376,13 +328,7 @@
         SUPPORT_URL = origin + '/xiaoheiwo/unsupported.html';
     }
 
-    /* 需要较新浏览器的页面（2026-12-27 大幅收缩）。
-     * 除下列三处外，主站所有页面都已支持老设备：
-     *   ① 聊天室 + 论坛（/xiaoheiwo/chat/，含插件中心、embed、SSO 回调）
-     *   ② Live2D / Live2D Toy（Pixi + mediapipe，WebGL + WASM，跑不动）
-     *   ③ 罗小黑互动游戏（老 Canvas 游戏 + ES6 语法）
-     * 其余页面（首页 / 角色 / 故事 / 系列 / 账号 / 管理后台 / 音乐 / 影视 / 第三方参考…）
-     * 均已改为「现代走原现代文件、老设备走 Babel 转出的 .es5.js 产物」双版本加载。 */
+    /* 需要较新浏览器的页面（2026- */
     var HEAVY_PAGES = [
         /\/xiaoheiwo\/chat\//,        // 聊天室 SPA + 论坛（含插件中心、embed、SSO 回调）
         /\/xiaoheiwo\/luo-lv2d/,      // Live2D / Live2D Toy（Pixi/mediapipe，WebGL + WASM）
@@ -407,8 +353,7 @@
         return;
     }
 
-    /* 1) 是否老内核 —— legacy-bootstrap.js 已提前判定并注入补齐脚本
-     *    这里只做 UA 兜底（能力层面交给 bootstrap 处理） */
+    /* 是否老内核 —— legacy- */
     var isLegacy = !!window.__legacyDevice;
 
     /* 2) UA 兜底：即使能力检测侥幸通过，这些系统也明确跑不动本站 */
@@ -515,11 +460,18 @@
             border: 1px solid rgba(255, 255, 255, 0.3);
         }
         .about-section h2 {
-            font-size: 1.8rem;
+            position: relative;
+            font-size: 1.6rem;
             color: var(--primary-dark);
-            margin-bottom: 20px;
-            padding-bottom: 10px;
-            border-bottom: 3px solid var(--primary-color);
+            margin-bottom: 18px;
+            padding-left: 14px;
+            letter-spacing: 0.5px;
+        }
+        .about-section h2::before {
+            content: '';
+            position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+            width: 4px; height: 1.05em; border-radius: 2px;
+            background: linear-gradient(180deg, var(--primary-light, #7bb06f), var(--primary-dark));
         }
         .about-section p {
             font-size: 1.02rem;
@@ -603,6 +555,132 @@
         .site-badge.direct { background: rgba(160, 160, 160, 0.14); color: #777; }
         .site-card p { font-size: 0.86rem; color: var(--text-light); line-height: 1.7; flex: 1; margin: 0; }
         .site-card-url { font-size: 0.78rem; color: #999; word-break: break-all; }
+
+        /* SSO 授权与登录记录 */
+        .sso-item {
+            display: flex; align-items: center; gap: 12px;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(90, 143, 90, 0.14);
+            border-radius: 12px; padding: 12px 16px; margin-bottom: 10px;
+        }
+        .sso-item-icon {
+            width: 38px; height: 38px; flex: 0 0 auto; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, var(--primary-light), var(--primary-dark));
+            color: #fff; font-weight: 700;
+        }
+        .sso-item-main { flex: 1; min-width: 0; }
+        .sso-item-name { font-size: 0.98rem; color: var(--primary-dark); font-weight: 600; }
+        .sso-item-btn { padding: 5px 12px; font-size: 0.8rem; }
+        .sso-log {
+            display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+            font-size: 0.85rem; color: var(--text-light);
+            padding: 8px 0; border-bottom: 1px dashed rgba(90, 143, 90, 0.16);
+        }
+        .sso-log:last-child { border-bottom: none; }
+        .sso-log-site { color: var(--text-dark); font-weight: 500; }
+        .sso-log-time { margin-left: auto; color: #999; font-size: 0.8rem; }
+
+        /* 页面切换：玻璃质感分段控件 */
+        .page-tabs {
+            position: relative;
+            display: inline-flex; padding: 5px; margin: 0 0 24px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.66));
+            border: 1px solid rgba(90, 143, 90, 0.18);
+            box-shadow: 0 12px 30px rgba(45, 106, 79, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px) saturate(140%);
+            -webkit-backdrop-filter: blur(12px) saturate(140%);
+        }
+        .page-tab-thumb {
+            position: absolute; top: 5px; left: 5px; bottom: 5px;
+            width: 132px; border-radius: 999px;
+            background: linear-gradient(135deg, #74b268, #2d6a4f);
+            box-shadow: 0 6px 16px rgba(45, 106, 79, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+            transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+        }
+        .page-tabs[data-active="sso"] .page-tab-thumb { transform: translateX(132px); }
+        .page-tab {
+            position: relative; z-index: 1; flex: 0 0 132px;
+            appearance: none; border: none; background: transparent; cursor: pointer;
+            padding: 10px 0; border-radius: 999px;
+            font-size: 0.9rem; font-weight: 600; color: #6b7b6b;
+            transition: color 220ms ease;
+        }
+        .page-tab:hover { color: var(--primary-dark); }
+        .page-tab:active { transform: scale(0.98); }
+        .page-tab.active { color: #fff; }
+        @media (prefers-reduced-motion: reduce) {
+            .page-tab-thumb { transition: none; }
+        }
+
+        /* 账号绑定 */
+        .bind-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 8px; }
+        .bind-card {
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(90, 143, 90, 0.14);
+            border-radius: 14px; padding: 18px;
+        }
+        .bind-head { font-size: 0.95rem; font-weight: 600; color: var(--primary-dark); margin-bottom: 12px; }
+        .bind-card .pass-card { margin: 0; }
+        .bind-note { font-size: 0.82rem; color: var(--text-light); line-height: 1.7; margin: 12px 0 0; }
+        .bind-note code { background: rgba(90, 143, 90, 0.1); padding: 1px 5px; border-radius: 4px; }
+
+        /* 开发者应用 */
+        .app-card {
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(90, 143, 90, 0.14);
+            border-radius: 14px; padding: 16px 18px; margin-bottom: 12px;
+        }
+        .app-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .app-name { font-size: 1rem; font-weight: 600; color: var(--primary-dark); }
+        .app-meta { font-size: 0.78rem; color: #999; }
+        .cred-row {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+            margin-top: 8px; font-size: 0.82rem; color: var(--text-light);
+        }
+        .cred-label { flex: 0 0 auto; color: #8a8a8a; min-width: 84px; }
+        .cred-value {
+            font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem;
+            background: #f4f7f3; border: 1px solid rgba(90, 143, 90, 0.14);
+            border-radius: 6px; padding: 3px 8px; word-break: break-all; color: var(--text-dark);
+        }
+        .cred-copy {
+            padding: 2px 9px; font-size: 0.76rem; border-radius: 10px; cursor: pointer;
+            border: 1px solid rgba(90, 143, 90, 0.28); background: transparent; color: var(--primary-dark);
+        }
+        .cred-copy:hover { background: var(--primary-dark); color: #fff; }
+        .app-actions { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .app-actions .btn { padding: 6px 14px; font-size: 0.82rem; }
+
+        /* 文档 */
+        .doc-group { margin-bottom: 18px; }
+        .doc-group-title { font-size: 0.92rem; font-weight: 600; color: var(--primary-dark); margin: 0 0 8px; }
+        .doc-api {
+            display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap;
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(90, 143, 90, 0.12);
+            border-radius: 10px; padding: 9px 12px; margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+        .doc-method {
+            font-size: 0.72rem; font-weight: 700; color: #fff; background: var(--primary-dark);
+            border-radius: 5px; padding: 2px 7px; flex: 0 0 auto;
+        }
+        .doc-method.get { background: #4a7fb5; }
+        .doc-method.post { background: #2d6a4f; }
+        .doc-method.err { background: #b5554a; }
+        .doc-path { font-family: ui-monospace, Consolas, monospace; color: var(--text-dark); word-break: break-all; }
+        .doc-desc { color: var(--text-light); flex: 1 1 240px; }
+        .doc-code-wrap { position: relative; margin-bottom: 12px; }
+        .doc-code-wrap .code-block { margin: 0; }
+        .doc-copy {
+            position: absolute; top: 8px; right: 8px; z-index: 2;
+            font-size: 0.74rem; padding: 3px 10px; border-radius: 10px; cursor: pointer;
+            border: 1px solid rgba(90, 143, 90, 0.3); background: rgba(255, 255, 255, 0.9); color: var(--primary-dark);
+        }
+        .doc-copy:hover { background: var(--primary-dark); color: #fff; }
 
         /* 表单辅助 */
         .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -779,6 +857,23 @@
         body.dark-theme .site-card h3 { color: #cfe6cf; }
         body.dark-theme .site-card p { color: var(--text-light); }
         body.dark-theme .site-card-url { color: #8f9a8c; }
+        body.dark-theme .sso-item { background: rgba(255, 255, 255, 0.06); border-color: rgba(120, 170, 120, 0.2); }
+        body.dark-theme .sso-item-name { color: #cfe6cf; }
+        body.dark-theme .sso-log { color: var(--text-light); border-bottom-color: rgba(120, 170, 120, 0.18); }
+        body.dark-theme .sso-log-site { color: #cfe6cf; }
+        body.dark-theme .page-tabs {
+            background: linear-gradient(180deg, rgba(30, 38, 48, 0.92), rgba(20, 26, 34, 0.7));
+            border-color: rgba(120, 170, 120, 0.22);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        body.dark-theme .page-tab { color: #9aa89a; }
+        body.dark-theme .page-tab.active { color: #0e1116; }
+        body.dark-theme .page-tab-thumb { background: linear-gradient(135deg, #a8d8a8, #6fae6f); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4); }
+        body.dark-theme .bind-card, body.dark-theme .app-card, body.dark-theme .doc-api { background: rgba(255, 255, 255, 0.05); border-color: rgba(120, 170, 120, 0.18); }
+        body.dark-theme .bind-head, body.dark-theme .app-name, body.dark-theme .doc-group-title { color: #cfe6cf; }
+        body.dark-theme .cred-value { background: rgba(255, 255, 255, 0.07); color: #d8dde3; border-color: rgba(120, 170, 120, 0.2); }
+        body.dark-theme .doc-path { color: #d8dde3; }
+        body.dark-theme .doc-copy { background: rgba(255, 255, 255, 0.08); color: #cfe6cf; }
         body.dark-theme .site-icon {
             background: rgba(255, 255, 255, 0.08);
             border-color: rgba(122, 184, 122, 0.2);
@@ -852,6 +947,13 @@
   
 
     <div class="about-container">
+        <!-- 页面切换：账号中心 / SSO 接入 -->
+        <div class="page-tabs" id="pageTabs" data-active="account">
+            <span class="page-tab-thumb" aria-hidden="true"></span>
+            <button type="button" class="page-tab active" data-page="account" onclick="switchPageTab('account')">账号中心</button>
+            <button type="button" class="page-tab" data-page="sso" onclick="switchPageTab('sso')">SSO 接入</button>
+        </div>
+
         <!-- 通行证 -->
         <section class="about-section" id="pass">
             <h2>小黑窝通行证</h2>
@@ -887,43 +989,48 @@
             <p class="pass-policy" style="margin-top:18px;font-size:0.82rem;line-height:1.8;opacity:0.72;">使用通行证即表示你已阅读并同意 <a href="pages/privacy.html" style="color:inherit;text-decoration:underline;">《隐私政策》</a> 与 <a href="pages/terms.html" style="color:inherit;text-decoration:underline;">《服务条款》</a></p>
         </section>
 
-        <!-- B站账号绑定 -->
-        <section class="about-section" id="biliBindSection" style="display:none;">
-            <h2>B站账号绑定</h2>
-            <p class="description">绑定后，小黑窝及站内应用需要 B 站登录时会直接复用这个身份，例如音乐播放器播放 B 站视频时可以自动加载字幕歌词。绑定信息仅保存在服务器，按通行证账号分别存放；B 站登录过期时会在这里提示重新扫码。</p>
-            <div class="pass-card" style="margin-top:18px;">
-                <div class="pass-avatar" id="biliBindAvatar" style="font-size:1.5rem;background:linear-gradient(135deg,#fb7299,#e05a80);">B</div>
-                <div class="pass-info">
-                    <div class="pass-name" id="biliBindName">未绑定 B 站</div>
-                    <div class="pass-meta">状态：<span id="biliBindState">未绑定</span></div>
-                    <div class="pass-meta">最近更新：<span id="biliBindUpdated">-</span></div>
+        <!-- 账号绑定（B站 / Minecraft） -->
+        <section class="about-section" id="bindSection" style="display:none;">
+            <h2>账号绑定</h2>
+            <p class="description">把外部账号绑到通行证上，站内需要这些身份时会直接复用；随时可以单独解除。</p>
+            <div class="bind-grid">
+                <div class="bind-card" id="biliBindSection">
+                    <div class="bind-head">B站账号</div>
+                    <div class="pass-card">
+                        <div class="pass-avatar" id="biliBindAvatar" style="font-size:1.5rem;background:linear-gradient(135deg,#fb7299,#e05a80);">B</div>
+                        <div class="pass-info">
+                            <div class="pass-name" id="biliBindName">未绑定 B 站</div>
+                            <div class="pass-meta">状态：<span id="biliBindState">未绑定</span></div>
+                            <div class="pass-meta">最近更新：<span id="biliBindUpdated">-</span></div>
+                        </div>
+                    </div>
+                    <p class="bind-note">绑定后音乐播放器等站内应用复用该身份，可自动加载 B 站字幕歌词。</p>
+                    <div class="pass-actions">
+                        <button class="btn btn-primary" id="biliBindBtn" onclick="openBiliBind()">绑定 B 站</button>
+                        <button class="btn btn-secondary" id="biliUnbindBtn" onclick="unbindBili()" style="display:none;">解除绑定</button>
+                    </div>
                 </div>
-            </div>
-            <div class="pass-actions">
-                <button class="btn btn-primary" id="biliBindBtn" onclick="openBiliBind()">绑定 B 站</button>
-                <button class="btn btn-secondary" id="biliUnbindBtn" onclick="unbindBili()" style="display:none;">解除绑定</button>
-            </div>
-        </section>
 
-        <!-- Minecraft 账号绑定 -->
-        <section class="about-section" id="mcBindSection" style="display:none;">
-            <h2>Minecraft 账号绑定</h2>
-            <p class="description">在服务器聊天框输入 <code>/bd 通行证用户名 密码</code> 完成绑定；绑定后每次进服输入 <code>/l 通行证密码</code> 登录。一个通行证只能绑定一个 Minecraft 账号，如需换号可在这里解除绑定。</p>
-            <div class="pass-card" style="margin-top:18px;">
-                <div class="pass-avatar mc-skin-avatar" id="mcBindAvatar">
-                    <img class="mc-skin-layer mc-skin-head" id="mcSkinHead" alt="" style="display:none;">
-                    <img class="mc-skin-layer mc-skin-hat" id="mcSkinHat" alt="" style="display:none;">
-                    <span id="mcSkinLetter">M</span>
+                <div class="bind-card" id="mcBindSection">
+                    <div class="bind-head">Minecraft 账号</div>
+                    <div class="pass-card">
+                        <div class="pass-avatar mc-skin-avatar" id="mcBindAvatar">
+                            <img class="mc-skin-layer mc-skin-head" id="mcSkinHead" alt="" style="display:none;">
+                            <img class="mc-skin-layer mc-skin-hat" id="mcSkinHat" alt="" style="display:none;">
+                            <span id="mcSkinLetter">M</span>
+                        </div>
+                        <div class="pass-info">
+                            <div class="pass-name" id="mcBindName">未绑定 Minecraft 账号</div>
+                            <div class="pass-meta">状态：<span id="mcBindState">未绑定</span></div>
+                            <div class="pass-meta">绑定时间：<span id="mcBindBoundAt">-</span></div>
+                            <div class="pass-meta">最近进服登录：<span id="mcBindLastLogin">-</span></div>
+                        </div>
+                    </div>
+                    <p class="bind-note">服务器聊天框输入 <code>/bd 通行证用户名 密码</code> 绑定，进服用 <code>/l 密码</code> 登录。</p>
+                    <div class="pass-actions">
+                        <button class="btn btn-secondary" id="mcUnbindBtn" onclick="unbindMc()" style="display:none;">解除绑定</button>
+                    </div>
                 </div>
-                <div class="pass-info">
-                    <div class="pass-name" id="mcBindName">未绑定 Minecraft 账号</div>
-                    <div class="pass-meta">状态：<span id="mcBindState">未绑定</span></div>
-                    <div class="pass-meta">绑定时间：<span id="mcBindBoundAt">-</span></div>
-                    <div class="pass-meta">最近进服登录：<span id="mcBindLastLogin">-</span></div>
-                </div>
-            </div>
-            <div class="pass-actions">
-                <button class="btn btn-secondary" id="mcUnbindBtn" onclick="unbindMc()" style="display:none;">解除绑定</button>
             </div>
         </section>
 
@@ -968,17 +1075,36 @@
             </form>
         </section>
 
+        <!-- 开发者应用 -->
+        <section class="about-section" id="devApps" style="display:none;">
+            <h2>开发者应用</h2>
+            <p class="description">给你的站点创建一个 OAuth2 应用，拿到 <code>client_id</code> 与 <code>client_secret</code> 后即可接入通行证登录。回调地址必须与站点实际使用的地址完全一致，否则授权会被拒绝。</p>
+            <form id="appForm" onsubmit="createApp(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="appName">应用名称</label>
+                        <input type="text" id="appName" placeholder="例如：我的小站" maxlength="30">
+                    </div>
+                    <div class="form-group">
+                        <label for="appRedirect">回调地址</label>
+                        <input type="text" id="appRedirect" placeholder="https://your.site/callback" maxlength="300">
+                    </div>
+                </div>
+                <div class="form-tip" id="appTip"></div>
+                <button type="submit" class="btn btn-primary">创建应用</button>
+            </form>
+            <div id="appList" style="margin-top:24px;">
+                <p class="description" style="margin:0;">还没有创建应用。</p>
+            </div>
+        </section>
+
         <!-- 接入文档 -->
         <section class="about-section" id="docs">
             <h2>接入文档</h2>
+            <p class="description" id="docsMeta">正在加载接口文档…</p>
             <div class="docs-step">
-                <h3>接入流程</h3>
-                <ol>
-                    <li>站点登录页放置「社区通行证登录」按钮，跳转到本页登录通行证。</li>
-                    <li>登录后前端调用 <code>POST /api/yaoLing/verify</code>（参数 <code>token</code>、<code>site</code>）获取 <code>siteToken</code>。</li>
-                    <li>跳转回你的站点并携带 <code>?yaoling_sso=siteToken</code>，由你的后端调用 <code>POST /api/yaoLing/verify/siteToken</code> 校验并获取用户信息。</li>
-                    <li>返回的 <code>avatar</code> 为通行证头像地址，可直接展示，实现全站头像同步。</li>
-                </ol>
+                <h3>快速开始</h3>
+                <ol id="docsQuickStart"><li>正在加载…</li></ol>
             </div>
             <div class="docs-step">
                 <h3>请求示例</h3>
@@ -998,12 +1124,28 @@ Content-Type: application/json
 }</div>
             </div>
             <div class="docs-step">
-                <h3>可用接口</h3>
-                <div class="api-list" id="docsApiList">
-                    <div class="api-item">文档加载中...</div>
-                </div>
+                <h3>流程示例</h3>
+                <div id="docsSnippets"><div class="api-item">加载中…</div></div>
+            </div>
+            <div class="docs-step">
+                <h3>接口一览</h3>
+                <div id="docsApiList"><div class="api-item">加载中…</div></div>
             </div>
         </section>
+        <!-- SSO 授权与登录 -->
+        <section class="about-section" id="ssoPanel" style="display:none;">
+            <h2>授权与登录</h2>
+            <p class="description">用通行证登录过的合作站点会列在下面。撤销后该站点需要重新点击登录；「全部退出」会同时让所有站点下线，并清除授权记录。</p>
+            <div id="ssoGrants" style="margin-top:14px;">
+                <p class="description" style="margin:0;">加载中…</p>
+            </div>
+            <div class="pass-actions">
+                <button class="btn btn-secondary" onclick="revokeAllSso()">全部退出并撤销授权</button>
+            </div>
+            <h3 style="margin-top:26px;font-size:1rem;color:var(--primary-dark);">最近 SSO 登录</h3>
+            <div id="ssoActivity" style="margin-top:10px;">暂无记录</div>
+        </section>
+
     </div>
 
     
@@ -1168,7 +1310,7 @@ Content-Type: application/json
 
     <div class="toast" id="toast"></div>
 
-    <script>window.__lxhScript && window.__lxhScript('/xiaoheiwo/js/account-page.js?v=20261227a','/xiaoheiwo/js/account-page.es5.js?v=20261227a');</script>
+    <script>window.__lxhScript && window.__lxhScript('/xiaoheiwo/js/account-page-20270101h.js','/xiaoheiwo/js/account-page-20270101h.es5.js');</script>
     <script src="announce.js?v=20261212a"></script>
 
 </body>

@@ -14,7 +14,6 @@
     min-height: 100vh;
     display: block;
   }
-  /* ===== 假浏览器外框 ===== */
   .browser {
     display: flex;
     flex-direction: column;
@@ -58,7 +57,6 @@
   .urlbar .lock { color: #22C55E; font-size: 12px; }
   .urlbar .path { color: #9aa9a0; }
   .urlbar .bad { margin-left: auto; color: #ef4444; font-weight: 700; font-family: inherit; }
-  /* ===== 内容区 ===== */
   .stage {
     flex: 1 0 auto;
     position: relative;
@@ -130,7 +128,6 @@
   .kao-row span:nth-child(odd) { color: #d97706; transform: rotate(-3deg); display: inline-block; }
   .kao-row span:nth-child(even) { color: #dc2626; transform: rotate(2.5deg); display: inline-block; }
 
-  /* ===== 团长 + 手绘箭头 ===== */
   .boss-row {
     margin: 30px auto 0;
     display: flex; align-items: center; justify-content: center; gap: clamp(8px, 3vw, 42px);
@@ -176,7 +173,6 @@
     transform: rotate(-5deg);
   }
 
-  /* ===== 装饰图 ===== */
   .deco {
     position: absolute; z-index: 1; width: clamp(118px, 15vw, 190px);
     text-align: center; pointer-events: none; user-select: none;
@@ -194,7 +190,6 @@
   .deco-left { left: 1.5%; bottom: 18%; transform: rotate(-6deg); animation: bob 3.4s ease-in-out infinite; }
   .deco-right { right: 1.5%; bottom: 9%; transform: rotate(5deg); animation: bob 3.8s ease-in-out infinite reverse; }
 
-  /* ===== 事故报告框 ===== */
   .report {
     margin: 34px auto 0;
     max-width: 860px;

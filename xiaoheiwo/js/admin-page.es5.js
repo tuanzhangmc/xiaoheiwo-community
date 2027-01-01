@@ -7,10 +7,7 @@ function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present,
 function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
 function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
 function _asyncToGenerator(n) { return function () { var t = this, e = arguments; return new Promise(function (r, o) { var a = n.apply(t, e); function _next(n) { asyncGeneratorStep(a, r, o, _next, _throw, "next", n); } function _throw(n) { asyncGeneratorStep(a, r, o, _next, _throw, "throw", n); } _next(void 0); }); }; }
-/* 管理后台 · 页面主脚本（现代版）
-   本文件内容原为 xiaoheiwo/admin.html 的内联脚本块，为兼容老设备内核而抽为外部文件。
-   现代设备加载本文件；老设备（iOS 6 / Android 5 等）加载同名 .es5.js 产物。
-   真源路径：/xiaoheiwo/js/admin-page.js */
+/* 管理后台 · 页面主脚本（现代版 */
 
 var API = {
   adminCheck: '/api/yaoLing/admin/check',
@@ -195,7 +192,7 @@ function renderSites() {
   }
   body.innerHTML = sitesData.map(function (s) {
     var avatar = s.avatar ? '<img class="site-avatar" src="' + escapeHtml(s.avatar) + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\'"><span class="site-avatar-fallback" style="display:none">' + escapeHtml((s.name || '?').charAt(0)) + '</span>' : '<span class="site-avatar-fallback">' + escapeHtml((s.name || '?').charAt(0)) + '</span>';
-    var typeTag = s.ssoCompatible ? '<span class="tag tag-sso">SSO通道</span>' : '<span class="tag tag-direct">普通直连</span>';
+    var typeTag = (s.ssoCompatible ? '<span class="tag tag-sso">SSO通道</span>' : '<span class="tag tag-direct">普通直连</span>') + (s.identityLogin ? ' <span class="tag tag-sso">站点登录</span>' : '');
     var statusTag = s.approved ? '<span class="tag tag-approved">已通过</span>' : '<span class="tag tag-pending">待审核</span>';
     return '<tr>' + '<td data-label="站点">' + avatar + ' <span class="site-name">' + escapeHtml(s.name) + '</span></td>' + '<td data-label="网址"><div class="site-url" title="' + escapeHtml(s.url) + '">' + escapeHtml(s.url) + '</div></td>' + '<td data-label="类型">' + typeTag + '</td>' + '<td data-label="状态">' + statusTag + '</td>' + '<td data-label="提交者" class="col-submitter">' + escapeHtml(s.submitter || '-') + '</td>' + '<td data-label="提交时间" class="col-time">' + formatDate(s.submittedAt) + '</td>' + '<td data-label="操作"><div class="row-actions">' + '<button class="btn-action btn-edit" onclick="openEdit(\'' + s.id + '\')">编辑</button>' + '<button class="btn-action btn-delete" onclick="openDelete(\'' + s.id + '\')">删除</button>' + '</div></td>' + '</tr>';
   }).join('');
@@ -212,6 +209,11 @@ function openEdit(siteId) {
   document.getElementById('editAvatar').value = s.avatar || '';
   setSwitch('switchSso', !!s.ssoCompatible, 'switchSsoLabel', s.ssoCompatible ? 'SSO通道' : '普通直连');
   setSwitch('switchApproved', !!s.approved, 'switchApprovedLabel', s.approved ? '已通过' : '待审核');
+  setSwitch('switchIdentity', !!s.identityLogin, 'switchIdentityLabel', s.identityLogin ? '已开通' : '未开通');
+  document.getElementById('editIdentityPrefix').value = s.identityPrefix || '';
+  document.getElementById('editIdentityVerifyUrl').value = s.identityVerifyUrl || '';
+  document.getElementById('editIdentitySecret').value = s.identitySecret || '';
+  document.getElementById('identityFields').style.display = s.identityLogin ? 'block' : 'none';
   document.getElementById('editModal').classList.add('active');
 }
 function openDelete(siteId) {
@@ -247,14 +249,28 @@ function updateSwitchLabel(id) {
   } else if (id === 'switchApproved') {
     var _on = document.getElementById(id).classList.contains('on');
     document.getElementById('switchApprovedLabel').textContent = _on ? '已通过' : '待审核';
+  } else if (id === 'switchIdentity') {
+    var _on2 = document.getElementById(id).classList.contains('on');
+    document.getElementById('switchIdentityLabel').textContent = _on2 ? '已开通' : '未开通';
+    document.getElementById('identityFields').style.display = _on2 ? 'block' : 'none';
   }
+}
+
+// 随机生成共享密钥（浏览器 CSPRNG）
+function genIdentitySecret() {
+  var bytes = new Uint8Array(24);
+  if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+  else for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  var out = '';
+  for (var j = 0; j < bytes.length; j++) out += bytes[j].toString(16).padStart(2, '0');
+  document.getElementById('editIdentitySecret').value = out;
 }
 function saveSite() {
   return _saveSite.apply(this, arguments);
 }
 function _saveSite() {
   _saveSite = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6() {
-    var name, url, body, btn, res, data, _t6;
+    var name, url, body, btn, res, data, _t6, identityLogin, identityPrefix, identityVerifyUrl, identitySecret;
     return _regenerator().w(function (_context6) {
       while (1) switch (_context6.p = _context6.n) {
         case 0:
@@ -280,13 +296,33 @@ function _saveSite() {
           showToast('请输入有效的网址', true);
           return _context6.a(2);
         case 3:
+          identityLogin = document.getElementById('switchIdentity').classList.contains('on');
+          identityPrefix = document.getElementById('editIdentityPrefix').value.trim().toLowerCase();
+          identityVerifyUrl = document.getElementById('editIdentityVerifyUrl').value.trim();
+          identitySecret = document.getElementById('editIdentitySecret').value.trim();
+          if (identityLogin && !/^[a-z0-9_]{2,12}$/.test(identityPrefix)) {
+            showToast('账号前缀只能用 2-12 位小写字母、数字或下划线', true);
+            return _context6.a(2);
+          }
+          if (identityLogin && !/^https?:\/\/.+/.test(identityVerifyUrl)) {
+            showToast('请填写有效的站点校验接口地址', true);
+            return _context6.a(2);
+          }
+          if (identityLogin && !identitySecret) {
+            showToast('请生成或填写共享密钥', true);
+            return _context6.a(2);
+          }
           body = {
             name: name,
             url: url,
             description: document.getElementById('editDesc').value.trim(),
             avatar: document.getElementById('editAvatar').value.trim(),
             ssoCompatible: document.getElementById('switchSso').classList.contains('on'),
-            approved: document.getElementById('switchApproved').classList.contains('on')
+            approved: document.getElementById('switchApproved').classList.contains('on'),
+            identityLogin: identityLogin,
+            identityPrefix: identityPrefix,
+            identityVerifyUrl: identityVerifyUrl,
+            identitySecret: identitySecret
           };
           btn = document.getElementById('saveBtn');
           btn.disabled = true;

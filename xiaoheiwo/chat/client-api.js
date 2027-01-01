@@ -598,9 +598,7 @@ async function handleUploadImage(req, res) {
     sendJSON(res, 200, { success: true, url: stored.url, mime: stored.mime });
 }
 
-// ---------- 图片缩略图（iOS 客户端专用）----------
-// GET /api/client/thumb?u=<站点图片URL或相对路径>&w=640
-// 只允许本站 uploads/ assets/ 下的图片，防目录穿越；ffmpeg 限并发 2，结果落盘复用
+// 图片缩略图（iOS 客户端专用）
 const THUMB_DIR = path.join(__dirname, 'uploads', '.thumbs');
 const THUMB_MAX_WIDTH = 1280;
 const THUMB_CONCURRENCY = 2;
@@ -1470,9 +1468,7 @@ async function handleSetRoomPlugins(req, res, roomId) {
 
 //  私聊 API
 
-// GET /api/client/messages/sessions
-// GET /api/client/user/avatar  当前登录用户头像
-// SSO 自动创建的聊天室账号 avatar 常为空；同一通行证下若有老账号（如 admin_002）带头像则回退使用
+// GET /api/client/
 function handleGetMyAvatar(req, res) {
     const auth = requireAuth(req, res);
     if (!auth) return true;

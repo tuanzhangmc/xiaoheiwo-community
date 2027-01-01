@@ -349,7 +349,7 @@ const App = {
                 
                 const titleEl = loginModal.querySelector('.login-title');
                 if (titleEl) {
-                    const titleMap = { login: '登录', register: '注册', forgot: '找回密码' };
+                    const titleMap = { login: '登录', register: '注册', forgot: '找回密码', site: '站点账号登录' };
                     titleEl.textContent = titleMap[tab] || '登录';
                 }
             }

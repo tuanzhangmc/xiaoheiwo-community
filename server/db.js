@@ -289,4 +289,16 @@ async function shutdown() {
   }
 }
 
-module.exports = { init, isEnabled, read, has, write, remove, saveNow, drain, shutdown };
+// 直连查询（仅供管理端做数据比对，失败返回 null）
+async function query(sql, params) {
+  if (!dbEnabled) return null;
+  try {
+    const [rows] = await pool.query(sql, params || []);
+    return rows;
+  } catch (e) {
+    console.error('[db] 查询失败:', e.message);
+    return null;
+  }
+}
+
+module.exports = { init, isEnabled, read, has, write, remove, saveNow, drain, shutdown, query };
